@@ -31,7 +31,7 @@ portafolio/priorizacion.py, main.py). No edites nada. Devuélveme:
 
 ## 2. Implementación, una tarea por sesión
 
-Por cada tarea (T01 … T21), en una sesión limpia (`/clear`):
+Por cada tarea, en el orden de `tasks.md` (T00, T02, T01b … T21), en una sesión limpia (`/clear`):
 
 ```text
 /implement 001 T0X
@@ -39,9 +39,9 @@ Por cada tarea (T01 … T21), en una sesión limpia (`/clear`):
 
 Prompts de refuerzo para las tareas delicadas:
 
-**T01–T02 (cambian el método y pruebas existentes)**
+**T02 y T01b (cambian el método y pruebas existentes)**
 ```text
-/implement 001 T01
+/implement 001 T02
 Restricción extra: antes de cambiar una prueba existente de ALIX, muéstrame cuál y por qué
 cambia (cantidad de preguntas o dimensiones); no debilites ninguna aserción de lógica.
 ```

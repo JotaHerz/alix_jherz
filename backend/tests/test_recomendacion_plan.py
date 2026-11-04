@@ -15,8 +15,9 @@ CASO = yaml.safe_load((Path(__file__).parents[2] / "evals/casos/empresa_ficticia
 
 
 def _respuestas(valor: int, tamano: str = "11-50", dolor: str = "nada en particular") -> dict:
-    return {**{pid: valor for pid in ESCALA}, "ctx_sector": "Comercio", "ctx_tamano": tamano,
-            "ctx_objetivo": "crecer", "ctx_dolor": dolor}
+    return {**{pid: valor for pid in ESCALA}, "ctx_sector": "comercio_distribucion", "ctx_tamano": tamano,
+            "ctx_rol": "gerencia", "ctx_objetivo": "reducir_costos", "ctx_dolores": [], "ctx_dolor": dolor,
+            "ctx_plazo": "sin_definir"}
 
 
 def test_empresa_madura_y_pequena_recibe_plan_esencial():
@@ -87,10 +88,10 @@ def test_alix_ve_la_recomendacion_antes_del_plan():
 
 
 # --- Dimensión IA y gobierno de datos (spec 001, D1) ----------------------------------
-def test_encuesta_v2_incluye_ia_y_gobierno():
+def test_encuesta_incluye_ia_y_gobierno():
     enc = metodologia.encuesta()
     ia = [p for s in enc["secciones"] for p in s["preguntas"] if p.get("dimension") == "ia_gobierno"]
-    assert enc["version"] == 2 and len(ia) == 3
+    assert enc["version"] == 3 and len(ia) == 3
     assert "ia_gobierno" in metodologia.rubrica_madurez()["dimensiones"]
     assert "ia_gobierno" in metodologia.rutas()["rutas"]
 

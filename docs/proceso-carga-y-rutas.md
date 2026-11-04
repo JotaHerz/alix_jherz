@@ -9,7 +9,7 @@ importa, y que los analice con un **consumo de tokens controlado**.
  1. Encuesta de madurez       2. Rutas de criticidad       2b. Recomendación      3. Plan documental
  ┌──────────────────┐         ┌──────────────────────┐     ┌────────────────┐     ┌──────────────────────┐
  │ 17 escala        │ ──────► │ brecha×peso×relevan. │ ──► │ plan sugerido  │ ──► │ base (2) + cupos del │
- │ 4 de contexto    │         │ crítica…baja → orden │     │ + cobertura de │     │ plan ELEGIDO         │
+ │ 7 de contexto    │         │ crítica…baja → orden │     │ + cobertura de │     │ plan ELEGIDO         │
  └──────────────────┘         └──────────────────────┘     │ cada plan      │     │ ≤ max_archivos_total │
                                                            └───────┬────────┘     └──────────┬───────────┘
                                                     la organización│elige el plan            │ el cliente carga
@@ -29,12 +29,14 @@ Con el puntaje de cada dimensión (`encuesta/madurez_digital.yaml`) se calcula:
 `criticidad = (5 − puntaje)/4 × peso × relevancia × 100` (tope 100)
 
 - **Brecha:** puntaje 1 → 1,0; puntaje 5 → 0.
-- **Relevancia 1,5** si el objetivo o el dolor que escribió la organización
+- **Relevancia 1,5** si una opción elegida en `ctx_objetivo` o `ctx_dolores` declara la
+  ruta (`rutas:` en la encuesta), o si el texto libre de `ctx_dolor`, que solo existe en la consola,
   menciona palabras clave de la ruta (`metodologia/rutas.yaml`). Así un dolor
-  como "los pedidos se digitan a mano" eleva la ruta de procesos.
+  como "los pedidos se digitan a mano" eleva la ruta de procesos. Sector, tamaño, rol y
+  plazo no influyen.
 - **Niveles:** crítica ≥ 75 · alta ≥ 50 · media ≥ 25 · baja < 25.
   Ejemplo: puntaje 2 → 75 (crítica); puntaje 3 → 50 (alta), pero 75 (crítica)
-  si el dolor declarado la menciona; puntaje 4 → 25 (media).
+  si la ruta es relevante; puntaje 4 → 25 (media).
 
 Las rutas ordenadas por criticidad son la **ruta de trabajo**: ALIX profundiza
 primero en las críticas, y las propuestas de valor de la fase 3 salen de ellas.

@@ -1,17 +1,85 @@
 # Encuesta de contexto y madurez digital de ALIX.
 # Las preguntas tipo "escala" puntúan 1–5 en su dimensión.
-# Las preguntas tipo "contexto" no puntúan; ALIX las usa para entender la organización.
+# Las de contexto no puntúan. Tipos: seleccion (una opción), multiple (varias), texto (libre).
+# Cada opción es {id, etiqueta, rutas}: se guarda el id; catálogo y políticas usan los mismos ids.
+# Solo las `rutas` de ctx_objetivo y ctx_dolores elevan la relevancia de una ruta (spec REQ-2.10).
+# obligatoria: por defecto true. publica: por defecto true; false la excluye de /publico/encuesta.
 
-version: 2                     # v2 (2026-11-03): dimensión ia_gobierno (spec 001, D1)
+version: 3                     # v3 (2026-11-03): contexto cerrado con opciones {id, etiqueta, rutas} (spec 001, plan §4)
 titulo: Diagnóstico de madurez digital · JHERZ.TECH
 
 secciones:
   - titulo: Contexto de la organización
     preguntas:
-      - {id: ctx_sector, tipo: contexto, texto: "¿A qué sector pertenece la organización?"}
-      - {id: ctx_tamano, tipo: contexto, texto: "¿Cuántas personas trabajan en la organización?", opciones: ["1-10", "11-50", "51-200", "201-1000", "Más de 1000"]}
-      - {id: ctx_objetivo, tipo: contexto, texto: "¿Qué resultado principal espera lograr con la transformación digital en los próximos 12 meses?"}
-      - {id: ctx_dolor, tipo: contexto, texto: "¿Qué proceso o tarea consume hoy más tiempo o genera más errores?"}
+      - id: ctx_sector
+        tipo: seleccion
+        texto: "¿A qué sector pertenece la organización?"
+        opciones:
+          - {id: salud, etiqueta: Salud}
+          - {id: comercio_distribucion, etiqueta: Comercio y distribución}
+          - {id: manufactura, etiqueta: Manufactura}
+          - {id: servicios_profesionales, etiqueta: Servicios profesionales}
+          - {id: educacion, etiqueta: Educación}
+          - {id: financiero_seguros, etiqueta: Financiero y seguros}
+          - {id: sector_publico, etiqueta: Sector público}
+          - {id: agro, etiqueta: Agro}
+          - {id: tecnologia, etiqueta: Tecnología}
+          - {id: otro, etiqueta: Otro}
+      - id: ctx_tamano
+        tipo: seleccion
+        texto: "¿Cuántas personas trabajan en la organización?"
+        opciones:
+          - {id: "1-10", etiqueta: "1-10"}
+          - {id: "11-50", etiqueta: "11-50"}
+          - {id: "51-200", etiqueta: "51-200"}
+          - {id: "201-1000", etiqueta: "201-1000"}
+          - {id: "Más de 1000", etiqueta: "Más de 1000"}
+      - id: ctx_rol
+        tipo: seleccion
+        texto: "¿Cuál es su rol en la organización?"
+        opciones:
+          - {id: gerencia, etiqueta: Gerencia o dirección}
+          - {id: lider_area, etiqueta: Líder de área}
+          - {id: tecnologia, etiqueta: Tecnología}
+          - {id: operaciones, etiqueta: Operaciones}
+          - {id: otro, etiqueta: Otro}
+      - id: ctx_objetivo
+        tipo: seleccion
+        texto: "¿Qué resultado principal espera lograr con la transformación digital en los próximos 12 meses?"
+        opciones:
+          - {id: reducir_costos, etiqueta: Reducir costos operativos, rutas: [procesos]}
+          - {id: crecer_ventas, etiqueta: Crecer en ventas, rutas: [cliente, estrategia]}
+          - {id: experiencia_cliente, etiqueta: Mejorar la experiencia del cliente, rutas: [cliente]}
+          - {id: decidir_datos, etiqueta: Decidir con datos, rutas: [datos]}
+          - {id: cumplimiento_riesgos, etiqueta: Cumplimiento y control de riesgos, rutas: [ia_gobierno, procesos]}
+      - id: ctx_dolores
+        tipo: multiple
+        obligatoria: false
+        max_opciones: 3
+        texto: "¿Qué procesos consumen hoy más tiempo o generan más errores? Elija hasta 3."
+        opciones:
+          - {id: atencion_cliente, etiqueta: Atención al cliente, rutas: [cliente]}
+          - {id: pedidos_ventas, etiqueta: Pedidos y ventas, rutas: [procesos, cliente]}
+          - {id: facturacion_cartera, etiqueta: Facturación y cartera, rutas: [procesos]}
+          - {id: reportes, etiqueta: Reportes e indicadores, rutas: [datos]}
+          - {id: documental, etiqueta: Gestión documental, rutas: [procesos]}
+          - {id: inventario_compras, etiqueta: Inventario y compras, rutas: [datos, procesos]}
+          - {id: talento_nomina, etiqueta: Talento humano y nómina, rutas: [talento, procesos]}
+          - {id: agendamiento, etiqueta: Agendamiento y citas, rutas: [cliente, procesos]}
+      - id: ctx_dolor
+        tipo: texto
+        obligatoria: false
+        publica: false
+        max_caracteres: 280
+        texto: "¿Qué proceso o tarea consume hoy más tiempo o genera más errores?"
+      - id: ctx_plazo
+        tipo: seleccion
+        texto: "¿En qué plazo espera iniciar la transformación digital?"
+        opciones:
+          - {id: "0_3", etiqueta: 0–3 meses}
+          - {id: "3_6", etiqueta: 3–6 meses}
+          - {id: "6_12", etiqueta: 6–12 meses}
+          - {id: sin_definir, etiqueta: Sin definir}
 
   - titulo: Estrategia y liderazgo
     preguntas:

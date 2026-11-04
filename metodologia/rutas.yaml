@@ -3,12 +3,13 @@
 # de trabajo y cuántos documentos de contexto se piden en cada una.
 #
 # criticidad = brecha (5 - puntaje)/4 × peso de la dimensión × relevancia × 100   (tope 100)
-#   relevancia = 1.5 si el objetivo o el dolor declarado en la encuesta menciona la ruta; si no, 1.0
+#   relevancia = 1.5 si una opción elegida en ctx_objetivo o ctx_dolores declara la ruta (encuesta,
+#   `rutas:`) o si el texto libre de ctx_dolor contiene sus palabras_clave; si no, 1.0
 #
 # Documentos: prioridad 1 = imprescindible, 2 = muy útil, 3 = complementario.
 
 niveles:                     # umbral mínimo de criticidad
-  critica: 75                # p. ej. puntaje ≤ 2, o ≤ 3 si el objetivo/dolor la menciona
+  critica: 75                # p. ej. puntaje ≤ 2, o ≤ 3 si la ruta es relevante
   alta: 50
   media: 25
   baja: 0

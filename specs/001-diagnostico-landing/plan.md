@@ -68,8 +68,8 @@ alix/
 | ctx_tamano | seleccion | Mismos rangos; el `id` es el rango, que ya usan `carga.yaml` y `casos_uso.yaml`. Sin `rutas:` |
 | ctx_rol | seleccion (nuevo) | `gerencia` Gerencia o dirección; `lider_area` Líder de área; `tecnologia` Tecnología; `operaciones` Operaciones; `otro` Otro. Sin `rutas:` |
 | ctx_objetivo | seleccion (antes texto) | `reducir_costos` Reducir costos operativos → procesos; `crecer_ventas` Crecer en ventas → cliente, estrategia; `experiencia_cliente` Mejorar la experiencia del cliente → cliente; `decidir_datos` Decidir con datos → datos; `cumplimiento_riesgos` Cumplimiento y control de riesgos → ia_gobierno, procesos |
-| ctx_dolores | multiple 0–3 (nuevo), `obligatoria: false` | `atencion_cliente` Atención al cliente → cliente; `pedidos_ventas` Pedidos y ventas → procesos, cliente; `facturacion_cartera` Facturación y cartera → procesos; `reportes` Reportes e indicadores → datos; `documental` Gestión documental → procesos; `inventario_compras` Inventario y compras → datos, procesos; `talento_nomina` Talento humano y nómina → talento, procesos; `agendamiento` Agendamiento y citas → cliente, procesos |
-| ctx_dolor | texto, `obligatoria: false`, `publica: false`, máx. 280 | solo en la consola de ALIX (palabras clave) |
+| ctx_dolores | multiple 0–3 (nuevo), `obligatoria: false`, `max_opciones: 3` | `atencion_cliente` Atención al cliente → cliente; `pedidos_ventas` Pedidos y ventas → procesos, cliente; `facturacion_cartera` Facturación y cartera → procesos; `reportes` Reportes e indicadores → datos; `documental` Gestión documental → procesos; `inventario_compras` Inventario y compras → datos, procesos; `talento_nomina` Talento humano y nómina → talento, procesos; `agendamiento` Agendamiento y citas → cliente, procesos |
+| ctx_dolor | texto, `obligatoria: false`, `publica: false`, `max_caracteres: 280` | solo en la consola de ALIX (palabras clave) |
 | ctx_plazo | seleccion (nuevo) | `0_3` 0–3 meses; `3_6` 3–6 meses; `6_12` 6–12 meses; `sin_definir` Sin definir. Sin `rutas:` |
 | ia_1..ia_3 | escala, `ia_gobierno` | ya agregadas (v2) |
 

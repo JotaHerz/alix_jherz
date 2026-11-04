@@ -25,7 +25,7 @@ previo_al_plan:
 
 recomendacion:
   # Se recomienda el plan más pequeño que cubra al menos este % de los documentos
-  # necesarios: base + prioridad 1 y 2 de rutas críticas y altas + prioridad 1 de rutas medias.
+  # necesarios: base + prioridad 1 de rutas críticas y altas.
   cobertura_minima_pct: 80
   orden: [esencial, profesional, empresarial]
   # Según el tamaño declarado en la encuesta (ctx_tamano), plan mínimo sugerido.
