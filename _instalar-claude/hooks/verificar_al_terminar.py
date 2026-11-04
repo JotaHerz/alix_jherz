@@ -54,7 +54,8 @@ def main() -> int:
     if tocar_backend:
         ok, salida = correr([python_del_proyecto(), "-m", "pytest", "-q", "-x", "-m", "not db and not pdf"], RAIZ / "backend")
         if "No module named pytest" in salida:
-            print("Aviso: pytest no está instalado; instala con pip install -e \".[dev]\".", file=sys.stderr)
+            fallas.append("pytest no está instalado: sin pruebas no hay evidencia. "
+                          "Crea backend/.venv e instala con pip install -e \".[dev]\".")
         elif not ok and "no tests ran" not in salida:
             fallas.append("pytest (backend):\n" + salida)
 

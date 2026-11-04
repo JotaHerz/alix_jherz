@@ -1,17 +1,19 @@
 # Spec 001 — Diagnóstico gratuito de madurez digital e IA en la landing de JHERZ.TECH
 
 Estado: borrador para aprobación
-Versión: 0.3 · Fecha: 2026-11-03 · Responsable: Jacob Henríquez (JHERZ.TECH)
+Versión: 0.4 · Fecha: 2026-11-03 · Responsable: Jacob Henríquez (JHERZ.TECH)
 Producto: puerta de entrada pública de **ALIX**. El diagnóstico gratuito es el estado
 `previo_al_plan` de ALIX expuesto en la landing; el producto pagado es ALIX por plan
 (Esencial, Profesional, Empresarial) acompañado por un consultor JHERZ.
 
-## Cambios frente a la v0.1 (30-oct)
+## Cambios de versión
 
 La v0.1 se escribió sin conocer el motor de ALIX. Esta versión la alinea con él. Nada
-cambia en silencio: cada ajuste está aquí y en las decisiones D1–D9.
+cambia en silencio: cada ajuste está aquí y en las decisiones D1–D10. C1–C9 vienen de la v0.1
+(30-oct) y C10 en adelante son de la v0.4, con la referencia a la revisión del 2026-11-03
+(P = pregunta, rev. C = contradicción, R = riesgo). "C8" en otros documentos es siempre la fila C8 de esta tabla.
 
-| # | v0.1 | v0.2 | Por qué |
+| # | Antes | Ahora | Por qué |
 |---|---|---|---|
 | C1 | Instrumento propio, 6 dimensiones [SUPUESTO] | Se usa `encuesta/madurez_digital.yaml` de ALIX: 7 dimensiones + **IA y gobierno de datos** (D1, ya agregada) = 8 | Una sola fuente de verdad del método (regla 2 de CLAUDE.md). La v0.1 preguntaba si existía un borrador: existe |
 | C2 | Índice 0–100 con pesos propios | Índice 0–100 = `(indice_global − 1) / 4 × 100`, derivado del puntaje 1–5 de ALIX | Mismo motor para lead y para cliente; sin doble cálculo |
@@ -22,6 +24,28 @@ cambia en silencio: cada ajuste está aquí y en las decisiones D1–D9.
 | C7 | — | **HU-10**: el administrador convierte un diagnóstico en organización de ALIX sin repetir la encuesta | Puente comercial lead → cliente |
 | C9 | Landing nueva en Vercel [D2 por defecto] | La landing actual corre en **Render** (sitio estático "en construcción") y el dominio `jherz.tech` tiene su DNS en Google: la nueva landing reemplaza ese sitio en Render | Decisión de Jacob, 2026-11-03 |
 | C8 | — | Las rutas de consola de ALIX (`/organizaciones/...`) no se exponen en producción hasta tener autenticación (feature 002) | Hoy no tienen autenticación |
+| C10 | Relevancia ×1,5 con palabras clave sobre todo `ctx_*` | Solo las `rutas:` de las opciones elegidas en `ctx_objetivo` y `ctx_dolores`, más palabras clave sobre `ctx_dolor`. Sector, tamaño, rol y plazo no influyen | P1, rev. C1: "Manufactura" activaba `procesos` por la subcadena "factura" |
+| C11 | Opciones sin rutas definidas | Mapeo opción → rutas aprobado (plan §4); "Reducir costos" → solo `procesos` | P2 |
+| C12 | `ctx_dolor` visible en la landing | `publica: false`, `obligatoria: false`; `/publico/encuesta` la excluye: 23 preguntas públicas | P3, rev. C19: menos datos personales y opciones cerradas |
+| C13 | Opciones como etiquetas | Opciones `{id, etiqueta, rutas}`; se guarda el `id`; catálogo y encuesta comparten ids | rev. C2 |
+| C14 | Respuestas múltiples guardadas como texto; `obligatoria` en dos tareas; `completa` siempre falso | JSON de ida y vuelta con prueba; `obligatoria` solo en T02, con `ctx_dolores` opcional (0–3); `completa` se corrige en T02 | rev. C3, C4, C5 |
+| C15 | Índice con `round` | `floor((g − 1) / 4 × 100)`; nivel = `int(g)`; borde 2,98 → 49 / nivel 2 | rev. C6: 2,98 daba 50 con nivel 2 |
+| C16 | Siempre 3 bloqueantes | Solo rutas ≥ media; si no hay, "sin bloqueantes significativos" | rev. C7: con todo en 5 eran rutas de criticidad 0 |
+| C17 | Todo-1 "solo habilitación"; todo-5 "escalamiento" | Todo-1: ningún caso tipo `ia` y ≥ 1 de habilitación. Todo-5: ningún caso de habilitación | rev. C8: el catálogo no cumplía la regla anterior |
+| C18 | Afinidad por rutas; pesos sin ubicar | Coincidencia directa con `dolores` del caso + criticidad de sus rutas; campo `sectores`; pesos, desempate y rango ±30 % en `casos_uso.yaml` (`seleccion:`) | rev. C9, C10 |
+| C19 | Versión del motor parcial | `version` + `sha256[:12]` de encuesta, madurez, priorizacion, rutas, carga, casos_uso, informe y lead_score | rev. C11: cambiar la matriz o el plan recomendado no cambiaba la versión |
+| C20 | `diagnosticar(respuestas, fuentes)` | Sin parámetro `fuentes` | rev. C12 |
+| C21 | Solo se apagaba la consola | En producción solo `/publico/*` y `/admin/*`; el resto apagado, incluida la documentación de la API | rev. C13 |
+| C22 | Recomendación de plan en la consola | En `GET /admin/diagnosticos/{id}`; T13 se prueba con la consola apagada | rev. C14 |
+| C23 | Informe y contacto comercial sin separar | (1) Obligatoria: informe + contacto sobre ESTE diagnóstico. (2) Opcional: contenido futuro con doble opt-in. [VALIDAR LEGAL D8] | rev. C15 |
+| C24 | Origen del texto de autorización sin definir | El servidor lo resuelve por versión desde `politicas/autorizacion.yaml` | rev. C16 |
+| C25 | Supresión ambigua | Se borran filas de prospecto y autorizaciones; se conserva hash del correo + fecha de la solicitud atendida. [VALIDAR LEGAL D8] | rev. C17 |
+| C26 | Rebote sin mecanismo | Webhook de rebote en T10 | rev. C18 |
+| C27 | Upsert de prospectos; derechos sin verificar identidad | Sin doble confirmación para el informe, pero con snapshot por diagnóstico, máximo 3 por correo cada 24 h, correo verificado por enlace firmado, derechos por enlace firmado y aviso "si no lo solicitaste" | R1: cualquiera puede escribir un correo ajeno |
+| C28 | Turnstile antes de la idempotencia | Idempotency-Key + hash del cuerpo antes de Turnstile; hash distinto ⇒ 422 | R2: el token es de un solo uso |
+| C29 | IP sin definir tras el proxy; un proceso sin documentar | IP = último valor de `X-Forwarded-For` [VERIFICAR en la doc de Render]; un proceso documentado; pruebas con cabeceras falsificadas | R3 |
+| C30 | Bloqueo durante PDF y envío | Reserva de 10 min en transacción corta; PDF y envío fuera; clave de idempotencia = id del trabajo [VERIFICAR en Resend]; columna `enviado` para el p95 | R4 |
+| C31 | Base creada solo por Docker | `000_base.sql` con extensiones, `migrar.py` crea `migraciones`, Docker no monta `esquema.sql`, modo de conexión de Supabase definido, tarea T07b | R5 |
 
 ## Contexto y objetivo
 
@@ -54,12 +78,14 @@ inyección de prompts).
 ## Definiciones
 
 - **Puntaje por dimensión:** promedio 1–5 de sus preguntas de escala (`encuesta/puntuacion.py`).
-- **Índice de madurez:** 0–100, `round((indice_global − 1) / 4 × 100)`.
-- **Nivel:** `int(indice_global)` → nombre en `rubricas/madurez.yaml` (1 Inicial … 5 Optimizado). Equivale a tramos 0–24, 25–49, 50–74, 75–99, 100. [SUPUESTO D1b: aceptar estos tramos]
+- **Índice de madurez:** 0–100, `floor((g − 1) / 4 × 100)`, con `g = indice_global`. Se calcula con enteros, `(round(g × 100) − 100) // 4`, porque con decimales binarios la expresión falla en 16 valores (`g = 1,2` daría 4 en lugar de 5).
+- **Nivel:** `int(indice_global)` → nombre en `rubricas/madurez.yaml` (1 Inicial … 5 Optimizado). Equivale a tramos 0–24, 25–49, 50–74, 75–99, 100. Borde de referencia: `g = 2,98` → índice 49, nivel 2.
+- **Bloqueante:** ruta de criticidad de nivel media, alta o crítica. Se muestran hasta 3, las más críticas. Si no hay ninguna, se muestra "sin bloqueantes significativos".
+- **Correo verificado:** el titular abrió un enlace firmado del informe (HMAC con expiración).
 - **Ruta de criticidad:** ver `docs/proceso-carga-y-rutas.md` §1.
-- **Caso de uso sugerido:** elemento de `metodologia/catalogo/casos_uso.yaml` (curado por JHERZ) con sector, rutas, nivel mínimo/máximo, valor, esfuerzo, adopción, riesgo y supuestos de ahorro.
+- **Caso de uso sugerido:** elemento de `metodologia/catalogo/casos_uso.yaml` (curado por JHERZ) con `sectores`, rutas, `dolores`, nivel mínimo/máximo, valor, esfuerzo, adopción, riesgo y supuestos de ahorro.
 - **Lead score:** 0–100 interno (`politicas/lead_score.yaml`). Nunca se muestra al prospecto.
-- **Versión del motor:** tupla (encuesta, rúbrica, rutas, catálogo, lead score, código) registrada con cada diagnóstico.
+- **Versión del motor:** `version` + `sha256[:12]` de encuesta, madurez, priorizacion, rutas, carga, casos_uso, informe y lead_score, más la versión del código, registrados con cada diagnóstico.
 
 ## Historias de usuario y requisitos
 
@@ -72,46 +98,53 @@ inyección de prompts).
 ### HU-2 (P1) Responder un cuestionario corto y relevante
 
 - **REQ-2.1** CUANDO el visitante inicia, el sistema deberá pedir primero sector (lista cerrada con "Otro"), tamaño (rangos de `ctx_tamano`) y rol del respondiente.
-- **REQ-2.2** El sistema deberá presentar las preguntas agrupadas por sección de la encuesta, con opciones cerradas, indicando el progreso (sección x de n y %). Total entre 20 y 25 preguntas.
+- **REQ-2.2** El sistema deberá presentar las preguntas públicas agrupadas por sección de la encuesta, con opciones cerradas, indicando el progreso (sección x de n y %). Total: 23 preguntas públicas (la encuesta tiene 24; `ctx_dolor` no es pública).
 - **REQ-2.3** CUANDO el visitante selecciona su sector, el sistema deberá usarlo para elegir los casos de uso. Las preguntas de madurez son comunes a todos los sectores.
 - **REQ-2.4** El sistema deberá incluir una pregunta de selección múltiple (0 a 3 opciones) sobre los procesos que más tiempo consumen o más errores generan; cada opción declara las rutas que eleva.
 - **REQ-2.5** El sistema deberá permitir volver a la pregunta anterior sin perder respuestas.
 - **REQ-2.6** SI el visitante intenta avanzar sin responder una pregunta obligatoria, ENTONCES el sistema deberá indicarlo junto a la pregunta y no avanzar.
 - **REQ-2.7** MIENTRAS el cuestionario esté en curso en el mismo navegador, el sistema deberá conservar las respuestas al recargar (almacenamiento local, sin datos personales, borrado al registrarse).
 - **REQ-2.8** El sistema deberá generar el formulario a partir de la encuesta servida por la API, sin preguntas escritas en el frontend.
+- **REQ-2.9** `/publico/encuesta` deberá excluir las preguntas con `publica: false` y los campos internos, como las `rutas:` de cada opción.
+- **REQ-2.10** La relevancia de una ruta deberá depender solo de las `rutas:` de las opciones elegidas en `ctx_objetivo` y `ctx_dolores` y de las palabras clave sobre `ctx_dolor`. Sector, tamaño, rol y plazo no influyen.
 
 ### HU-3 (P1) Registrarme sabiendo para qué se usan mis datos
 
 - **REQ-3.1** CUANDO el visitante responde la última pregunta, el sistema deberá pedir: nombre, correo, organización, cargo, ciudad y teléfono (opcional).
-- **REQ-3.2** El sistema deberá pedir autorización expresa (Ley 1581 de 2012) con casilla no premarcada, finalidad (envío del informe y contacto comercial sobre el diagnóstico) y enlace a la política.
+- **REQ-3.2** El sistema deberá pedir autorización expresa (Ley 1581 de 2012) con casilla no premarcada, finalidad obligatoria (envío del informe y contacto sobre ESTE diagnóstico: coordinar la sesión y un recordatorio) y enlace a la política. [VALIDAR LEGAL D8]
 - **REQ-3.3** SI no hay autorización, ENTONCES el sistema deberá impedir el registro y explicar que es necesaria para enviar el informe.
-- **REQ-3.4** CUANDO el registro se completa, el sistema deberá guardar evidencia: fecha y hora UTC, versión de la política, texto exacto mostrado y finalidades aceptadas.
-- **REQ-3.5** El sistema deberá ofrecer una casilla separada y opcional para recibir contenido futuro.
+- **REQ-3.4** CUANDO el registro se completa, el sistema deberá guardar evidencia: fecha y hora UTC, versión de la autorización, texto exacto y finalidades aceptadas. El servidor resuelve el texto por versión desde `politicas/autorizacion.yaml`; nunca lo acepta del cliente.
+- **REQ-3.5** El sistema deberá ofrecer una casilla separada y opcional para recibir contenido futuro, con doble opt-in: solo se envía tras confirmar por enlace firmado y con correo verificado. [VALIDAR LEGAL D8]
 - **REQ-3.6** SI el correo no tiene formato válido, ENTONCES el sistema deberá mostrar el error junto al campo (validado también en el servidor).
 - **REQ-3.7** El sistema deberá rechazar envíos automatizados sin pasos visibles para usuarios legítimos (verificación invisible + campo trampa + límite por IP), con desafío visible solo ante tráfico sospechoso.
 - **REQ-3.8** Las respuestas viajan al servidor solo en el registro; el servidor recalcula todo (el resultado nunca se acepta desde el cliente).
+- **REQ-3.9** CUANDO el registro se completa, el sistema deberá guardar los datos de registro como un snapshot del diagnóstico. Está prohibido sobrescribir datos de `prospectos`.
+- **REQ-3.10** SI un correo ya tiene 3 diagnósticos en las últimas 24 horas, ENTONCES el sistema deberá rechazar uno nuevo.
+- **REQ-3.11** El sistema deberá comprobar `Idempotency-Key` y el hash del cuerpo antes de validar Turnstile. Misma clave y mismo hash: devuelve el resultado guardado. Hash distinto: 422.
 
 ### HU-4 (P1) Ver un resumen inmediato
 
-- **REQ-4.1** CUANDO el registro se completa, el sistema deberá mostrar índice, nivel, radar por dimensión, las 3 rutas críticas (solo nombre y nivel) y el aviso de que el informe fue enviado.
+- **REQ-4.1** CUANDO el registro se completa, el sistema deberá mostrar índice, nivel, radar por dimensión, hasta 3 bloqueantes (solo nombre y nivel) o el mensaje "sin bloqueantes significativos", y el aviso de que el informe fue enviado.
 - **REQ-4.2** La pantalla de resultado deberá mostrar el llamado "Agendar sesión de devolución".
 - [SUPUESTO] Casos de uso, matriz y valor solo van en el informe.
 
 ### HU-5 (P1) Recibir un informe útil
 
-- **REQ-5.1** CUANDO el registro se completa, el sistema deberá generar un PDF con la marca JHERZ.TECH y enviarlo al correo con: (a) índice, nivel y radar; (b) fortalezas (2 dimensiones más altas) y brechas por dimensión; (c) 3 bloqueantes = 3 rutas más críticas con su explicación; (d) 3 a 5 casos de uso; (e) matriz impacto/esfuerzo de esos casos; (f) valor estimado; (g) checklist de riesgos (datos personales, uso no controlado de IA, proveedores, supervisión humana); (h) hoja de ruta 30-60-90 genérica según nivel; (i) llamado a agendar.
+- **REQ-5.1** CUANDO el registro se completa, el sistema deberá generar un PDF con la marca JHERZ.TECH y enviarlo al correo con: (a) índice, nivel y radar; (b) fortalezas (2 dimensiones más altas) y brechas por dimensión; (c) hasta 3 bloqueantes con su explicación, o "sin bloqueantes significativos"; (d) 3 a 5 casos de uso; (e) matriz impacto/esfuerzo de esos casos; (f) valor estimado; (g) checklist de riesgos (datos personales, uso no controlado de IA, proveedores, supervisión humana); (h) hoja de ruta 30-60-90 genérica según nivel; (i) llamado a agendar.
 - **REQ-5.2** El valor de cada caso deberá calcularse como `horas_ahorradas_mes = horas_tarea_mes × porcentaje_ahorro` y `valor_mes = horas_ahorradas_mes × costo_hora`, con valores de referencia del catálogo por tamaño de organización, mostrando fórmula y supuestos. [SUPUESTO D6: no se piden al usuario]
 - **REQ-5.3** Toda estimación deberá rotularse "orientativa" y no presentarse como promesa.
-- **REQ-5.4** SI el envío falla, ENTONCES el sistema deberá reintentar al menos 3 veces con espera creciente; si persiste, marcar el diagnóstico como `informe_no_entregado` y notificar al administrador.
+- **REQ-5.4** SI el envío falla, ENTONCES el sistema deberá reintentar al menos 3 veces con espera creciente; si persiste, marcar el diagnóstico como `informe_no_entregado` y notificar al administrador. SI llega un rebote por el webhook del proveedor, ENTONCES deberá marcarlo y notificar igual.
 - **REQ-5.5** Mismas respuestas + misma versión del motor ⇒ mismo índice, nivel, rutas, casos de uso y valores.
 - **REQ-5.6** Cada diagnóstico deberá registrar la versión del motor (ver Definiciones).
 - **REQ-5.7** El PDF no se almacena: se regenera desde el diagnóstico guardado cuando se necesite.
+- **REQ-5.8** El correo del informe deberá incluir un enlace firmado (HMAC con expiración). CUANDO el titular lo abre, el sistema deberá marcar el correo como verificado.
+- **REQ-5.9** Cada correo deberá incluir el aviso "si no lo solicitaste" con la forma de reportarlo.
 
 ### HU-6 (P1) Agendar la sesión fácilmente
 
 - **REQ-6.1** El sistema deberá ofrecer el agendamiento desde la pantalla de resultado y desde el correo, con disponibilidad real del calendario de JHERZ y el diagnóstico prellenado.
 - **REQ-6.2** CUANDO el prospecto agenda, el sistema deberá asociar la cita al diagnóstico y mostrarla al administrador.
-- **REQ-6.3** SI el prospecto no agenda en 3 días y autorizó contacto comercial, ENTONCES el sistema deberá enviar un único recordatorio.
+- **REQ-6.3** SI el prospecto no agenda en 3 días y su correo está verificado, ENTONCES el sistema deberá enviar un único recordatorio, cubierto por la finalidad obligatoria de REQ-3.2.
 
 ### HU-7 (P2) Ver los leads calificados
 
@@ -122,8 +155,8 @@ inyección de prompts).
 
 ### HU-8 (P2) Ejercer mis derechos como titular
 
-- **REQ-8.1** El sistema deberá ofrecer un canal para consulta, actualización o supresión, indicado en la política y en cada correo.
-- **REQ-8.2** CUANDO el administrador aprueba una supresión, el sistema deberá borrar los datos personales del titular y conservar solo respuestas anonimizadas, si la política lo declara.
+- **REQ-8.1** El sistema deberá ofrecer un canal para consulta, actualización o supresión, indicado en la política y en cada correo. Cada solicitud se confirma por enlace firmado enviado al correo del titular; sin confirmar no se atiende.
+- **REQ-8.2** CUANDO el administrador aprueba una supresión, el sistema deberá borrar las filas de prospecto, autorizaciones y snapshots del titular, conservar el hash del correo y la fecha de la solicitud atendida, y conservar respuestas anonimizadas solo si la política lo declara. [VALIDAR LEGAL D8]
 
 ### HU-9 (P2) Medir el embudo
 
@@ -132,7 +165,7 @@ inyección de prompts).
 
 ### HU-10 (P2) Convertir un lead en cliente de ALIX
 
-- **REQ-10.1** CUANDO el administrador convierte un diagnóstico, el sistema deberá crear la organización en ALIX (sin plan), copiar sus respuestas de encuesta y dejar disponible la recomendación de plan, sin pedir de nuevo la encuesta.
+- **REQ-10.1** CUANDO el administrador convierte un diagnóstico, el sistema deberá crear la organización en ALIX (sin plan), copiar sus respuestas de encuesta y mostrar la recomendación de plan en `GET /admin/diagnosticos/{id}`, sin pedir de nuevo la encuesta y con la consola apagada.
 - **REQ-10.2** El sistema deberá registrar quién convirtió y desde qué diagnóstico.
 
 ## No funcionales (atributos de calidad)
@@ -141,23 +174,24 @@ inyección de prompts).
 |---|---|---|
 | Conversión/usabilidad | Cuestionario ≤ 10 min; usable desde 360 px; español neutro | Prueba con 3 personas cronometrada; Playwright en viewport 360 |
 | Privacidad | Cifrado en tránsito y reposo; sin datos personales en logs ni eventos; secretos fuera del código; Ley 1581 | Revisión del subagente `revisor-datos-personales`; test que inspecciona logs |
-| Rendimiento | LCP < 2,5 s en móvil 4G; resultado < 3 s tras registro; informe < 5 min p95 | Lighthouse (perfil móvil); test de tiempo del endpoint; métrica `enviado − creado` |
+| Rendimiento | LCP < 2,5 s en móvil 4G; resultado < 3 s tras registro; informe < 5 min p95 | Lighthouse (perfil móvil, T15 y T19); medición en staging (T21); métrica `enviado − creado` (T10) |
 | Mantenibilidad del modelo | Preguntas, pesos, umbrales, catálogo y lead score son YAML versionado | Tests de referencia: mínimo, máximo, mixto, sector "Otro" |
 | Costo | ≤ [NECESITA ACLARACIÓN D3] USD/mes para ≤ [D9] diagnósticos/mes | Tabla de costos en ADR-004 |
 
 ## Casos límite
 
-- Mismo correo varias veces: nuevo diagnóstico ligado al mismo prospecto; se envía el más reciente.
-- Todo en 1: índice 0, Inicial, casos de habilitación (procesos, datos), no IA avanzada.
-- Todo en 5: índice 100, Optimizado, casos de escalamiento.
+- Mismo correo varias veces: nuevo diagnóstico con su propio snapshot, ligado al mismo prospecto sin sobrescribirlo; máximo 3 cada 24 h; se envía el más reciente.
+- Correo escrito por un tercero: el informe se envía con el aviso "si no lo solicitaste"; sin abrir el enlace firmado no hay recordatorio ni contenido.
+- Todo en 1: índice 0, Inicial, ningún caso tipo `ia` y al menos uno de habilitación.
+- Todo en 5: índice 100, Optimizado, ningún caso de habilitación, "sin bloqueantes significativos".
 - Sector "Otro": casos transversales.
-- Ningún proceso seleccionado: casos por sector, rutas y nivel.
-- Empate de casos: menor esfuerzo, luego mayor valor, luego `id` alfabético.
+- Ningún proceso seleccionado (`ctx_dolores` es opcional): casos por sector, rutas y nivel.
+- Empate de casos: según `seleccion:` en `casos_uso.yaml`; hoy, menor esfuerzo, luego mayor valor, luego `id` alfabético.
 - Abandono a mitad: no se guarda nada personal; solo el evento de abandono.
-- Correo rebotado: `informe_no_entregado` (REQ-5.4).
-- Doble clic en enviar: clave de idempotencia ⇒ un diagnóstico y un correo.
+- Correo rebotado: `informe_no_entregado` por webhook del proveedor (REQ-5.4).
+- Doble clic en enviar: clave de idempotencia ⇒ un diagnóstico y un correo. Misma clave con otro cuerpo: 422.
 - Respuesta fuera de escala u opción inexistente: 422 con el campo.
-- Texto libre opcional > 280 caracteres: se rechaza.
+- `ctx_dolor` en la consola con más de 280 caracteres: se rechaza. `ctx_dolor` en el envío público: 422, porque no es pública.
 
 ## Fuera de alcance (esta iteración)
 
@@ -174,16 +208,16 @@ consola de ALIX para clientes (feature 002); idiomas distintos al español.
 
 ## Decisiones abiertas (con valor por defecto)
 
-| ID | Pregunta | Por defecto si no se decide |
+| ID | Pregunta | Valor propuesto (las tareas con ⛔ lo confirman con Jacob antes de empezar) |
 |---|---|---|
 | D1 | ¿Agregar la dimensión "IA y gobierno de datos" (3 preguntas) al método? | **Decidido 2026-11-03: sí.** Hecho en encuesta v2, rúbrica v2 y ruta `ia_gobierno` |
-| D1b | ¿Tramos de nivel 0–24/25–49/50–74/75–99/100? | Sí |
+| D1b | ¿Tramos de nivel 0–24/25–49/50–74/75–99/100? | **Decidido 2026-11-03: sí**, con `floor` para que índice y nivel siempre coincidan |
 | D2 | ¿Ya existe la landing de JHERZ.TECH? ¿En qué plataforma? | **Decidido 2026-11-03:** existe en Render, DNS en Google. Se reemplaza por la landing Astro en el mismo servicio de Render. Falta: acceso al repositorio actual |
 | D3 | Presupuesto mensual y hosting del backend | Render (Docker) + Supabase plan pago en `sa-east-1` |
 | D4 | Remitente y dominio | `diagnostico@jherz.tech` vía Resend |
 | D5 | Herramienta de agenda y duración | Cal.com, sesión de 30 min |
 | D6 | Calculadora: ¿el usuario ingresa horas y costos? | No: valores de referencia del catálogo |
 | D7 | Pesos del lead score; ¿se pregunta presupuesto o plazo? | Plazo sí, presupuesto no; pesos en `politicas/lead_score.yaml` |
-| D8 | ¿Quién redacta y aprueba la política de datos? | Bloquea producción, no desarrollo |
+| D8 | ¿Quién redacta y aprueba la política de datos? Además, validar lo marcado [VALIDAR LEGAL D8]: alcance de las dos finalidades, doble opt-in y qué se conserva tras una supresión | Bloquea producción, no desarrollo |
 | D9 | Metas del embudo y volumen esperado | Medir 4 semanas y fijar |
 | D10 | La landing actual presenta el "Método JHERZ" como J-H-E-R-Z (J = Journey); ALIX lo describe como 5 fases "Del diagnóstico al valor". ¿Cuál se muestra y cómo se mapean? | Mostrar J-H-E-R-Z con la fase de ALIX que corresponde a cada letra, una vez que Jacob confirme el significado de H, E, R y Z |

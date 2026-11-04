@@ -3,7 +3,7 @@
 Principios que ninguna spec, plan o tarea puede contradecir. Si una necesidad choca con
 uno, se discute y se cambia aquí primero (con fecha y motivo).
 
-1. **El método es dato.** Preguntas, pesos, umbrales, catálogos, planes y lead score viven
+1. **El método es dato.** Preguntas, pesos, umbrales, catálogos, planes, lead score y textos de autorización viven
    en YAML versionado (`metodologia/`, `encuesta/`, `politicas/`). El código los lee.
 2. **Determinismo donde se decide.** Puntajes, rutas, recomendaciones y casos de uso se
    calculan con reglas; mismas entradas + misma versión ⇒ mismo resultado. El LLM explica
@@ -14,7 +14,9 @@ uno, se discute y se cambia aquí primero (con fecha y motivo).
    En lo público se recoge solo lo necesario y con autorización expresa (Ley 1581 de 2012).
 5. **Trazabilidad.** Cada hallazgo cita su fuente; cada diagnóstico guarda la versión del motor;
    cada requisito tiene ID y prueba.
-6. **Nada expuesto sin autenticación** salvo el router `/publico`, con límites y anti-bot.
+6. **Nada expuesto de más.** En producción solo responden `/publico/*` (sin autenticación, con
+   límites y anti-bot; incluye `/publico/salud`) y `/admin/*` (con sesión, salvo el inicio de sesión).
+   `/docs`, `/openapi.json`, `/salud`, `/planes`, `/encuesta` y la consola quedan apagados.
 7. **Secretos fuera del repositorio** y fuera de prompts y logs.
 8. **Tecnología aburrida y proporcional.** Monolito modular, Postgres, servicios gestionados
    para lo genérico (correo, agenda, anti-bot). Una dependencia nueva necesita un atributo de
@@ -24,3 +26,9 @@ uno, se discute y se cambia aquí primero (con fecha y motivo).
 
 Spec-Driven Development: Specify → Clarify → Plan → Implement → Verify → Review → Update.
 Specs en `specs/NNN-nombre/` con `spec.md`, `plan.md` y `tasks.md`.
+
+## Cambios a esta constitución
+
+- **2026-11-03 · Principios 1 y 6.** El 1 agrega los textos de autorización. El 6 lista lo único
+  expuesto en producción. Motivo: la revisión de la spec 001 halló rutas y documentación de la API
+  públicas fuera de `/publico`, y textos de autorización sin fuente versionada.

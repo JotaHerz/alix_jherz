@@ -20,14 +20,15 @@ evalúa avances y ayuda en la implementación.
 | `backend/app/rutas/` | Rutas de criticidad desde la encuesta y plan documental con tope. |
 | `backend/app/rag/` | Recuperación semántica filtrada por organización. |
 | `backend/app/medicion/` | Línea base, KPIs y valor entregado. |
-| `backend/app/db/esquema.sql` | Esquema Postgres + pgvector (multiempresa). |
+| `backend/app/db/` | Esquema Postgres + pgvector (multiempresa): `esquema.sql`; desde T07, `migraciones/000_base.sql` + `migrar.py`. |
 | `evals/` | Casos de prueba con empresas ficticias para medir la calidad de ALIX. |
 | `docs/` | Arquitectura, hoja de ruta y decisiones (ADR). |
 | `frontend/landing/` | Landing de JHERZ.TECH con el **diagnóstico gratuito** (Astro + isla React). Spec 001. |
 | `frontend/` (resto) | Consola de ALIX (feature 002, pendiente). |
 | `specs/` | SDD: `constitution.md` y una carpeta por feature con `spec.md`, `plan.md`, `tasks.md`. |
 | `metodologia/catalogo/` | Casos de uso y textos del informe del diagnóstico público (borrador, lo valida JHERZ). |
-| `politicas/lead_score.yaml` | Pesos del lead score (interno, nunca se muestra al prospecto). |
+| `politicas/lead_score.yaml` | Pesos del lead score (interno, nunca se muestra al prospecto). Se crea en T05. |
+| `politicas/autorizacion.yaml` | Textos de autorización por versión; el servidor los resuelve, nunca el cliente. Se crea en T08. |
 | `backend/app/api/` | Routers: `publico` (landing), `admin` (Jacob), `consola` (ALIX por organización). |
 | `backend/app/diagnostico/` | Motor puro del diagnóstico público: índice 0–100, casos de uso, valor, lead score. |
 
@@ -53,10 +54,13 @@ evalúa avances y ayuda en la implementación.
 8. **Los topes vienen del plan de la organización**, nunca de constantes en el código:
    usa `repo.politica()` o `metodologia.politica_carga(plan)`. Excel y PDF no pasan
    por MarkItDown (ver `docs/decisiones/ADR-002-markitdown.md`).
-9. **Solo `/publico` va sin autenticación.** La consola (`/organizaciones/...`) no se monta
+9. **En producción solo responden `/publico/*` (sin autenticación, incluye `/publico/salud`) y
+   `/admin/*` (con sesión, salvo el inicio de sesión).** `/docs`, `/openapi.json`, `/salud`, `/planes`,
+   `/encuesta` y la consola (`/organizaciones/...`) no se montan
    en producción (`ALIX_HABILITAR_CONSOLA=false`) hasta la feature 002. Ver ADR-003.
 10. **El flujo público no llama a Claude** y no guarda datos personales antes del registro
     con autorización (Ley 1581). Ningún correo, nombre o teléfono en logs ni eventos.
+    `ctx_dolor` no es pública. El registro es un snapshot por diagnóstico: `prospectos` no se sobrescribe.
 
 ## Stack
 
@@ -68,7 +72,7 @@ evalúa avances y ayuda en la implementación.
 ## Comandos
 
 ```bash
-docker compose up -d db                 # base de datos
+docker compose up -d db                 # base de datos (desde T07, el esquema lo crea migrar)
 cd backend && pip install -e ".[dev,conversores,embeddings]"   # dependencias
 uvicorn app.main:app --reload           # API en http://localhost:8000
 pytest                                  # pruebas
@@ -88,7 +92,7 @@ En Windows usa `python` (no `python3`) y un entorno en `backend/.venv`. Las prue
 - Feature activa: `specs/001-diagnostico-landing/` (empieza por su `tasks.md`).
 - Si una tarea tiene ⛔, la decisión está en la tabla "Decisiones abiertas" de la spec: pregunta.
 - Hooks: `.claude/hooks/proteger_rutas.py` bloquea `.env` y `datos/`; `verificar_al_terminar.py`
-  corre las pruebas al cerrar cada turno.
+  corre las pruebas al cerrar cada turno y falla si falta pytest. Se activan al instalar `.claude/` en T00.
 - Al compactar, conserva: tarea en curso, archivos modificados y último resultado de pruebas.
 
 ## Estilo
