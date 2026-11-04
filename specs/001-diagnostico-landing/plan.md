@@ -1,6 +1,6 @@
 # Plan 001 — Diagnóstico de ALIX en la landing de JHERZ.TECH
 
-Spec: `spec.md` v0.4 · Estado: borrador · Decisiones: ADR-003 (diagnóstico público) y ADR-004 (despliegue y servicios).
+Spec: `spec.md` v0.5 · Estado: borrador · Decisiones: ADR-003 (diagnóstico público) y ADR-004 (despliegue y servicios).
 
 ## 1. Hechos de partida (verificados el 2026-11-03)
 
@@ -91,7 +91,7 @@ def diagnosticar(respuestas: dict) -> Diagnostico:
     # 6. casos = seleccionar_casos(sector, dolores, rutas, nivel_global, catalogo)  -> 3..5
     # 7. matriz = priorizar(casos)      (rubricas/priorizacion.yaml)
     # 8. valor por caso (REQ-5.2) con supuestos por tamaño
-    # 9. lead_score (interno)
+    # 9. lead_score(respuestas, correo_verificado=False) (interno): puntaje inicial, con verificado = 0
     # 10. versiones = {encuesta, madurez, priorizacion, rutas, carga, casos_uso, informe, lead_score: version + sha256[:12], motor: "1.0.0"}
 ```
 
@@ -102,7 +102,7 @@ Selección de casos (`casos_uso.py`), con pesos, desempate y rango en el bloque 
 
 Valor (`valor.py`): `horas_ahorradas_mes = horas_tarea_mes[tamano] × porcentaje_ahorro`; `valor_mes = horas × costo_hora[tamano]` (COP, del catálogo). Devuelve fórmula, supuestos y el rango de `seleccion:` (±30 %) como "orientativo".
 
-Lead score (`politicas/lead_score.yaml`, 0–100): tamaño 30, rol 25, plazo 25, madurez 20 (los niveles 2–3 puntúan más: hay brecha y capacidad de ejecutar). Valores por opción en el YAML.
+Lead score (`politicas/lead_score.yaml`, 0–100; D7, ajustable): tamaño 25, rol 25, plazo 25, madurez 15 (los niveles 2–3 puntúan más: hay brecha y capacidad de ejecutar), `correo_verificado` 10. Valores por opción en el YAML. Al registrar se guarda `lead_score_inicial` con verificado = 0 y, junto al diagnóstico, el peso de `correo_verificado` de esa versión. `lead_score` es el actual: al verificar vale inicial + ese peso guardado, de modo que un cambio posterior del YAML no altera el resultado. Si el prospecto ya estaba verificado, un diagnóstico nuevo nace con el peso sumado en `lead_score`; el inicial sigue sin él. La notificación lleva el inicial y `/admin` muestra y filtra por el actual.
 
 ## 6. API
 
@@ -116,9 +116,11 @@ Contrato (`/publico` sin autenticación, con límites; `/admin` con sesión):
 | `POST /publico/diagnosticos` | 3.x, 4.1, 5.5, 5.6, 7.1 | Cuerpo: `respuestas`, `registro`, `consentimiento {acepta_informe_contacto, acepta_contenido, version_autorizacion}`, `turnstile_token`, `campo_trampa`, header `Idempotency-Key` (uuid generado al iniciar). Respuesta 201: `{diagnostico_id, indice, nivel, nombre_nivel, dimensiones[], bloqueantes[0..3], mensaje_bloqueantes, url_agenda}`. Clave existente con el mismo hash del cuerpo (sin `turnstile_token`) → 409 con el mismo resultado; con otro hash → 422. Versión de autorización desconocida o pregunta no pública → 422. Más de 3 por correo en 24 h → 429 |
 | `POST /publico/eventos` | 9.1 | `{tipo, sesion, seccion?}`; lista blanca de tipos; sin IP guardada; 204 |
 | `POST /publico/derechos` | 8.1 | `{correo, tipo: consulta/actualizacion/supresion, detalle}`; misma respuesta exista o no el correo; envía enlace firmado de confirmación |
-| `GET /publico/derechos/confirmar/{token}` | 8.1 | Solo una solicitud confirmada llega al administrador |
-| `GET /publico/informe/{token}` | 5.7, 5.8 | Enlace firmado (HMAC con expiración): marca `correo_verificado` y regenera el PDF |
-| `GET /publico/contenido/confirmar/{token}` | 3.5 | Segundo paso del doble opt-in |
+| `GET` · `POST /publico/derechos/confirmar/{token}` | 8.1, 5.10 | GET muestra la página. POST confirma: solo una solicitud confirmada llega al administrador; no toca `correo_verificado` ni el lead score |
+| `GET` · `POST /publico/derechos/eliminar/{token}` | 5.8, 5.9, 5.10, 8.1 | "No lo solicité / eliminar mis datos". GET muestra la página. POST crea la solicitud de supresión ya confirmada y marca `envios_detenidos`; no toca `correo_verificado` ni el lead score |
+| `GET` · `POST /publico/agendar/{token}` | 5.8, 5.10, 6.1 | GET muestra la página. POST ("Confirmar y agendar") marca `correo_verificado`, actualiza `lead_score` (§5) y redirige a Cal.com |
+| `GET` · `POST /publico/envios/detener/{token}` | 5.9, 5.10, 6.4 | GET muestra la página. POST marca `envios_detenidos`; no verifica el correo |
+| `GET` · `POST /publico/contenido/confirmar/{token}` | 3.5, 5.10 | GET muestra la página. POST ("Confirmar suscripción") es el segundo paso del doble opt-in: marca `contenido_confirmado` y `correo_verificado`, y actualiza `lead_score` (§5) |
 | `POST /publico/correo/webhook` | 5.4 | Rebote del proveedor, con firma [VERIFICAR en Resend]; marca `no_entregado` y notifica |
 | `POST /publico/agenda/webhook` | 6.2 | Firma HMAC del proveedor; asocia por `metadata.diagnostico_id` |
 | `POST /admin/login`, `POST /admin/logout` | 7.4 | Contraseña con hash argon2 en variable de entorno; cookie `HttpOnly; Secure; SameSite=Strict`; 5 intentos/15 min |
@@ -133,11 +135,11 @@ Contrato (`/publico` sin autenticación, con límites; `/admin` con sesión):
 
 ```sql
 CREATE TABLE prospectos (id uuid PK, correo citext UNIQUE NOT NULL, correo_verificado timestamptz,   -- se inserta si no existe; nunca se sobrescribe
-  contenido_confirmado timestamptz, creado timestamptz);              -- la supresión borra la fila
+  contenido_confirmado timestamptz, envios_detenidos timestamptz, creado timestamptz);  -- la supresión borra la fila
 CREATE TABLE autorizaciones (id uuid PK, prospecto_id uuid FK ON DELETE CASCADE, finalidad text, version_autorizacion text,
   texto_mostrado text, aceptada boolean, fecha timestamptz);           -- REQ-3.4, una fila por finalidad
 CREATE TABLE diagnosticos (id uuid PK, prospecto_id uuid FK NULL ON DELETE SET NULL, clave_idempotencia uuid UNIQUE, hash_cuerpo text,
-  respuestas jsonb, resultado jsonb, indice int, nivel int, sector text, lead_score int,
+  respuestas jsonb, resultado jsonb, indice int, nivel int, sector text, lead_score_inicial int, lead_score int, peso_correo_verificado int,
   versiones jsonb, estado_informe text, estado_agenda text, organizacion_id uuid NULL FK, convertido_por text,
   creado timestamptz);
 CREATE TABLE registros_diagnostico (diagnostico_id uuid PK FK ON DELETE CASCADE, nombre text, organizacion text, cargo text,
@@ -154,13 +156,13 @@ CREATE TABLE solicitudes_titular (id uuid PK, correo citext NULL, correo_hash te
 
 `migrar.py` crea la tabla `migraciones (version text PK, aplicada timestamptz)` si no existe y aplica en orden los `.sql` no registrados. `000_base.sql` reemplaza a `esquema.sql` como base de ALIX y crea las extensiones `vector`, `pgcrypto` y `citext`. `docker-compose.yml` deja de montar `esquema.sql`, de modo que Docker y Supabase se crean igual. En Supabase se usa modo sesión o `prepare_threshold=None` (T07b).
 
-Enlaces firmados (`seguridad/enlaces.py`): HMAC con `ENLACES_SECRETO` sobre propósito, id y expiración. La expiración se configura por propósito: [SUPUESTO] 30 días el informe, 7 días las confirmaciones. El límite de diagnósticos por correo se configura en `config.py` (3 cada 24 h).
+Enlaces firmados (`seguridad/enlaces.py`): HMAC con `ENLACES_SECRETO` sobre propósito, id y expiración. El GET solo muestra la página; el cambio de estado va en un POST desde un botón explícito y repetirlo no tiene efecto adicional. Al marcar `correo_verificado`, se actualiza el `lead_score` de los diagnósticos de ese prospecto (§5). La expiración se configura por propósito: [SUPUESTO] 30 días los botones de los correos, 7 días la confirmación de una solicitud hecha en `POST /publico/derechos`. El límite de diagnósticos por correo se configura en `config.py` (3 cada 24 h).
 
 ## 8. Flujos críticos
 
 Registro. Antes de la transacción: límite por IP (último valor de `X-Forwarded-For` [VERIFICAR en la doc de Render]) → `Idempotency-Key` + hash del cuerpo (mismo hash: resultado guardado; otro: 422) → Turnstile y campo trampa → `diagnosticar`. Turnstile va después de la clave porque su token es de un solo uso y un reintento legítimo fallaría. En una transacción: insertar prospecto si no existe y bloquear su fila → comprobar 3 por correo en 24 h → insertar autorizaciones con el texto resuelto en el servidor → insertar diagnóstico (`estado_informe = pendiente`) y su snapshot → encolar `enviar_informe` y `notificar_admin` → responder. El correo nunca se envía dentro de la petición.
 
-Worker (hilo en el mismo contenedor, un solo proceso, cada 20 s). Una transacción corta con `SELECT … FOR UPDATE SKIP LOCKED` reserva el trabajo 10 min (`reservado_hasta`). Fuera de la transacción, `enviar_informe` arma contexto → HTML → PDF → Resend, con clave de idempotencia = id del trabajo [VERIFICAR en Resend]. Otra transacción corta guarda `enviado` y `proveedor_ref`; el p95 del informe es `enviado − creado`. Una reserva vencida se puede retomar sin duplicar el correo gracias a la clave. Fallo ⇒ `intentos += 1`, `proximo_intento = now() + 1, 5, 15 min`; al cuarto fallo ⇒ `estado_informe = no_entregado` + `notificar_admin`. El webhook de rebote produce el mismo estado y aviso. Una vez al día encola `recordatorio` para diagnósticos con `estado_agenda = sin_agendar`, más de 3 días, correo verificado y sin recordatorio previo. El contenido futuro exige además `contenido_confirmado`. Cada correo lleva el aviso "si no lo solicitaste".
+Worker (hilo en el mismo contenedor, un solo proceso, cada 20 s). Una transacción corta con `SELECT … FOR UPDATE SKIP LOCKED` reserva el trabajo 10 min (`reservado_hasta`). Fuera de la transacción, `enviar_informe` arma contexto → HTML → PDF → Resend, con clave de idempotencia = id del trabajo [VERIFICAR en Resend]. Otra transacción corta guarda `enviado` y `proveedor_ref`; el p95 del informe es `enviado − creado`. Una reserva vencida se puede retomar sin duplicar el correo gracias a la clave. Fallo ⇒ `intentos += 1`, `proximo_intento = now() + 1, 5, 15 min`; al cuarto fallo ⇒ `estado_informe = no_entregado` + `notificar_admin`. El webhook de rebote produce el mismo estado y aviso. Una vez al día encola `recordatorio` para diagnósticos con `estado_agenda = sin_agendar`, más de 3 días, sin `envios_detenidos` y sin recordatorio previo; no exige correo verificado (finalidad 1). El contenido y las ofertas (finalidad 2) exigen `correo_verificado`, `contenido_confirmado` y que no haya `envios_detenidos`. Cada correo lleva el aviso "si no lo solicitaste" y el botón "No lo solicité / eliminar mis datos". El del informe adjunta el PDF y lleva "Agendar" y, solo si eligió la finalidad 2, "Confirmar suscripción". El recordatorio y los de la finalidad 2 llevan además el enlace para detener los envíos.
 
 Supresión (`POST /admin/derechos/{id}/resolver`), en una transacción: borrar snapshots de los diagnósticos del titular → `hash_cuerpo = NULL` → borrar prospecto (borra autorizaciones en cascada; `prospecto_id` queda NULL) → en la solicitud atendida, `correo` y `detalle` = NULL, conservando `correo_hash` (HMAC con `CORREO_HASH_SECRETO`, porque un hash simple de un correo se puede adivinar) y la fecha. [VALIDAR LEGAL D8]
 
@@ -172,14 +174,14 @@ Supresión (`POST /admin/derechos/{id}/resolver`), en una transacción: borrar s
 - Radar en SVG propio (8 ejes), sin librería de gráficos.
 - Validación de campos en cliente idéntica a la del servidor (correo, longitudes); el servidor es la autoridad.
 - Eventos de embudo con `navigator.sendBeacon`.
-- Agenda: botón que abre Cal.com con `name`, `email` y `metadata[diagnostico_id]` prellenados.
+- Agenda: botón de la pantalla de resultado que abre Cal.com con `name`, `email` y `metadata[diagnostico_id]` prellenados; no verifica el correo. El botón del correo pasa por `/publico/agendar/{token}`.
 
 ## 10. Estrategia de pruebas
 
 | Nivel | Herramienta | Qué cubre |
 |---|---|---|
 | Motor | pytest (sin BD) | Casos de referencia: todo 1 (índice 0), todo 5 (100), mixto, borde 2,98 (49 / nivel 2), sector "Otro", `empresa_ficticia_01`; determinismo (2 corridas iguales); desempates; validación; relevancia por opción |
-| API | pytest + `TestClient`, repositorio en memoria inyectado con `Depends` | 201/409/422/429, consentimiento obligatorio, idempotencia antes de Turnstile, campo trampa, Turnstile simulado con token de un solo uso, `X-Forwarded-For` falsificado, solo `/publico/*` y `/admin/*` montados |
+| API | pytest + `TestClient`, repositorio en memoria inyectado con `Depends` | 201/409/422/429, consentimiento obligatorio, idempotencia antes de Turnstile, campo trampa, Turnstile simulado con token de un solo uso, `X-Forwarded-For` falsificado, solo `/publico/*` y `/admin/*` montados, GET de enlaces firmados sin cambio de estado |
 | Integración BD | pytest `-m db` (marcadores `db` y `pdf` registrados en `pyproject.toml`) con `docker compose up -d db` | migración desde BD vacía, transacción del registro, `SKIP LOCKED`, reserva vencida, supresión |
 | Outbox | pytest con proveedor de correo falso | 3 reintentos, `no_entregado`, notificación, rebote, clave de idempotencia, `enviado` |
 | Informe | pytest | el HTML contiene `data-seccion="a"…"i"`; el PDF se genera y tiene > 0 páginas |
@@ -216,6 +218,6 @@ Supresión (`POST /admin/derechos/{id}/resolver`), en una transacción: borrar s
 | Catálogo de casos pobre ⇒ informe genérico | Borrador incluido; JHERZ lo valida antes de T04 |
 | WeasyPrint en Windows | Correr en Docker; en Windows las pruebas de PDF se marcan `-m pdf` |
 | Política de datos sin aprobar | Bloquea el paso a producción (D8), no el desarrollo |
-| Informe enviado a un correo ajeno | Snapshot sin sobrescribir, 3 por correo en 24 h, aviso "si no lo solicitaste"; recordatorio y contenido solo con correo verificado |
+| Informe enviado a un correo ajeno | Snapshot sin sobrescribir, 3 por correo en 24 h, aviso "si no lo solicitaste", botón "No lo solicité / eliminar mis datos", un solo recordatorio; contenido y ofertas solo con correo verificado |
 | Doble envío si el worker cae a mitad | Reserva de 10 min, trabajo fuera de la transacción, clave de idempotencia del proveedor |
 | Migración que solo funciona en Docker | Misma base por `migrar.py` en todos los entornos; T07b contra Supabase de desarrollo |

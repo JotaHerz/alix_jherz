@@ -1,7 +1,7 @@
 # Spec 001 — Diagnóstico gratuito de madurez digital e IA en la landing de JHERZ.TECH
 
 Estado: borrador para aprobación
-Versión: 0.4 · Fecha: 2026-11-03 · Responsable: Jacob Henríquez (JHERZ.TECH)
+Versión: 0.5 · Fecha: 2026-11-03 · Responsable: Jacob Henríquez (JHERZ.TECH)
 Producto: puerta de entrada pública de **ALIX**. El diagnóstico gratuito es el estado
 `previo_al_plan` de ALIX expuesto en la landing; el producto pagado es ALIX por plan
 (Esencial, Profesional, Empresarial) acompañado por un consultor JHERZ.
@@ -10,7 +10,7 @@ Producto: puerta de entrada pública de **ALIX**. El diagnóstico gratuito es el
 
 La v0.1 se escribió sin conocer el motor de ALIX. Esta versión la alinea con él. Nada
 cambia en silencio: cada ajuste está aquí y en las decisiones D1–D10. C1–C9 vienen de la v0.1
-(30-oct) y C10 en adelante son de la v0.4, con la referencia a la revisión del 2026-11-03
+(30-oct), C10–C31 de la v0.4 y C32–C35 de la v0.5, con la referencia a la revisión del 2026-11-03
 (P = pregunta, rev. C = contradicción, R = riesgo). "C8" en otros documentos es siempre la fila C8 de esta tabla.
 
 | # | Antes | Ahora | Por qué |
@@ -46,6 +46,10 @@ cambia en silencio: cada ajuste está aquí y en las decisiones D1–D10. C1–C
 | C29 | IP sin definir tras el proxy; un proceso sin documentar | IP = último valor de `X-Forwarded-For` [VERIFICAR en la doc de Render]; un proceso documentado; pruebas con cabeceras falsificadas | R3 |
 | C30 | Bloqueo durante PDF y envío | Reserva de 10 min en transacción corta; PDF y envío fuera; clave de idempotencia = id del trabajo [VERIFICAR en Resend]; columna `enviado` para el p95 | R4 |
 | C31 | Base creada solo por Docker | `000_base.sql` con extensiones, `migrar.py` crea `migraciones`, Docker no monta `esquema.sql`, modo de conexión de Supabase definido, tarea T07b | R5 |
+| C32 | Verificación solo por el enlace del informe; recordatorio solo con correo verificado (parte de C27) | PDF adjunto, sin informe en línea. El correo lleva "Agendar" (verifica), "Confirmar suscripción" (solo si eligió la finalidad 2) y "No lo solicité / eliminar mis datos". El recordatorio único va en la finalidad 1 sin exigir verificación, con aviso "si no lo solicitaste" y enlace para detener los envíos. La verificación sigue obligatoria para la finalidad 2 y los derechos, y suma al lead score. El botón de agendar de la pantalla de resultado no verifica | Respuesta 1 de Jacob: pocos abrirían un enlace teniendo el PDF adjunto, y el recordatorio se perdería |
+| C33 | Abrir el enlace firmado cambiaba el estado | Los GET de enlaces firmados solo muestran la página. Verificar, suscribirse o confirmar derechos exige un POST desde un botón explícito | Respuesta 2 de Jacob: los filtros de correo abren enlaces solos |
+| C34 | Finalidad 1: informe + contacto sobre este diagnóstico. Finalidad 2: contenido futuro (C23) | Finalidad 1 (obligatoria): informe + coordinación de la sesión de devolución + un recordatorio; en la sesión se pueden presentar servicios de JHERZ.TECH relacionados con los resultados. Finalidad 2 (opcional, doble opt-in): contenido y ofertas de otros servicios. Textos en `politicas/autorizacion.yaml`. [VALIDAR LEGAL D8] | Respuesta 3 de Jacob |
+| C35 | Lead score con tamaño 30, rol 25, plazo 25, madurez 20 | Tamaño 25, rol 25, plazo 25, madurez 15, `correo_verificado` 10 (ajustable). Se calcula al registrar con verificado = 0 y se recalcula al verificar; la notificación lleva el puntaje inicial y `/admin` muestra el actual | D7, decisión de Jacob |
 
 ## Contexto y objetivo
 
@@ -81,7 +85,7 @@ inyección de prompts).
 - **Índice de madurez:** 0–100, `floor((g − 1) / 4 × 100)`, con `g = indice_global`. Se calcula con enteros, `(round(g × 100) − 100) // 4`, porque con decimales binarios la expresión falla en 16 valores (`g = 1,2` daría 4 en lugar de 5).
 - **Nivel:** `int(indice_global)` → nombre en `rubricas/madurez.yaml` (1 Inicial … 5 Optimizado). Equivale a tramos 0–24, 25–49, 50–74, 75–99, 100. Borde de referencia: `g = 2,98` → índice 49, nivel 2.
 - **Bloqueante:** ruta de criticidad de nivel media, alta o crítica. Se muestran hasta 3, las más críticas. Si no hay ninguna, se muestra "sin bloqueantes significativos".
-- **Correo verificado:** el titular abrió un enlace firmado del informe (HMAC con expiración).
+- **Correo verificado:** el titular pulsó un botón explícito (POST) en la página de un enlace firmado enviado a su correo (HMAC con expiración): "Confirmar y agendar" o "Confirmar suscripción". Abrir el enlace (GET) no verifica.
 - **Ruta de criticidad:** ver `docs/proceso-carga-y-rutas.md` §1.
 - **Caso de uso sugerido:** elemento de `metodologia/catalogo/casos_uso.yaml` (curado por JHERZ) con `sectores`, rutas, `dolores`, nivel mínimo/máximo, valor, esfuerzo, adopción, riesgo y supuestos de ahorro.
 - **Lead score:** 0–100 interno (`politicas/lead_score.yaml`). Nunca se muestra al prospecto.
@@ -111,10 +115,10 @@ inyección de prompts).
 ### HU-3 (P1) Registrarme sabiendo para qué se usan mis datos
 
 - **REQ-3.1** CUANDO el visitante responde la última pregunta, el sistema deberá pedir: nombre, correo, organización, cargo, ciudad y teléfono (opcional).
-- **REQ-3.2** El sistema deberá pedir autorización expresa (Ley 1581 de 2012) con casilla no premarcada, finalidad obligatoria (envío del informe y contacto sobre ESTE diagnóstico: coordinar la sesión y un recordatorio) y enlace a la política. [VALIDAR LEGAL D8]
+- **REQ-3.2** El sistema deberá pedir autorización expresa (Ley 1581 de 2012) con casilla no premarcada, finalidad 1 obligatoria (informe, coordinación de la sesión de devolución y un recordatorio; en la sesión se pueden presentar servicios de JHERZ.TECH relacionados con los resultados) y enlace a la política. Los textos viven en `politicas/autorizacion.yaml`. [VALIDAR LEGAL D8]
 - **REQ-3.3** SI no hay autorización, ENTONCES el sistema deberá impedir el registro y explicar que es necesaria para enviar el informe.
 - **REQ-3.4** CUANDO el registro se completa, el sistema deberá guardar evidencia: fecha y hora UTC, versión de la autorización, texto exacto y finalidades aceptadas. El servidor resuelve el texto por versión desde `politicas/autorizacion.yaml`; nunca lo acepta del cliente.
-- **REQ-3.5** El sistema deberá ofrecer una casilla separada y opcional para recibir contenido futuro, con doble opt-in: solo se envía tras confirmar por enlace firmado y con correo verificado. [VALIDAR LEGAL D8]
+- **REQ-3.5** El sistema deberá ofrecer una casilla separada y opcional para la finalidad 2 (contenido y ofertas de otros servicios), con doble opt-in: solo se envía tras pulsar "Confirmar suscripción" en la página de un enlace firmado, lo que también verifica el correo. [VALIDAR LEGAL D8]
 - **REQ-3.6** SI el correo no tiene formato válido, ENTONCES el sistema deberá mostrar el error junto al campo (validado también en el servidor).
 - **REQ-3.7** El sistema deberá rechazar envíos automatizados sin pasos visibles para usuarios legítimos (verificación invisible + campo trampa + límite por IP), con desafío visible solo ante tráfico sospechoso.
 - **REQ-3.8** Las respuestas viajan al servidor solo en el registro; el servidor recalcula todo (el resultado nunca se acepta desde el cliente).
@@ -136,26 +140,28 @@ inyección de prompts).
 - **REQ-5.4** SI el envío falla, ENTONCES el sistema deberá reintentar al menos 3 veces con espera creciente; si persiste, marcar el diagnóstico como `informe_no_entregado` y notificar al administrador. SI llega un rebote por el webhook del proveedor, ENTONCES deberá marcarlo y notificar igual.
 - **REQ-5.5** Mismas respuestas + misma versión del motor ⇒ mismo índice, nivel, rutas, casos de uso y valores.
 - **REQ-5.6** Cada diagnóstico deberá registrar la versión del motor (ver Definiciones).
-- **REQ-5.7** El PDF no se almacena: se regenera desde el diagnóstico guardado cuando se necesite.
-- **REQ-5.8** El correo del informe deberá incluir un enlace firmado (HMAC con expiración). CUANDO el titular lo abre, el sistema deberá marcar el correo como verificado.
-- **REQ-5.9** Cada correo deberá incluir el aviso "si no lo solicitaste" con la forma de reportarlo.
+- **REQ-5.7** El PDF no se almacena: se regenera desde el diagnóstico guardado cuando se necesite. No hay informe en línea para el titular.
+- **REQ-5.8** El correo del informe deberá llevar el PDF adjunto (REQ-5.1) y estos botones con enlace firmado (HMAC con expiración): "Agendar"; "Confirmar suscripción", solo si eligió la finalidad 2; y "No lo solicité / eliminar mis datos". CUANDO el titular confirma con POST en la página de "Agendar" o de "Confirmar suscripción", el sistema deberá marcar el correo como verificado.
+- **REQ-5.9** Cada correo deberá incluir el aviso "si no lo solicitaste" y el botón "No lo solicité / eliminar mis datos". El recordatorio y los correos de la finalidad 2 incluyen además un enlace firmado para detener los envíos.
+- **REQ-5.10** Los GET de enlaces firmados no deberán cambiar ningún estado: solo muestran la página. Verificar, suscribirse, confirmar derechos o detener envíos exige un POST desde un botón explícito.
 
 ### HU-6 (P1) Agendar la sesión fácilmente
 
-- **REQ-6.1** El sistema deberá ofrecer el agendamiento desde la pantalla de resultado y desde el correo, con disponibilidad real del calendario de JHERZ y el diagnóstico prellenado.
+- **REQ-6.1** El sistema deberá ofrecer el agendamiento desde la pantalla de resultado y desde el correo, con disponibilidad real del calendario de JHERZ y el diagnóstico prellenado. Desde el correo pasa por la página del enlace firmado y su botón "Confirmar y agendar", que verifica el correo; el botón de la pantalla de resultado no verifica.
 - **REQ-6.2** CUANDO el prospecto agenda, el sistema deberá asociar la cita al diagnóstico y mostrarla al administrador.
-- **REQ-6.3** SI el prospecto no agenda en 3 días y su correo está verificado, ENTONCES el sistema deberá enviar un único recordatorio, cubierto por la finalidad obligatoria de REQ-3.2.
+- **REQ-6.3** SI el prospecto no agenda en 3 días y no ha detenido los envíos, ENTONCES el sistema deberá enviar un único recordatorio, cubierto por la finalidad 1 de REQ-3.2. No requiere correo verificado.
+- **REQ-6.4** CUANDO el titular confirma detener los envíos, el sistema no deberá enviarle el recordatorio ni contenido u ofertas. Detener los envíos no verifica el correo.
 
 ### HU-7 (P2) Ver los leads calificados
 
-- **REQ-7.1** CUANDO un prospecto se registra, el sistema deberá calcular el lead score con tamaño, rol, plazo declarado y nivel de madurez, con pesos en `politicas/lead_score.yaml`. [SUPUESTO D7]
-- **REQ-7.2** CUANDO un prospecto se registra, el sistema deberá notificar al administrador con nombre, organización, sector, índice, lead score, plan de ALIX recomendado y estado de agenda.
-- **REQ-7.3** El administrador deberá poder listar diagnósticos con filtros por sector, nivel, lead score y estado (registrado, informe entregado, informe no entregado, sesión agendada).
+- **REQ-7.1** CUANDO un prospecto se registra, el sistema deberá calcular el lead score con tamaño, rol, plazo declarado, nivel de madurez y correo verificado, con pesos en `politicas/lead_score.yaml`, y recalcularlo CUANDO el correo se verifica. Pesos iniciales, ajustables: tamaño 25, rol 25, plazo 25, madurez 15, correo verificado 10. Al registrar se calcula con verificado = 0; verificar suma exactamente el peso configurado.
+- **REQ-7.2** CUANDO un prospecto se registra, el sistema deberá notificar al administrador con nombre, organización, sector, índice, lead score inicial, plan de ALIX recomendado y estado de agenda.
+- **REQ-7.3** El administrador deberá poder listar diagnósticos, viendo el lead score actual, con filtros por sector, nivel, lead score actual y estado (registrado, informe entregado, informe no entregado, sesión agendada).
 - **REQ-7.4** Solo el administrador autenticado deberá acceder a datos de leads.
 
 ### HU-8 (P2) Ejercer mis derechos como titular
 
-- **REQ-8.1** El sistema deberá ofrecer un canal para consulta, actualización o supresión, indicado en la política y en cada correo. Cada solicitud se confirma por enlace firmado enviado al correo del titular; sin confirmar no se atiende.
+- **REQ-8.1** El sistema deberá ofrecer un canal para consulta, actualización o supresión, indicado en la política y en cada correo. Cada solicitud se confirma con un botón en la página de un enlace firmado enviado al correo del titular; ese paso es su verificación y sin él no se atiende. "No lo solicité / eliminar mis datos" sigue este flujo: el POST de confirmación crea la solicitud de supresión y detiene los envíos mientras el administrador la resuelve.
 - **REQ-8.2** CUANDO el administrador aprueba una supresión, el sistema deberá borrar las filas de prospecto, autorizaciones y snapshots del titular, conservar el hash del correo y la fecha de la solicitud atendida, y conservar respuestas anonimizadas solo si la política lo declara. [VALIDAR LEGAL D8]
 
 ### HU-9 (P2) Medir el embudo
@@ -181,7 +187,8 @@ inyección de prompts).
 ## Casos límite
 
 - Mismo correo varias veces: nuevo diagnóstico con su propio snapshot, ligado al mismo prospecto sin sobrescribirlo; máximo 3 cada 24 h; se envía el más reciente.
-- Correo escrito por un tercero: el informe se envía con el aviso "si no lo solicitaste"; sin abrir el enlace firmado no hay recordatorio ni contenido.
+- Correo escrito por un tercero: el informe y un único recordatorio se envían con el aviso "si no lo solicitaste" y el botón "No lo solicité / eliminar mis datos"; si lo confirma, no hay recordatorio; sin "Confirmar suscripción" no hay contenido ni ofertas.
+- Un filtro de correo abre los enlaces: el GET no cambia nada; el correo sigue sin verificar.
 - Todo en 1: índice 0, Inicial, ningún caso tipo `ia` y al menos uno de habilitación.
 - Todo en 5: índice 100, Optimizado, ningún caso de habilitación, "sin bloqueantes significativos".
 - Sector "Otro": casos transversales.
@@ -217,7 +224,7 @@ consola de ALIX para clientes (feature 002); idiomas distintos al español.
 | D4 | Remitente y dominio | `diagnostico@jherz.tech` vía Resend |
 | D5 | Herramienta de agenda y duración | Cal.com, sesión de 30 min |
 | D6 | Calculadora: ¿el usuario ingresa horas y costos? | No: valores de referencia del catálogo |
-| D7 | Pesos del lead score; ¿se pregunta presupuesto o plazo? | Plazo sí, presupuesto no; pesos en `politicas/lead_score.yaml` |
+| D7 | Pesos del lead score; ¿se pregunta presupuesto o plazo? | **Decidido 2026-11-03 (ajustable):** plazo sí, presupuesto no; tamaño 25, rol 25, plazo 25, madurez 15, correo verificado 10, en `politicas/lead_score.yaml` |
 | D8 | ¿Quién redacta y aprueba la política de datos? Además, validar lo marcado [VALIDAR LEGAL D8]: alcance de las dos finalidades, doble opt-in y qué se conserva tras una supresión | Bloquea producción, no desarrollo |
 | D9 | Metas del embudo y volumen esperado | Medir 4 semanas y fijar |
 | D10 | La landing actual presenta el "Método JHERZ" como J-H-E-R-Z (J = Journey); ALIX lo describe como 5 fases "Del diagnóstico al valor". ¿Cuál se muestra y cómo se mapean? | Mostrar J-H-E-R-Z con la fase de ALIX que corresponde a cada letra, una vez que Jacob confirme el significado de H, E, R y Z |

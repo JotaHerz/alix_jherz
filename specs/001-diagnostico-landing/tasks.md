@@ -25,8 +25,8 @@ Orden de ejecución: T00 → **T02 → T01b** → T03 → T04 → T05 → T06 �
   Hecho cuando: casos de referencia todo-1 → 0/Inicial, todo-5 → 100/Optimizado sin bloqueantes y con el mensaje "sin bloqueantes significativos", borde 2,98 → 49/nivel 2, mixto definido en la prueba (`ia_*` en 4, resto en 2) y `empresa_ficticia_01` migrado a v3 (se le agregan `ctx_sector`, `ctx_tamano`, `ctx_rol`, `ctx_plazo`, `ctx_dolores`; `ctx_objetivo` pasa a un `id` válido; el índice esperado se calcula a mano y se escribe en la prueba); orden estable de fortalezas; dos corridas producen el mismo JSON; `versiones` trae `version` + `sha256[:12]` de los archivos existentes. La prueba de las 8 entradas se cierra en T05, cuando existe `lead_score.yaml`.
 - [ ] **T04 · Casos de uso, matriz y valor** — REQ-2.3, 5.1d-f, 5.2, 5.3 · `app/diagnostico/casos_uso.py`, `valor.py`, `metodologia/catalogo/casos_uso.yaml` (bloque `seleccion:`; validado por JHERZ).
   Hecho cuando: pruebas de sector "Otro", sin dolores, todo-1 (ningún caso tipo `ia` y ≥ 1 de habilitación), todo-5 (ningún caso de habilitación), desempate; afinidad por coincidencia directa de `dolores`; pesos, desempate y rango leídos de `seleccion:`; cada valor trae fórmula y supuestos; validador del catálogo (campos, rangos y ≥ 3 candidatos por sector y nivel) en verde; `casos_uso.yaml` registra quién validó y la fecha.
-- [ ] **T05 · Lead score** ⛔D7 — REQ-7.1 · `politicas/lead_score.yaml`, `app/diagnostico/lead_score.py`.
-  Hecho cuando: pesos suman 100; pruebas de extremos; una prueba cambia un peso en el YAML de prueba y el resultado cambia sin tocar código; `versiones` trae las 8 entradas.
+- [ ] **T05 · Lead score** — REQ-7.1 · `politicas/lead_score.yaml`, `app/diagnostico/lead_score.py`.
+  Hecho cuando: el YAML trae tamaño 25, rol 25, plazo 25, madurez 15 y `correo_verificado` 10, y suman 100; pruebas de extremos; prueba "verificar suma exactamente el peso configurado", incluso con otro peso en el YAML de prueba; una prueba cambia un peso en el YAML de prueba y el resultado cambia sin tocar código; `versiones` trae las 8 entradas.
 
 ## Ola 2 — Backend público y administración
 
@@ -38,18 +38,18 @@ Orden de ejecución: T00 → **T02 → T01b** → T03 → T04 → T05 → T06 �
   Hecho cuando: `python -m app.db.migrar` corre dos veces desde vacío en Supabase con modo sesión o `prepare_threshold=None`; las tres extensiones están disponibles; el modo elegido queda anotado en ADR-004.
 - [ ] **T08 · `GET /publico/encuesta`, `GET /publico/autorizacion` y `POST /publico/diagnosticos`** — REQ-2.8, 2.9, 3.1-3.11, 4.1, 5.5 · `app/api/publico.py`, `app/seguridad/{turnstile,limite}.py`, `politicas/autorizacion.yaml`. Antes de empezar: resolver [VERIFICAR en la doc de Render] sobre `X-Forwarded-For`.
   Hecho cuando: pruebas de 201, consentimiento ausente (422 con mensaje), correo inválido, campo trampa, Turnstile inválido, idempotencia (2 POST ⇒ 1 diagnóstico, 1 trabajo, y el segundo no gasta token de Turnstile), hash distinto ⇒ 422, `ctx_dolor` en el envío ⇒ 422, encuesta sin `ctx_dolor` ni `rutas:`, 4.º diagnóstico del correo en 24 h ⇒ 429, `prospectos` sin sobrescribir, snapshot guardado, texto de autorización resuelto en el servidor, límite por IP con cabeceras falsificadas. Los < 3 s se miden en T21.
-- [ ] **T09 · Informe HTML → PDF** — REQ-5.1, 5.3, 5.7, 5.8, 5.9 · `app/informe/*`, `app/seguridad/enlaces.py`, `GET /publico/informe/{token}`, `Dockerfile`.
-  Hecho cuando: el HTML contiene `data-seccion="a"…"i"` y la palabra "orientativa" en cada valor; todo-5 muestra "sin bloqueantes significativos"; enlace válido marca correo verificado y entrega el PDF, enlace alterado o vencido no; PDF generado en Docker; captura del PDF revisada por Jacob.
-- [ ] **T10 · Outbox, correo, rebote y notificación al administrador** ⛔D4 — REQ-5.4, 5.9, 7.2 · `app/notificaciones/*`, `POST /publico/correo/webhook`. Antes de empezar: resolver [VERIFICAR en Resend].
-  Hecho cuando: con proveedor falso: 3 reintentos con espera creciente y luego `no_entregado` + aviso; reserva de 10 min en transacción corta, con PDF y envío fuera; una reserva vencida se retoma con la misma clave de idempotencia (id del trabajo); rebote firmado ⇒ `no_entregado` + aviso, firma inválida ⇒ 401; `enviado` guardado y prueba del cálculo del p95; cada correo trae "si no lo solicitaste"; `trabajos.payload` sin datos personales; con Resend en sandbox: correo real recibido (evidencia: captura).
-- [ ] **T11 · Agenda y recordatorio** ⛔D5 — REQ-6.1-6.3 · webhook en `publico.py`, tarea diaria en `worker.py`.
-  Hecho cuando: firma inválida ⇒ 401; cita asociada al diagnóstico; recordatorio único solo con correo verificado, y ninguno sin él (prueba con reloj inyectado).
+- [ ] **T09 · Informe HTML → PDF** — REQ-5.1, 5.3, 5.7 · `app/informe/*`, `Dockerfile`.
+  Hecho cuando: el HTML contiene `data-seccion="a"…"i"` y la palabra "orientativa" en cada valor; todo-5 muestra "sin bloqueantes significativos"; PDF generado en Docker; captura del PDF revisada por Jacob.
+- [ ] **T10 · Outbox, correo, rebote y notificación al administrador** ⛔D4 — REQ-5.1, 5.4, 5.8, 5.9, 5.10, 6.4, 7.2 · `app/notificaciones/*`, `app/seguridad/enlaces.py`, `POST /publico/correo/webhook`, `GET` y `POST /publico/envios/detener/{token}`. Antes de empezar: resolver [VERIFICAR en Resend].
+  Hecho cuando: con proveedor falso: 3 reintentos con espera creciente y luego `no_entregado` + aviso; reserva de 10 min en transacción corta, con PDF y envío fuera; una reserva vencida se retoma con la misma clave de idempotencia (id del trabajo); rebote firmado ⇒ `no_entregado` + aviso, firma inválida ⇒ 401; `enviado` guardado y prueba del cálculo del p95; el correo del informe lleva PDF adjunto y los botones firmados "Agendar", "No lo solicité / eliminar mis datos" y, solo con la finalidad 2, "Confirmar suscripción"; no existe informe en línea; cada correo trae "si no lo solicitaste"; el recordatorio y los de la finalidad 2 traen el enlace para detener los envíos; un GET a ese enlace no detiene nada, el POST sí y no verifica el correo; enlace alterado o vencido rechazado; la notificación al administrador lleva el lead score inicial; `trabajos.payload` sin datos personales; con Resend en sandbox: correo real recibido (evidencia: captura).
+- [ ] **T11 · Agenda y recordatorio** ⛔D5 — REQ-5.10, 6.1-6.4 · webhook y `GET`/`POST /publico/agendar/{token}` en `publico.py`, tarea diaria en `worker.py`.
+  Hecho cuando: firma inválida ⇒ 401; cita asociada al diagnóstico; un GET al enlace de agendar no cambia el estado; "Confirmar y agendar" verifica el correo, suma el peso guardado al lead score actual sin cambiar el inicial, y redirige a Cal.com; repetirlo no suma de nuevo; recordatorio único con o sin correo verificado, y ninguno con los envíos detenidos (prueba con reloj inyectado).
 - [ ] **T12 · Eventos del embudo** — REQ-9.1, 9.2 · `POST /publico/eventos`.
   Hecho cuando: tipos fuera de la lista ⇒ 422; prueba que verifica que no se guardan IP, correo ni nombre.
 - [ ] **T13 · Administración** — REQ-7.3, 7.4, 10.1, 10.2 · `app/api/admin.py`, `app/seguridad/sesion_admin.py`, vista mínima server-side.
-  Hecho cuando: sin sesión ⇒ 401 en todo `/admin` salvo el inicio de sesión; filtros probados; con la consola apagada, convertir crea organización con respuestas copiadas, incluidas las múltiples, y `GET /admin/diagnosticos/{id}` trae la recomendación de plan sin repetir encuesta.
-- [ ] **T14 · Derechos del titular** — REQ-3.5, 8.1, 8.2 · `POST /publico/derechos`, enlaces de confirmación, `POST /admin/derechos/{id}/resolver`.
-  Hecho cuando: una solicitud sin confirmar por enlace firmado no llega al administrador; la respuesta no revela si el correo existe; doble opt-in probado; la supresión borra filas de `prospectos`, `autorizaciones` y `registros_diagnostico`, deja `diagnosticos.prospecto_id = NULL` y `hash_cuerpo = NULL`, conserva hash del correo y fecha de la solicitud atendida, y una prueba recorre todas las tablas, incluido `trabajos.payload`, sin hallar datos del titular. [VALIDAR LEGAL D8]
+  Hecho cuando: sin sesión ⇒ 401 en todo `/admin` salvo el inicio de sesión; filtros probados; `/admin` muestra y filtra por el lead score actual; con la consola apagada, convertir crea organización con respuestas copiadas, incluidas las múltiples, y `GET /admin/diagnosticos/{id}` trae la recomendación de plan sin repetir encuesta.
+- [ ] **T14 · Derechos del titular y suscripción** — REQ-3.5, 5.10, 8.1, 8.2 · `POST /publico/derechos`, `GET` y `POST` de confirmación de derechos y contenido y de `/publico/derechos/eliminar/{token}`, `POST /admin/derechos/{id}/resolver`.
+  Hecho cuando: un GET a los enlaces de confirmación no cambia ningún estado; una solicitud sin POST de confirmación no llega al administrador y ese POST no altera el lead score; la respuesta no revela si el correo existe; el POST de "No lo solicité / eliminar mis datos" crea la solicitud de supresión, detiene los envíos y no altera el lead score; doble opt-in probado: sin "Confirmar suscripción" no hay contenido ni ofertas, y ese POST verifica el correo y suma el peso guardado una sola vez; la supresión borra filas de `prospectos`, `autorizaciones` y `registros_diagnostico`, deja `diagnosticos.prospecto_id = NULL` y `hash_cuerpo = NULL`, conserva hash del correo y fecha de la solicitud atendida, y una prueba recorre todas las tablas, incluido `trabajos.payload`, sin hallar datos del titular. [VALIDAR LEGAL D8]
 
 ## Ola 3 — Landing
 
@@ -58,8 +58,8 @@ Orden de ejecución: T00 → **T02 → T01b** → T03 → T04 → T05 → T06 �
 - [ ] **T16 · Asistente del cuestionario** — REQ-2.1-2.8 · `src/components/diagnostico/*`.
   Hecho cuando: Vitest cubre avance, volver, obligatoria, `ctx_dolores` sin selección, recarga con estado y descarte por versión; ninguna pregunta escrita en el frontend.
 - [ ] **T17 · Registro, consentimiento y resultado** — REQ-3.x, 4.1, 4.2, 6.1.
-  Hecho cuando: casillas no premarcadas y separadas para las dos finalidades, con el texto servido por la API; error de correo junto al campo; doble clic ⇒ un solo envío; radar SVG con 8 ejes; 0 a 3 bloqueantes, con su mensaje cuando no hay; botón de agenda con datos prellenados.
-- [ ] **T18 · Política de tratamiento de datos** ⛔D8 — REQ-1.3, 3.2, 8.1 · `src/pages/politica-datos.astro` con versión visible; textos finales en `politicas/autorizacion.yaml`.
+  Hecho cuando: casillas no premarcadas y separadas para las dos finalidades, con el texto servido por la API; error de correo junto al campo; doble clic ⇒ un solo envío; radar SVG con 8 ejes; 0 a 3 bloqueantes, con su mensaje cuando no hay; botón de agenda con datos prellenados, que no verifica el correo.
+- [ ] **T18 · Política de tratamiento de datos** ⛔D8 — REQ-1.3, 3.2, 8.1 · `src/pages/politica-datos.astro` con versión visible; textos finales de las finalidades 1 y 2 en `politicas/autorizacion.yaml`.
   Hecho cuando: texto aprobado por el responsable designado, con los puntos [VALIDAR LEGAL D8] resueltos; la versión coincide con la que guarda el backend.
 
 ## Ola 4 — Verificación y salida
@@ -75,8 +75,8 @@ Orden de ejecución: T00 → **T02 → T01b** → T03 → T04 → T05 → T06 �
 
 | REQ | Tareas | REQ | Tareas |
 |---|---|---|---|
-| 1.1–1.3 | T15, T18 | 6.1–6.3 | T11, T17 |
-| 2.1–2.10 | T01a, T01b, T02, T08, T16 | 7.1–7.4 | T05, T10, T13 |
+| 1.1–1.3 | T15, T18 | 6.1–6.4 | T10, T11, T17 |
+| 2.1–2.10 | T01a, T01b, T02, T08, T16 | 7.1–7.4 | T05, T10, T11, T13, T14 |
 | 3.1–3.11 | T07, T08, T14, T17 | 8.1–8.2 | T14, T18 |
 | 4.1–4.2 | T03, T08, T17 | 9.1–9.2 | T12, T16 |
-| 5.1–5.9 | T03, T04, T09, T10 | 10.1–10.2 | T13 |
+| 5.1–5.10 | T03, T04, T09, T10, T11, T14 | 10.1–10.2 | T13 |
