@@ -1,5 +1,7 @@
 # Criterios para priorizar iniciativas (escala 1–5 cada uno).
 # puntaje = sum(peso * valor normalizado); esfuerzo y riesgo restan.
+version: 1
+
 criterios:
   valor:      {peso: 0.40, sentido: positivo}
   adopcion:   {peso: 0.20, sentido: positivo}   # facilidad de adopción

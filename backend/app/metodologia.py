@@ -43,6 +43,11 @@ def rutas() -> dict:
     return _yaml(DIR_METODOLOGIA / "rutas.yaml")
 
 
+@lru_cache
+def catalogo_informe() -> dict:
+    return _yaml(DIR_METODOLOGIA / "catalogo" / "informe.yaml")
+
+
 def _fusionar(base: dict, encima: dict) -> dict:
     salida = dict(base)
     for k, v in encima.items():

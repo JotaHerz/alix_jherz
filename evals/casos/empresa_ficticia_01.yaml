@@ -8,8 +8,13 @@ documentos:
   - empresa_ficticia_01/pedidos_2025.xlsx             # por crear
 
 encuesta:
-  ctx_objetivo: Reducir errores en pedidos y despachar más rápido
+  ctx_sector: comercio_distribucion
+  ctx_tamano: 51-200
+  ctx_rol: gerencia
+  ctx_objetivo: reducir_costos        # antes: "Reducir errores en pedidos y despachar más rápido"
+  ctx_dolores: [pedidos_ventas]
   ctx_dolor: Los pedidos llegan por WhatsApp y se digitan a mano en Excel
+  ctx_plazo: "3_6"                    # con comillas: sin ellas, YAML lo lee como el entero 36
   est_1: 2
   est_2: 2
   pro_1: 2

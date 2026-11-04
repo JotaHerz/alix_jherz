@@ -7,6 +7,8 @@
 # La política efectiva es "comun" + la del plan (el plan sobrescribe). Mientras no hay
 # plan se aplica "previo_al_plan". Ajusta nombres y cifras a la oferta de JHERZ.TECH.
 
+version: 1
+
 previo_al_plan:
   # Antes de elegir plan: no se cargan documentos; ALIX solo explica el resultado de la
   # encuesta y ayuda a elegir el plan, con un presupuesto pequeño de conversación.

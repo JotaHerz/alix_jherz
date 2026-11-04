@@ -8,6 +8,8 @@
 #
 # Documentos: prioridad 1 = imprescindible, 2 = muy útil, 3 = complementario.
 
+version: 1
+
 niveles:                     # umbral mínimo de criticidad
   critica: 75                # p. ej. puntaje ≤ 2, o ≤ 3 si la ruta es relevante
   alta: 50

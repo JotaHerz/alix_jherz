@@ -1,0 +1,58 @@
+# Textos del informe del diagnóstico público (spec 001, REQ-4.1 y 5.1).
+# ESTADO: BORRADOR para validar por JHERZ, igual que casos_uso.yaml.
+# T03 usa `fortalezas` y `bloqueantes`. La hoja de ruta y el checklist los usa el informe PDF.
+
+version: 0.1-borrador
+
+fortalezas:
+  cantidad: 2                  # dimensiones con mayor puntaje (REQ-5.1b)
+
+bloqueantes:
+  nivel_minimo: media          # nivel de rutas.yaml desde el cual una ruta es bloqueante
+  maximo: 3
+  sin_bloqueantes: Sin bloqueantes significativos
+  explicaciones:               # una por ruta de rutas.yaml (hay prueba)
+    procesos: Hay procesos clave que dependen de tareas manuales o sin estandarizar. Eso consume tiempo, genera errores y dificulta automatizar con buenos resultados.
+    datos: Los datos están dispersos o no son del todo confiables. Sin una base común es difícil decidir con indicadores o aprovechar la analítica y la IA.
+    tecnologia: Los sistemas no conversan bien entre sí o la infraestructura tiene vacíos. Eso obliga a duplicar trabajo y limita lo que se puede integrar.
+    talento: El equipo aún no cuenta con todas las habilidades digitales que necesita. Las nuevas herramientas pueden quedar subutilizadas si no se fortalecen.
+    cultura: Los cambios tecnológicos todavía no se acompañan lo suficiente. Sin esa gestión del cambio, la adopción suele ser lenta y las iniciativas pierden impulso.
+    cliente: Los canales digitales o la medición de la experiencia del cliente tienen espacio de mejora. Eso limita la capacidad de responder a tiempo y de aprender de cada interacción.
+    estrategia: La transformación digital aún no tiene metas, responsables o presupuesto suficientemente claros. Sin esa dirección, las iniciativas tienden a quedar aisladas.
+    ia_gobierno: El uso de la IA y el manejo de los datos personales aún no tienen reglas y controles suficientes. Eso expone a la organización a riesgos legales y de seguridad.
+
+hoja_de_ruta:                  # genérica según nivel global (REQ-5.1h); días como clave
+  1:
+    30: Elegir un proceso prioritario, nombrar un responsable y medir cuánto tiempo y cuántos errores genera hoy.
+    60: Documentar ese proceso, ordenar sus datos básicos y definir reglas sencillas para el uso de herramientas de IA.
+    90: Poner en marcha una primera mejora digital de bajo riesgo y comparar sus resultados con la medición inicial.
+  2:
+    30: Reunir en un inventario las herramientas y los datos que hoy se usan por separado, y definir responsables.
+    60: Estandarizar los procesos con mayor brecha y acordar un primer conjunto de indicadores.
+    90: Implementar una automatización o un tablero que conecte al menos dos áreas y evaluar su adopción.
+  3:
+    30: Identificar dónde se duplican datos o trabajo entre áreas y priorizar las integraciones de mayor valor.
+    60: Integrar los sistemas priorizados y formalizar las reglas de gobierno de datos y de IA.
+    90: Ampliar la toma de decisiones con indicadores compartidos y medir el valor de lo implementado.
+  4:
+    30: Revisar el portafolio digital frente a la estrategia y escoger los procesos con mayor potencial para IA.
+    60: Ejecutar pilotos de IA con métricas, supervisión humana y controles de riesgo definidos.
+    90: Llevar a operación los pilotos que demostraron valor y ajustar el modelo de gobierno.
+  5:
+    30: Revisar los resultados de las iniciativas de IA y automatización e identificar dónde se está perdiendo valor.
+    60: Optimizar los procesos con mayor impacto y actualizar los controles frente a nuevos riesgos y normas.
+    90: Formalizar un ciclo periódico de mejora continua y compartir los aprendizajes en toda la organización.
+
+checklist_riesgos:             # REQ-5.1g
+  - id: datos_personales
+    titulo: Datos personales
+    pregunta: ¿Cuentan con autorización, responsables definidos y controles de acceso para los datos personales, conforme a la Ley 1581 de 2012?
+  - id: ia_no_controlada
+    titulo: Uso no controlado de IA
+    pregunta: ¿Saben qué herramientas de IA usa el equipo y qué información se comparte con ellas?
+  - id: proveedores
+    titulo: Proveedores
+    pregunta: ¿Han revisado dónde almacenan los datos sus proveedores de tecnología y qué condiciones de uso y seguridad ofrecen?
+  - id: supervision_humana
+    titulo: Supervisión humana
+    pregunta: ¿Hay una persona responsable de revisar los resultados de la IA antes de usarlos en decisiones importantes?
