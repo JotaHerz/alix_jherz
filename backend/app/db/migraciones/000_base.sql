@@ -1,6 +1,7 @@
 -- Esquema de ALIX · Postgres 16 + pgvector. Todas las tablas llevan organizacion_id.
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS citext;
 
 CREATE TABLE organizaciones (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -31,3 +31,8 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not db and not pdf'"     # `pytest -m db` y `pytest -m pdf` lo reemplazan
+markers = [
+  "db: necesita Postgres (docker compose up -d db)",
+  "pdf: necesita WeasyPrint; corre en Docker",
+]

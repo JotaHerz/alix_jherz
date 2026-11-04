@@ -20,7 +20,7 @@
 │  medicion/ ──► línea base, KPIs por iniciativa, valor esperado vs. real                          │
 └───────────────────────────────────────────────────────┬──────────────────────────────────────────┘
                                                         │
-                                   Postgres 16 + pgvector (db/esquema.sql)
+                                   Postgres 16 + pgvector (db/migraciones/)
 ```
 
 ## Flujo de una organización

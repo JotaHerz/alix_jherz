@@ -20,7 +20,7 @@ evalúa avances y ayuda en la implementación.
 | `backend/app/rutas/` | Rutas de criticidad desde la encuesta y plan documental con tope. |
 | `backend/app/rag/` | Recuperación semántica filtrada por organización. |
 | `backend/app/medicion/` | Línea base, KPIs y valor entregado. |
-| `backend/app/db/` | Esquema Postgres + pgvector (multiempresa): `esquema.sql`; desde T07, `migraciones/000_base.sql` + `migrar.py`. |
+| `backend/app/db/` | Esquema Postgres + pgvector (multiempresa): `migraciones/*.sql` + `migrar.py`; `repositorio.py` (consola) y `repositorio_publico.py` (landing). |
 | `evals/` | Casos de prueba con empresas ficticias para medir la calidad de ALIX. |
 | `docs/` | Arquitectura, hoja de ruta y decisiones (ADR). |
 | `frontend/landing/` | Landing de JHERZ.TECH con el **diagnóstico gratuito** (Astro + isla React). Spec 001. |
@@ -72,12 +72,13 @@ evalúa avances y ayuda en la implementación.
 ## Comandos
 
 ```bash
-docker compose up -d db                 # base de datos (desde T07, el esquema lo crea migrar)
+docker compose up -d db                 # base de datos; el esquema lo crea migrar. Puerto ocupado: ALIX_DB_PUERTO y DATABASE_URL en .env
 cd backend && pip install -e ".[dev,conversores,embeddings]"   # dependencias
 uvicorn app.main:app --reload           # API en http://localhost:8000 (consola y /docs: ALIX_HABILITAR_CONSOLA=true en .env)
 pytest                                  # pruebas
 python -m evals.correr                  # evaluaciones (cuando existan casos)
-python -m app.db.migrar                 # migraciones SQL (desde la tarea T07)
+python -m app.db.migrar                 # migraciones SQL pendientes
+pytest -m db                            # pruebas contra Postgres, en bases temporales (`pytest` solo las omite)
 cd frontend/landing && npm run dev      # landing en http://localhost:4321 (desde T15)
 npm test                                # Vitest · npx playwright test → E2E
 ```

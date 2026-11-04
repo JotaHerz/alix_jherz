@@ -6,10 +6,9 @@ services:
       POSTGRES_PASSWORD: alix
       POSTGRES_DB: alix
     ports:
-      - "5432:5432"
+      - "${ALIX_DB_PUERTO:-5432}:5432"
     volumes:
       - alix_pg:/var/lib/postgresql/data
-      - ./backend/app/db/esquema.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro
 
 volumes:
   alix_pg:
