@@ -47,7 +47,7 @@ def matriz(casos: list[dict], rubrica: dict | None = None) -> list[dict]:
 
 
 # --- Validador ------------------------------------------------------------------------------
-def _ids_opciones(encuesta: dict, pregunta_id: str) -> set[str]:
+def ids_opciones(encuesta: dict, pregunta_id: str) -> set[str]:
     for seccion in encuesta["secciones"]:
         for pregunta in seccion["preguntas"]:
             if pregunta["id"] == pregunta_id:
@@ -145,9 +145,9 @@ def validar_catalogo(catalogo: dict, encuesta: dict | None = None, config_rutas:
     """Lista de problemas del catálogo; vacía si es válido."""
     encuesta = encuesta or metodologia.encuesta()
     config_rutas = config_rutas or metodologia.rutas()
-    sectores = _ids_opciones(encuesta, "ctx_sector")
-    tamanos = _ids_opciones(encuesta, "ctx_tamano")
-    dolores = _ids_opciones(encuesta, "ctx_dolores")
+    sectores = ids_opciones(encuesta, "ctx_sector")
+    tamanos = ids_opciones(encuesta, "ctx_tamano")
+    dolores = ids_opciones(encuesta, "ctx_dolores")
     seleccion = catalogo.get("seleccion") or {}
 
     errores = _errores_validacion(catalogo.get("validacion"))

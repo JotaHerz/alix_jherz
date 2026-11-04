@@ -1,11 +1,9 @@
-"""Motor del diagnóstico público: puro y determinístico, sin BD ni LLM (spec 001, plan §5).
-
-El lead score llega en T05.
-"""
+"""Motor del diagnóstico público: puro y determinístico, sin BD ni LLM (spec 001, plan §5)."""
 from dataclasses import dataclass
 
 from app import metodologia
 from app.diagnostico.casos_uso import matriz, seleccionar_casos
+from app.diagnostico.lead_score import calcular_lead_score
 from app.diagnostico.valor import estimar_valor
 from app.diagnostico.versiones import versiones
 from app.rutas.criticidad import desde_respuestas
@@ -34,6 +32,8 @@ class Diagnostico:
     casos_uso: list[dict]          # 3 a 5, de mayor a menor afinidad
     matriz: list[dict]             # impacto/esfuerzo de esos casos
     valor_estimado: list[dict]     # uno por caso, orientativo
+    lead_score_inicial: int        # INTERNO, nunca va al prospecto: 0–100 con verificado = 0
+    peso_correo_verificado: int    # INTERNO: se guarda para que un YAML nuevo no altere el puntaje al verificar
     versiones: dict
 
 
@@ -97,7 +97,8 @@ def diagnosticar(respuestas: dict) -> Diagnostico:
     base = desde_respuestas(respuestas)
     puntuacion = base["puntuacion"]
     informe = metodologia.catalogo_informe()
-    orden = list(metodologia.rubrica_madurez()["dimensiones"])
+    politica = metodologia.politica_lead_score()
+    orden =list(metodologia.rubrica_madurez()["dimensiones"])
 
     brechas = [_dimension(d) for d in puntuacion["dimensiones"]]     # puntuar ordena por puntaje ascendente
     dimensiones = sorted(brechas, key=lambda d: orden.index(d["dimension"]))
@@ -121,5 +122,7 @@ def diagnosticar(respuestas: dict) -> Diagnostico:
         casos_uso=casos,
         matriz=matriz(casos),
         valor_estimado=[estimar_valor(c, respuestas["ctx_tamano"]) for c in casos],
+        lead_score_inicial=calcular_lead_score(respuestas, puntuacion["nivel_global"], politica=politica),
+        peso_correo_verificado=politica["pesos"]["correo_verificado"],
         versiones=versiones(),
     )

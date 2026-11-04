@@ -53,6 +53,11 @@ def catalogo_casos_uso() -> dict:
     return _yaml(DIR_METODOLOGIA / "catalogo" / "casos_uso.yaml")
 
 
+@lru_cache
+def politica_lead_score() -> dict:
+    return _yaml(DIR_POLITICAS / "lead_score.yaml")
+
+
 def _fusionar(base: dict, encima: dict) -> dict:
     salida = dict(base)
     for k, v in encima.items():

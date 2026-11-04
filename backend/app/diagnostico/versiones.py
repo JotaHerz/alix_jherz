@@ -17,7 +17,7 @@ ARCHIVOS: dict[str, Path] = {
     "carga": DIR_POLITICAS / "carga.yaml",
     "casos_uso": DIR_METODOLOGIA / "catalogo" / "casos_uso.yaml",
     "informe": DIR_METODOLOGIA / "catalogo" / "informe.yaml",
-    "lead_score": DIR_POLITICAS / "lead_score.yaml",      # se crea en T05
+    "lead_score": DIR_POLITICAS / "lead_score.yaml",
 }
 
 
@@ -33,7 +33,7 @@ def version_archivo(ruta: Path) -> dict:
 @lru_cache
 def _por_archivo() -> dict[str, dict]:
     """Una vez por proceso, igual que los YAML que carga `metodologia`."""
-    return {clave: version_archivo(ruta) for clave, ruta in ARCHIVOS.items() if ruta.exists()}
+    return {clave: version_archivo(ruta) for clave, ruta in ARCHIVOS.items()}
 
 
 def versiones() -> dict:
