@@ -29,7 +29,7 @@ secciones:
         tipo: seleccion
         texto: "¿Cuántas personas trabajan en la organización?"
         opciones:
-          - {id: "0-20", etiqueta: "0-20"}
+          - {id: "1-20", etiqueta: "1-20"}
           - {id: "21-250", etiqueta: "21-250"}
           - {id: "251-1000", etiqueta: "251-1000"}
           - {id: "Más de 1000", etiqueta: "Más de 1000"}

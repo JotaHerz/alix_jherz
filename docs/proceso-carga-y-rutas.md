@@ -56,9 +56,9 @@ recomendación, con un presupuesto pequeño de conversación (300 mil tokens).
 
 | Escenario (pruebas) | Recomendado | Cobertura Esencial / Profesional / Empresarial |
 |---|---|---|
-| Madurez alta (todo en 4), 0-20 personas | Esencial | 100 / 100 / 100 % |
-| 2 rutas críticas, resto maduro, 0-20 | Esencial | 100 / 100 / 100 % |
-| Madurez baja (todo en 1–3), 0-20 | Profesional | 57 / 100 / 100 % |
+| Madurez alta (todo en 4), 1-20 personas | Esencial | 100 / 100 / 100 % |
+| 2 rutas críticas, resto maduro, 1-20 | Esencial | 100 / 100 / 100 % |
+| Madurez baja (todo en 1–3), 1-20 | Profesional | 57 / 100 / 100 % |
 | Distribuidora del caso de prueba, 21-250 | Profesional | 57 / 100 / 100 % |
 | Cualquier madurez, más de 1000 personas | Empresarial | por tamaño |
 

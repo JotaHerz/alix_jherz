@@ -191,8 +191,8 @@ def test_valor_aplica_las_dos_formulas_con_el_tamano():
 
 def test_valor_es_exacto_sin_errores_de_coma_flotante():
     # 8 h × 0,7 en binario da 5,6000000000000005; 15 h × 0,45 = 6,75 no se redondea
-    assert estimar_valor(POR_ID["tablero_indicadores"], "0-20")["horas_ahorradas_mes"] == 5.6
-    v = estimar_valor(POR_ID["agendamiento_en_linea"], "0-20")
+    assert estimar_valor(POR_ID["tablero_indicadores"], "1-20")["horas_ahorradas_mes"] == 5.6
+    v = estimar_valor(POR_ID["agendamiento_en_linea"], "1-20")
     assert (v["horas_ahorradas_mes"], v["valor_mes"]) == (6.75, 168750)
     assert v["rango_mes"] == {"minimo": 118125, "maximo": 219375}
 

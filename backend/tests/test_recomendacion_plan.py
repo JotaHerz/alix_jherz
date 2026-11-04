@@ -14,7 +14,7 @@ ESCALA = [p["id"] for s in metodologia.encuesta()["secciones"] for p in s["pregu
 CASO = yaml.safe_load((Path(__file__).parents[2] / "evals/casos/empresa_ficticia_01.yaml").read_text(encoding="utf-8"))
 
 
-def _respuestas(valor: int, tamano: str = "0-20", dolor: str = "nada en particular") -> dict:
+def _respuestas(valor: int, tamano: str = "1-20", dolor: str = "nada en particular") -> dict:
     return {**{pid: valor for pid in ESCALA}, "ctx_sector": "comercio_distribucion", "ctx_tamano": tamano,
             "ctx_rol": "gerencia", "ctx_objetivo": "reducir_costos", "ctx_dolores": [], "ctx_dolor": dolor,
             "ctx_plazo": "sin_definir"}

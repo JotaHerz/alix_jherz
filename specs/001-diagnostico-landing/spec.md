@@ -50,7 +50,7 @@ cambia en silencio: cada ajuste está aquí y en las decisiones D1–D10. C1–C
 | C33 | Abrir el enlace firmado cambiaba el estado | Los GET de enlaces firmados solo muestran la página. Verificar, suscribirse o confirmar derechos exige un POST desde un botón explícito | Respuesta 2 de Jacob: los filtros de correo abren enlaces solos |
 | C34 | Finalidad 1: informe + contacto sobre este diagnóstico. Finalidad 2: contenido futuro (C23) | Finalidad 1 (obligatoria): informe + coordinación de la sesión de devolución + un recordatorio; en la sesión se pueden presentar servicios de JHERZ.TECH relacionados con los resultados. Finalidad 2 (opcional, doble opt-in): contenido y ofertas de otros servicios. Textos en `politicas/autorizacion.yaml`. [VALIDAR LEGAL D8] | Respuesta 3 de Jacob |
 | C35 | Lead score con tamaño 30, rol 25, plazo 25, madurez 20 | Tamaño 25, rol 25, plazo 25, madurez 15, `correo_verificado` 10 (ajustable). Se calcula al registrar con verificado = 0 y se recalcula al verificar; la notificación lleva el puntaje inicial y `/admin` muestra el actual | D7, decisión de Jacob |
-| C36 | `ctx_tamano` con 5 rangos: 1-10, 11-50, 51-200, 201-1000, Más de 1000 | 4 rangos: 0-20, 21-250, 251-1000, Más de 1000. Factores del lead score 0,25, 0,5, 0,75 y 1. Catálogo y plan mínimo toman los valores de 1-10, 51-200 y 201-1000 (por revisar) | Decisión de Jacob |
+| C36 | `ctx_tamano` con 5 rangos: 1-10, 11-50, 51-200, 201-1000, Más de 1000 | 4 rangos: 1-20, 21-250, 251-1000, Más de 1000. Factores del lead score 0,25, 0,5, 0,75 y 1. Plan mínimo de 21-250: Profesional, aprobado por Jacob. El catálogo toma los valores de 1-10, 51-200 y 201-1000 y se revisan al validarlo (T04) | Decisión de Jacob |
 
 ## Contexto y objetivo
 

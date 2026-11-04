@@ -32,7 +32,7 @@ recomendacion:
   orden: [esencial, profesional, empresarial]
   # Según el tamaño declarado en la encuesta (ctx_tamano), plan mínimo sugerido.
   minimo_por_tamano:
-    "0-20": esencial
+    "1-20": esencial
     "21-250": profesional
     "251-1000": profesional
     "Más de 1000": empresarial
