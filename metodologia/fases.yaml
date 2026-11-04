@@ -1,0 +1,49 @@
+# Definición estructurada de las fases. El código (agente/estado.py) la lee.
+# entregables_minimos: tipos de registro que deben existir antes de pedir el cierre.
+# Cada entrada: tipo -> cantidad mínima.
+
+fases:
+  - id: 1
+    clave: analisis_negocio
+    nombre: Análisis del negocio
+    guia: fases/01-analisis-negocio.md
+    entregables_minimos:
+      hallazgo: 5            # procesos, objetivos, dolores, actores, restricciones
+      objetivo_negocio: 1
+    requiere_aprobacion: true
+
+  - id: 2
+    clave: diagnostico_madurez
+    nombre: Diagnóstico de madurez y habilidades digitales
+    guia: fases/02-diagnostico-madurez.md
+    entregables_minimos:
+      encuesta_completa: 1
+      brecha: 3
+    requiere_aprobacion: true
+
+  - id: 3
+    clave: portafolio
+    nombre: Portafolio de automatizaciones y herramientas
+    guia: fases/03-portafolio.md
+    entregables_minimos:
+      iniciativa: 3
+      priorizacion: 1
+    requiere_aprobacion: true
+
+  - id: 4
+    clave: implementacion
+    nombre: Implementación por generación de valor
+    guia: fases/04-implementacion.md
+    entregables_minimos:
+      plan_trabajo: 1
+      kpi: 1                 # cada iniciativa en ejecución con al menos un KPI
+    requiere_aprobacion: true
+
+  - id: 5
+    clave: medicion_valor
+    nombre: Medición del valor
+    guia: fases/05-medicion-valor.md
+    entregables_minimos:
+      medicion: 1
+      informe_valor: 1
+    requiere_aprobacion: true

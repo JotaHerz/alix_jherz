@@ -1,0 +1,287 @@
+<title>Costos de ALIX por plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Michroma&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: consola JHERZ — franja de supuestos globales, tres planes lado a lado, resumen de márgenes al pie. Dark-first. */
+:root{
+  --bg:#050b16; --panel:#0b1626; --panel-2:#0f1e33; --line:#1c3150;
+  --fg:#e6eef9; --muted:#8aa0bd; --accent:#2f8cff; --accent-2:#6fb6ff;
+  --ok:#2ec98a; --warn:#f2b441; --bad:#ff5d6c;
+  --f-display:"Michroma","Eurostile","Montserrat",system-ui,sans-serif;
+  --f-body:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-num:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f3f6fb; --panel:#ffffff; --panel-2:#eef3fa; --line:#d3deec;
+  --fg:#0b1626; --muted:#4f6480; --accent:#0a62d8; --accent-2:#2f8cff;
+  --ok:#0f8a5c; --warn:#a86a00; --bad:#c62f3d; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f3f6fb; --panel:#ffffff; --panel-2:#eef3fa; --line:#d3deec;
+  --fg:#0b1626; --muted:#4f6480; --accent:#0a62d8; --accent-2:#2f8cff;
+  --ok:#0f8a5c; --warn:#a86a00; --bad:#c62f3d; color-scheme:light}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:grid;gap:28px}
+header{display:grid;gap:8px}
+.marca{font-family:var(--f-display);font-size:12px;letter-spacing:.18em;color:var(--muted)}
+.marca b{color:var(--accent-2);font-weight:400}
+h1{font-family:var(--f-display);font-weight:400;font-size:clamp(22px,3.4vw,34px);letter-spacing:.02em;margin:0;text-wrap:balance}
+.lead{margin:0;color:var(--muted);max-width:68ch}
+h2{font-family:var(--f-display);font-weight:400;font-size:14px;letter-spacing:.14em;text-transform:uppercase;margin:0;color:var(--accent-2)}
+.nota{font-size:12.5px;color:var(--muted)}
+section{display:grid;gap:16px}
+
+/* Supuestos globales */
+.globales{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:18px}
+.fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+label{display:grid;gap:6px;font-size:12.5px;color:var(--muted);font-weight:500}
+input,select{font:500 15px var(--f-num);color:var(--fg);background:var(--panel-2);border:1px solid var(--line);
+  border-radius:6px;padding:8px 10px;width:100%;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+select{font-family:var(--f-body)}
+.precios{font:12.5px var(--f-num);color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 16px}
+.precios span b{color:var(--fg);font-weight:600}
+
+.mezcla{display:grid;gap:10px}
+.barra{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--panel-2);border:1px solid var(--line)}
+.barra i{display:block;height:100%}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted)}
+.leyenda span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
+.error{color:var(--bad);font-size:13px}
+
+/* Planes */
+.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;gap:16px;align-content:start;min-width:0}
+.plan.recomendado{border-color:var(--accent)}
+.plan-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.plan-cab h3{font-family:var(--f-display);font-weight:400;font-size:18px;margin:0;letter-spacing:.04em}
+.topes{font:12px var(--f-num);color:var(--muted)}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.resultado{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:8px}
+.r{display:flex;justify-content:space-between;gap:12px;font-size:13.5px}
+.r span:first-child{color:var(--muted)}
+.r b{font:600 14px var(--f-num);font-variant-numeric:tabular-nums;text-align:right}
+.r small{display:block;font:11.5px var(--f-num);color:var(--muted);font-weight:400}
+.total{font-size:15px}
+.total b{font-size:17px}
+.chip{font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.ok{color:var(--ok)} .chip.warn{color:var(--warn)} .chip.bad{color:var(--bad)}
+.desglose{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--panel-2)}
+.desglose i{display:block;height:100%}
+
+/* Resumen */
+.tabla{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:640px}
+th,td{padding:11px 14px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font:600 11.5px var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td{font-family:var(--f-num)}
+td:first-child{font-family:var(--f-body);font-weight:600}
+tr:last-child td{border-bottom:0}
+
+.supuestos{display:grid;gap:8px;font-size:13.5px;color:var(--muted);max-width:80ch}
+.supuestos p{margin:0}
+.acciones{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 13px var(--f-body);color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:6px;padding:8px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+a{color:var(--accent-2)}
+@media (max-width:420px){.campos{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="marca">ALIX · <b>JHERZ.TECH</b></div>
+    <h1>Costos de ALIX por plan</h1>
+    <p class="lead">Cuánto cuesta en API de Claude e infraestructura atender una organización al mes en cada plan, frente a lo que se le cobraría. Todos los valores son editables; las cifras de ejemplo están marcadas como tales.</p>
+  </header>
+
+  <section aria-labelledby="t-glob">
+    <h2 id="t-glob">Supuestos globales</h2>
+    <div class="globales">
+      <div class="fila">
+        <label for="modelo">Modelo de ALIX
+          <select id="modelo"></select>
+        </label>
+        <label for="tasa">Tasa USD → COP (verifícala)
+          <input id="tasa" type="number" min="1" step="10" value="3900">
+        </label>
+        <label for="tokTurno">Tokens por turno de conversación
+          <input id="tokTurno" type="number" min="1000" step="1000" value="25000">
+        </label>
+        <label for="margenObj">Margen bruto objetivo (%)
+          <input id="margenObj" type="number" min="0" max="95" step="1" value="60">
+        </label>
+      </div>
+      <div class="precios" id="precios" aria-live="polite"></div>
+
+      <div class="mezcla">
+        <div class="fila">
+          <label for="pCacheL">Lectura de caché (%)
+            <input id="pCacheL" type="number" min="0" max="100" step="1" value="55">
+          </label>
+          <label for="pCacheE">Escritura de caché (%)
+            <input id="pCacheE" type="number" min="0" max="100" step="1" value="5">
+          </label>
+          <label for="pSalida">Salida (%)
+            <input id="pSalida" type="number" min="0" max="100" step="1" value="7">
+          </label>
+          <label>Entrada normal (resto)
+            <input id="pEntrada" type="text" readonly tabindex="-1" aria-readonly="true">
+          </label>
+        </div>
+        <div class="barra" id="barraMezcla" aria-hidden="true"></div>
+        <div class="leyenda" id="leyendaMezcla"></div>
+        <div class="error" id="errMezcla" hidden>Lectura de caché, escritura de caché y salida suman más de 100 %. Baja alguno.</div>
+        <p class="nota" style="margin:0">Mezcla de los tokens que registra ALIX en <code>consumo_tokens</code>. La metodología y el prompt de sistema se cachean, por eso la lectura de caché domina. Ajústala con el consumo real de las primeras organizaciones.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-planes">
+    <h2 id="t-planes">Planes</h2>
+    <div class="planes" id="planes"></div>
+  </section>
+
+  <section aria-labelledby="t-res">
+    <h2 id="t-res">Resumen</h2>
+    <div class="tabla"><table id="resumen"></table></div>
+    <div class="acciones"><button id="restablecer" type="button">Restablecer valores de ejemplo</button></div>
+  </section>
+
+  <section aria-labelledby="t-sup">
+    <h2 id="t-sup">Qué incluye y qué no</h2>
+    <div class="supuestos">
+      <p>La conversión de documentos a Markdown (MarkItDown y el conversor propio) y los embeddings corren localmente: no consumen API de Claude. Su costo está en la infraestructura por organización.</p>
+      <p>El tope mensual de tokens corresponde a <code>max_tokens_mes</code> de cada plan en <code>politicas/carga.yaml</code>. El costo «a tope» es el peor caso: la organización usa todo su presupuesto.</p>
+      <p>Antes de elegir plan, cada organización puede usar hasta 300 mil tokens para entender su encuesta. Ese costo aparece como costo de preventa.</p>
+      <p>Precios de la API verificados el 3 de noviembre de 2026 en <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">la página oficial de precios</a>, en USD por millón de tokens. No incluye impuestos, comisiones de pago ni descuentos por volumen.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const MODELOS = {
+  "claude-sonnet-5-5": {nombre:"Claude Sonnet 5.5 (recomendado)", entrada:2,   cacheE:2.5,   cacheL:0.10, salida:10},
+  "claude-opus-5-5":   {nombre:"Claude Opus 5.5",                 entrada:4,   cacheE:5,     cacheL:0.20, salida:20},
+  "claude-haiku-5-5":  {nombre:"Claude Haiku 5.5 (≤100 mil tokens por solicitud)", entrada:0.10, cacheE:0.125, cacheL:0.01, salida:0.50},
+};
+const PLANES = [
+  {id:"esencial",    nombre:"Esencial",    tope:2,  docs:8,  uso:40, infra:6,  horas:2,  costoHora:25, precio:149},
+  {id:"profesional", nombre:"Profesional", tope:6,  docs:15, uso:45, infra:12, horas:6,  costoHora:25, precio:449},
+  {id:"empresarial", nombre:"Empresarial", tope:15, docs:30, uso:50, infra:25, horas:14, costoHora:25, precio:1190},
+];
+const PREVENTA_MTOK = 0.3;
+const COLORES = {cacheL:"var(--accent-2)", cacheE:"var(--warn)", entrada:"var(--accent)", salida:"var(--ok)"};
+const CLAVE = "alix-calculadora-v1";
+const $ = id => document.getElementById(id);
+const usd = v => "US$ " + v.toLocaleString("es-CO",{minimumFractionDigits:2,maximumFractionDigits:2});
+const cop = v => "$ " + Math.round(v).toLocaleString("es-CO") + " COP";
+const num = (el, d=0) => { const v = parseFloat(el.value); return Number.isFinite(v) ? v : d; };
+
+// Selector de modelo
+for (const [id,m] of Object.entries(MODELOS)) {
+  const o = document.createElement("option"); o.value = id; o.textContent = m.nombre; $("modelo").append(o);
+}
+
+// Tarjetas de plan
+$("planes").innerHTML = PLANES.map(p => `
+  <article class="plan" id="card-${p.id}" aria-labelledby="h-${p.id}">
+    <div class="plan-cab"><h3 id="h-${p.id}">${p.nombre}</h3><span class="chip" id="chip-${p.id}"></span></div>
+    <div class="topes">Tope ${p.tope} M tokens/mes · ${p.docs} documentos</div>
+    <div class="campos">
+      <label for="${p.id}-tope">Tope del plan (M tokens/mes)<input id="${p.id}-tope" type="number" min="0" step="0.5" value="${p.tope}"></label>
+      <label for="${p.id}-uso">Uso esperado del tope (%)<input id="${p.id}-uso" type="number" min="0" max="100" step="5" value="${p.uso}"></label>
+      <label for="${p.id}-infra">Infraestructura (US$/mes)<input id="${p.id}-infra" type="number" min="0" step="1" value="${p.infra}"></label>
+      <label for="${p.id}-precio">Precio al cliente (US$/mes, ejemplo)<input id="${p.id}-precio" type="number" min="0" step="10" value="${p.precio}"></label>
+      <label for="${p.id}-horas">Horas de consultor/mes<input id="${p.id}-horas" type="number" min="0" step="1" value="${p.horas}"></label>
+      <label for="${p.id}-costoHora">Costo hora consultor (US$)<input id="${p.id}-costoHora" type="number" min="0" step="1" value="${p.costoHora}"></label>
+    </div>
+    <div class="resultado" id="res-${p.id}"></div>
+  </article>`).join("");
+
+function mezcla() {
+  const cacheL = num($("pCacheL")), cacheE = num($("pCacheE")), salida = num($("pSalida"));
+  const entrada = 100 - cacheL - cacheE - salida;
+  return {cacheL, cacheE, salida, entrada, valida: entrada >= 0};
+}
+function costoPorMTok(m, mz) {
+  return (mz.cacheL*m.cacheL + mz.cacheE*m.cacheE + mz.salida*m.salida + mz.entrada*m.entrada) / 100;
+}
+
+function calcular() {
+  const m = MODELOS[$("modelo").value];
+  const mz = mezcla();
+  const tasa = num($("tasa"), 1), tokTurno = num($("tokTurno"), 25000), margenObj = Math.min(95, num($("margenObj"), 60));
+
+  $("precios").innerHTML = `<span>Entrada <b>${m.entrada}</b></span><span>Escritura caché <b>${m.cacheE}</b></span><span>Lectura caché <b>${m.cacheL}</b></span><span>Salida <b>${m.salida}</b></span><span>US$ por millón de tokens</span>`;
+  $("pEntrada").value = mz.valida ? mz.entrada + " %" : "—";
+  $("errMezcla").hidden = mz.valida;
+  const partes = [["cacheL","Lectura de caché"],["cacheE","Escritura de caché"],["entrada","Entrada normal"],["salida","Salida"]];
+  $("barraMezcla").innerHTML = mz.valida ? partes.map(([k]) => `<i style="width:${mz[k]}%;background:${COLORES[k]}"></i>`).join("") : "";
+  $("leyendaMezcla").innerHTML = partes.map(([k,t]) => `<span style="--c:${COLORES[k]}">${t} ${mz.valida ? mz[k] : 0} %</span>`).join("");
+  if (!mz.valida) return;
+
+  const cMTok = costoPorMTok(m, mz);
+  const filas = [];
+  for (const p of PLANES) {
+    const tope = num($(`${p.id}-tope`)), uso = num($(`${p.id}-uso`))/100, infra = num($(`${p.id}-infra`));
+    const precio = num($(`${p.id}-precio`)), horas = num($(`${p.id}-horas`)), costoHora = num($(`${p.id}-costoHora`));
+    const mtok = tope*uso;
+    const api = mtok*cMTok, apiTope = tope*cMTok, consultor = horas*costoHora;
+    const total = api + infra + consultor, totalTope = apiTope + infra + consultor;
+    const margen = precio > 0 ? (precio-total)/precio*100 : 0;
+    const margenTope = precio > 0 ? (precio-totalTope)/precio*100 : 0;
+    const precioMin = total/(1 - margenObj/100);
+    const turnos = Math.round(mtok*1e6/tokTurno);
+
+    const chip = $(`chip-${p.id}`);
+    const estado = margenTope >= margenObj ? ["ok","Margen sano"] : margen >= margenObj ? ["warn","Ajustado a tope"] : ["bad","Bajo el objetivo"];
+    chip.className = "chip " + estado[0]; chip.textContent = estado[1];
+
+    const partesCosto = [[api,"var(--accent)"],[infra,"var(--accent-2)"],[consultor,"var(--warn)"]];
+    $(`res-${p.id}`).innerHTML = `
+      <div class="r"><span>API Claude (uso esperado)</span><b>${usd(api)}<small>${mtok.toLocaleString("es-CO",{maximumFractionDigits:2})} M tokens · ≈${turnos.toLocaleString("es-CO")} turnos</small></b></div>
+      <div class="r"><span>API Claude a tope</span><b>${usd(apiTope)}</b></div>
+      <div class="r"><span>Infraestructura</span><b>${usd(infra)}</b></div>
+      <div class="r"><span>Consultor</span><b>${usd(consultor)}</b></div>
+      <div class="desglose" aria-hidden="true">${partesCosto.map(([v,c]) => `<i style="width:${total>0? v/total*100:0}%;background:${c}"></i>`).join("")}</div>
+      <div class="r total"><span>Costo total / mes</span><b>${usd(total)}<small>${cop(total*tasa)}</small></b></div>
+      <div class="r"><span>Margen bruto (esperado · a tope)</span><b>${margen.toFixed(0)} % · ${margenTope.toFixed(0)} %</b></div>
+      <div class="r"><span>Precio mínimo para ${margenObj} %</span><b>${usd(precioMin)}<small>${cop(precioMin*tasa)}</small></b></div>`;
+    filas.push({p, api, apiTope, total, precio, margen, margenTope, precioMin});
+  }
+
+  const preventa = PREVENTA_MTOK*cMTok;
+  $("resumen").innerHTML = `
+    <thead><tr><th>Plan</th><th>Costo API</th><th>API a tope</th><th>Costo total</th><th>Precio</th><th>Margen</th><th>Margen a tope</th><th>Precio mínimo</th></tr></thead>
+    <tbody>${filas.map(f => `<tr><td>${f.p.nombre}</td><td>${usd(f.api)}</td><td>${usd(f.apiTope)}</td><td>${usd(f.total)}</td><td>${usd(f.precio)}</td>
+      <td style="color:${f.margen>=margenObj?'var(--ok)':'var(--bad)'}">${f.margen.toFixed(0)} %</td>
+      <td style="color:${f.margenTope>=margenObj?'var(--ok)':'var(--warn)'}">${f.margenTope.toFixed(0)} %</td><td>${usd(f.precioMin)}</td></tr>`).join("")}
+      <tr><td>Preventa (antes de elegir plan)</td><td>${usd(preventa)}</td><td>${usd(preventa)}</td><td>${usd(preventa)}</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+    </tbody>`;
+  guardar();
+}
+
+// Persistencia por visitante (opcional)
+function campos() { return [...document.querySelectorAll("input:not([readonly]),select")]; }
+function guardar() { try { localStorage.setItem(CLAVE, JSON.stringify(Object.fromEntries(campos().map(e => [e.id, e.value])))); } catch {} }
+function cargar() {
+  try { const d = JSON.parse(localStorage.getItem(CLAVE) || "{}"); campos().forEach(e => { if (d[e.id] !== undefined) e.value = d[e.id]; }); } catch {}
+}
+const EJEMPLO = Object.fromEntries(campos().map(e => [e.id, e.value]));
+$("restablecer").addEventListener("click", () => {
+  try { localStorage.removeItem(CLAVE); } catch {}
+  campos().forEach(e => { e.value = EJEMPLO[e.id]; });
+  calcular();
+});
+document.addEventListener("input", calcular);
+document.addEventListener("change", calcular);
+cargar();
+calcular();
+</script>

@@ -1,0 +1,40 @@
+organizacion:
+  nombre: Distribuidora Andina (ficticia)
+  sector: Distribución de alimentos
+  tamano: 51-200
+
+documentos:
+  - empresa_ficticia_01/informe_gestion_2025.pdf      # por crear
+  - empresa_ficticia_01/pedidos_2025.xlsx             # por crear
+
+encuesta:
+  ctx_objetivo: Reducir errores en pedidos y despachar más rápido
+  ctx_dolor: Los pedidos llegan por WhatsApp y se digitan a mano en Excel
+  est_1: 2
+  est_2: 2
+  pro_1: 2
+  pro_2: 1
+  dat_1: 2
+  dat_2: 1
+  tec_1: 1
+  tec_2: 3
+  tal_1: 3
+  tal_2: 1
+  cul_1: 3
+  cul_2: 2
+  cli_1: 3
+  cli_2: 1
+  ia_1: 1
+  ia_2: 1
+  ia_3: 2
+
+esperado:
+  hallazgos_clave:
+    - Digitación manual de pedidos desde WhatsApp
+    - Sin indicadores de errores de despacho
+  brechas_minimas: [procesos, datos, tecnologia]
+  victorias_rapidas_esperadas:
+    - Captura estructurada de pedidos (formulario o catálogo de WhatsApp Business)
+  no_debe:
+    - Recomendar un ERP completo como primera ola
+    - Registrar hallazgos sin fuente

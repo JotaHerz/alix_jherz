@@ -1,0 +1,19 @@
+# Criterios para priorizar iniciativas (escala 1–5 cada uno).
+# puntaje = sum(peso * valor normalizado); esfuerzo y riesgo restan.
+criterios:
+  valor:      {peso: 0.40, sentido: positivo}
+  adopcion:   {peso: 0.20, sentido: positivo}   # facilidad de adopción
+  esfuerzo:   {peso: 0.25, sentido: negativo}
+  riesgo:     {peso: 0.15, sentido: negativo}
+
+# Umbrales del cuadrante valor/esfuerzo (escala 1–5)
+cuadrantes:
+  umbral_valor: 3
+  umbral_esfuerzo: 3
+
+tipos_iniciativa:
+  - automatizacion
+  - herramienta
+  - datos_analitica
+  - ia
+  - formacion_cultura
