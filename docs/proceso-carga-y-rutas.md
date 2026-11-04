@@ -50,16 +50,16 @@ recomendación, con un presupuesto pequeño de conversación (300 mil tokens).
 1. Documentos necesarios = 2 base + el imprescindible (prioridad 1) de cada ruta crítica o alta.
 2. Para cada plan se simula su plan documental y se mide qué % de lo necesario cubre.
 3. Se recomienda el plan más pequeño que cubra ≥ 80 %, sin bajar del mínimo por
-   tamaño de la organización (51-200 personas → Profesional; más de 1000 → Empresarial).
+   tamaño de la organización (21-250 personas → Profesional; más de 1000 → Empresarial).
 4. Se muestran todas las opciones con su cobertura y las rutas que quedarían sin
    documentos, para que la organización decida informada.
 
 | Escenario (pruebas) | Recomendado | Cobertura Esencial / Profesional / Empresarial |
 |---|---|---|
-| Madurez alta (todo en 4), 11-50 personas | Esencial | 100 / 100 / 100 % |
-| 2 rutas críticas, resto maduro, 11-50 | Esencial | 100 / 100 / 100 % |
-| Madurez baja (todo en 1–3), 11-50 | Profesional | 57 / 100 / 100 % |
-| Distribuidora del caso de prueba, 51-200 | Profesional | 57 / 100 / 100 % |
+| Madurez alta (todo en 4), 0-20 personas | Esencial | 100 / 100 / 100 % |
+| 2 rutas críticas, resto maduro, 0-20 | Esencial | 100 / 100 / 100 % |
+| Madurez baja (todo en 1–3), 0-20 | Profesional | 57 / 100 / 100 % |
+| Distribuidora del caso de prueba, 21-250 | Profesional | 57 / 100 / 100 % |
 | Cualquier madurez, más de 1000 personas | Empresarial | por tamaño |
 
 **Elección** (`PUT /organizaciones/{id}/plan`): solo con la encuesta completa. Genera

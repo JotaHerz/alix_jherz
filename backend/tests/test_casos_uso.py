@@ -21,7 +21,7 @@ RUTAS_BAJAS = [{"ruta": r, "nivel": "baja"} for r in metodologia.rutas()["rutas"
 
 
 def _respuestas(valor: int = 3, **cambios) -> dict:
-    return {**{pid: valor for pid in ESCALA}, "ctx_sector": "otro", "ctx_tamano": "11-50", "ctx_rol": "gerencia",
+    return {**{pid: valor for pid in ESCALA}, "ctx_sector": "otro", "ctx_tamano": "21-250", "ctx_rol": "gerencia",
             "ctx_objetivo": "reducir_costos", "ctx_dolores": [], "ctx_plazo": "sin_definir", **cambios}
 
 
@@ -152,8 +152,8 @@ def test_maximo_se_lee_de_seleccion():
 
 def test_rango_se_lee_de_seleccion():
     catalogo = _catalogo(rango_valor=0.5)
-    rango = estimar_valor(POR_ID["cap_pedidos_estructurada"], "11-50", catalogo)["rango_mes"]
-    assert rango == {"minimo": 450000, "maximo": 1350000}
+    rango = estimar_valor(POR_ID["cap_pedidos_estructurada"], "21-250", catalogo)["rango_mes"]
+    assert rango == {"minimo": 1400000, "maximo": 4200000}
 
 
 def test_la_seleccion_no_altera_el_catalogo_cargado():
@@ -174,7 +174,7 @@ def test_matriz_usa_la_rubrica_de_priorizacion():
 
 
 def test_diagnostico_trae_matriz_y_valor_de_los_mismos_casos():
-    d = diagnosticar(_respuestas(2, ctx_sector="salud", ctx_dolores=["agendamiento"], ctx_tamano="51-200"))
+    d = diagnosticar(_respuestas(2, ctx_sector="salud", ctx_dolores=["agendamiento"], ctx_tamano="21-250"))
     ids = set(_ids(d.casos_uso))
     assert 3 <= len(ids) <= 5
     assert set(_ids(d.matriz)) == ids
@@ -183,16 +183,16 @@ def test_diagnostico_trae_matriz_y_valor_de_los_mismos_casos():
 
 # --- Valor (REQ-5.2 y 5.3) -----------------------------------------------------------------
 def test_valor_aplica_las_dos_formulas_con_el_tamano():
-    # 60 h × 0,5 = 30 h; 30 h × 30 000 = 900 000; ±30 % = 630 000 a 1 170 000
-    v = estimar_valor(POR_ID["cap_pedidos_estructurada"], "11-50")
-    assert (v["horas_ahorradas_mes"], v["valor_mes"]) == (30, 900000)
-    assert v["rango_mes"] == {"minimo": 630000, "maximo": 1170000}
+    # 160 h × 0,5 = 80 h; 80 h × 35 000 = 2 800 000; ±30 % = 1 960 000 a 3 640 000
+    v = estimar_valor(POR_ID["cap_pedidos_estructurada"], "21-250")
+    assert (v["horas_ahorradas_mes"], v["valor_mes"]) == (80, 2800000)
+    assert v["rango_mes"] == {"minimo": 1960000, "maximo": 3640000}
 
 
 def test_valor_es_exacto_sin_errores_de_coma_flotante():
     # 8 h × 0,7 en binario da 5,6000000000000005; 15 h × 0,45 = 6,75 no se redondea
-    assert estimar_valor(POR_ID["tablero_indicadores"], "1-10")["horas_ahorradas_mes"] == 5.6
-    v = estimar_valor(POR_ID["agendamiento_en_linea"], "1-10")
+    assert estimar_valor(POR_ID["tablero_indicadores"], "0-20")["horas_ahorradas_mes"] == 5.6
+    v = estimar_valor(POR_ID["agendamiento_en_linea"], "0-20")
     assert (v["horas_ahorradas_mes"], v["valor_mes"]) == (6.75, 168750)
     assert v["rango_mes"] == {"minimo": 118125, "maximo": 219375}
 
@@ -248,10 +248,10 @@ def _mutar(ruta: tuple, valor: object) -> dict:
     (("casos", 0, "esfuerzo"), 2.5, "esfuerzo"),
     (("casos", 0, "riesgo"), "alto", "riesgo"),
     (("casos", 0, "ahorro", "porcentaje"), 1.5, "porcentaje"),
-    (("casos", 0, "ahorro", "horas_tarea_mes", "11-50"), -1, "horas_tarea_mes"),
-    (("casos", 0, "ahorro", "horas_tarea_mes", "11-50"), KeyError, "horas_tarea_mes"),
-    (("costo_hora_cop", "11-50"), 0, "costo_hora_cop"),
-    (("costo_hora_cop", "11-50"), KeyError, "costo_hora_cop"),
+    (("casos", 0, "ahorro", "horas_tarea_mes", "21-250"), -1, "horas_tarea_mes"),
+    (("casos", 0, "ahorro", "horas_tarea_mes", "21-250"), KeyError, "horas_tarea_mes"),
+    (("costo_hora_cop", "21-250"), 0, "costo_hora_cop"),
+    (("costo_hora_cop", "21-250"), KeyError, "costo_hora_cop"),
     (("seleccion", "peso_dolor"), -1, "peso_dolor"),
     (("seleccion", "peso_criticidad", "alta"), KeyError, "peso_criticidad"),
     (("seleccion", "desempate"), [{"campo": "esfuerzo", "orden": "asc"}], "desempate"),

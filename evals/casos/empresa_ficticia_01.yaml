@@ -1,7 +1,7 @@
 organizacion:
   nombre: Distribuidora Andina (ficticia)
   sector: Distribución de alimentos
-  tamano: 51-200
+  tamano: 21-250
 
 documentos:
   - empresa_ficticia_01/informe_gestion_2025.pdf      # por crear
@@ -9,7 +9,7 @@ documentos:
 
 encuesta:
   ctx_sector: comercio_distribucion
-  ctx_tamano: 51-200
+  ctx_tamano: 21-250
   ctx_rol: gerencia
   ctx_objetivo: reducir_costos        # antes: "Reducir errores en pedidos y despachar más rápido"
   ctx_dolores: [pedidos_ventas]

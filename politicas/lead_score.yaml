@@ -1,7 +1,7 @@
 # Lead score del diagnóstico público (spec REQ-7.1, D7). 0–100, INTERNO: nunca se muestra al prospecto.
 #
 # puntaje = suma(peso × factor de la opción elegida), redondeado; verificar el correo suma su peso completo.
-# Los pesos los decidió Jacob (D7, ajustables). Los factores son una propuesta pendiente de revisión.
+# Los pesos los decidió Jacob (D7, ajustables). Los factores de tamaño también. Los demás son una propuesta pendiente de revisión.
 
 version: 1
 
@@ -14,10 +14,9 @@ pesos:                         # enteros que suman 100
 
 factores:                      # entre 0 y 1; una entrada por cada opción de la encuesta
   tamano:                      # ctx_tamano
-    "1-10": 0
-    "11-50": 0.25
-    "51-200": 0.5
-    "201-1000": 0.75
+    "0-20": 0.25
+    "21-250": 0.5
+    "251-1000": 0.75
     "Más de 1000": 1
   rol:                         # ctx_rol: capacidad de decidir la compra
     gerencia: 1

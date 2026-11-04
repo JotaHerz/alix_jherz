@@ -15,7 +15,7 @@ PREGUNTAS = {p["id"]: p for s in metodologia.encuesta()["secciones"] for p in s[
 ESCALA = [pid for pid, p in PREGUNTAS.items() if p["tipo"] == "escala"]
 
 
-def _contexto(tamano: str = "11-50", rol: str = "gerencia", plazo: str = "sin_definir") -> dict:
+def _contexto(tamano: str = "21-250", rol: str = "gerencia", plazo: str = "sin_definir") -> dict:
     return {"ctx_tamano": tamano, "ctx_rol": rol, "ctx_plazo": plazo}
 
 
@@ -43,6 +43,10 @@ def test_el_yaml_trae_los_pesos_de_d7_y_suman_100():
     assert sum(POLITICA["pesos"].values()) == 100
 
 
+def test_tamano_usa_los_rangos_y_factores_decididos_por_jacob():
+    assert POLITICA["factores"]["tamano"] == {"0-20": 0.25, "21-250": 0.5, "251-1000": 0.75, "Más de 1000": 1}
+
+
 def test_la_politica_del_repositorio_es_valida():
     assert validar_politica(POLITICA) == []
 
@@ -56,8 +60,8 @@ def test_la_politica_del_repositorio_es_valida():
     (lambda p: p["factores"]["rol"].pop("gerencia"), "rol"),
     (lambda p: p["factores"]["plazo"].update(inventado=1), "plazo"),
     (lambda p: p["factores"]["madurez"].pop(5), "madurez"),
-    (lambda p: p["factores"]["tamano"].update({"1-10": 1.5}), "tamano"),
-    (lambda p: p["factores"]["tamano"].update({"1-10": -0.1}), "tamano"),
+    (lambda p: p["factores"]["tamano"].update({"0-20": 1.5}), "tamano"),
+    (lambda p: p["factores"]["tamano"].update({"0-20": -0.1}), "tamano"),
     (lambda p: p["factores"]["rol"].update(gerencia="alto"), "rol"),
     (lambda p: p["factores"].pop("madurez"), "madurez"),
 ])
@@ -74,20 +78,21 @@ def test_extremo_maximo_sin_verificar_es_90_y_verificado_100():
     assert calcular_lead_score(contexto, 3, correo_verificado=True) == 100
 
 
-def test_extremo_minimo_sin_verificar_es_0_y_verificado_10():
-    contexto = _contexto("1-10", "otro", "sin_definir")
-    assert calcular_lead_score(contexto, 5) == 0
-    assert calcular_lead_score(contexto, 5, correo_verificado=True) == 10
+def test_extremo_minimo_sin_verificar_es_6_y_verificado_16():
+    # 25 × 0,25 = 6,25 → 6
+    contexto = _contexto("0-20", "otro", "sin_definir")
+    assert calcular_lead_score(contexto, 5) == 6
+    assert calcular_lead_score(contexto, 5, correo_verificado=True) == 16
 
 
 def test_perfil_intermedio_calculado_a_mano():
     # 25×0,25 + 25×0,6 + 25×0,6 + 15×0,5 = 6,25 + 15 + 15 + 7,5 = 43,75 → 44
-    assert calcular_lead_score(_contexto("11-50", "lider_area", "3_6"), 1) == 44
+    assert calcular_lead_score(_contexto("0-20", "lider_area", "3_6"), 1) == 44
 
 
 def test_la_mitad_exacta_redondea_hacia_arriba():
     # 25×0,5 = 12,5: el redondeo de Python daría 12 (al par).
-    assert calcular_lead_score(_contexto("51-200", "otro", "sin_definir"), 5) == 13
+    assert calcular_lead_score(_contexto("21-250", "otro", "sin_definir"), 5) == 13
 
 
 @pytest.mark.parametrize("nivel, esperado", [(1, 7.5), (2, 15), (3, 15), (4, 7.5), (5, 0)])
@@ -98,8 +103,8 @@ def test_los_niveles_2_y_3_puntuan_mas_en_madurez(nivel, esperado):
 def test_todas_las_combinaciones_quedan_entre_0_y_100():
     for tamano, rol, plazo, nivel in _todas_las_combinaciones():
         contexto = _contexto(tamano, rol, plazo)
-        assert 0 <= calcular_lead_score(contexto, nivel) <= 90
-        assert 10 <= calcular_lead_score(contexto, nivel, correo_verificado=True) <= 100
+        assert 6 <= calcular_lead_score(contexto, nivel) <= 90
+        assert 16 <= calcular_lead_score(contexto, nivel, correo_verificado=True) <= 100
 
 
 def test_solo_cuentan_tamano_rol_plazo_y_madurez():
@@ -158,9 +163,9 @@ def test_diagnosticar_guarda_el_inicial_sin_verificar_y_el_peso_vigente():
 
 
 def test_diagnosticar_usa_el_nivel_global_del_diagnostico():
-    contexto = {"ctx_tamano": "1-10", "ctx_rol": "otro", "ctx_plazo": "sin_definir"}
-    assert diagnosticar(_completas(5, **contexto)).lead_score_inicial == 0
-    assert diagnosticar(_completas(1, **contexto)).lead_score_inicial == 8     # 15 × 0,5 = 7,5 → 8
+    contexto = {"ctx_tamano": "0-20", "ctx_rol": "otro", "ctx_plazo": "sin_definir"}
+    assert diagnosticar(_completas(5, **contexto)).lead_score_inicial == 6
+    assert diagnosticar(_completas(1, **contexto)).lead_score_inicial == 14    # 6,25 + 7,5 = 13,75 → 14
 
 
 def test_diagnosticar_lee_los_pesos_de_la_politica(monkeypatch, tmp_path):

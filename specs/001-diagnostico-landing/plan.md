@@ -65,7 +65,7 @@ alix/
 | id | Tipo | Cambio |
 |---|---|---|
 | ctx_sector | seleccion | `salud` Salud; `comercio_distribucion` Comercio y distribución; `manufactura` Manufactura; `servicios_profesionales` Servicios profesionales; `educacion` Educación; `financiero_seguros` Financiero y seguros; `sector_publico` Sector público; `agro` Agro; `tecnologia` Tecnología; `otro` Otro. Sin `rutas:` |
-| ctx_tamano | seleccion | Mismos rangos; el `id` es el rango, que ya usan `carga.yaml` y `casos_uso.yaml`. Sin `rutas:` |
+| ctx_tamano | seleccion | Rangos 0-20, 21-250, 251-1000 y Más de 1000 (C36); el `id` es el rango, que ya usan `carga.yaml` y `casos_uso.yaml`. Sin `rutas:` |
 | ctx_rol | seleccion (nuevo) | `gerencia` Gerencia o dirección; `lider_area` Líder de área; `tecnologia` Tecnología; `operaciones` Operaciones; `otro` Otro. Sin `rutas:` |
 | ctx_objetivo | seleccion (antes texto) | `reducir_costos` Reducir costos operativos → procesos; `crecer_ventas` Crecer en ventas → cliente, estrategia; `experiencia_cliente` Mejorar la experiencia del cliente → cliente; `decidir_datos` Decidir con datos → datos; `cumplimiento_riesgos` Cumplimiento y control de riesgos → ia_gobierno, procesos |
 | ctx_dolores | multiple 0–3 (nuevo), `obligatoria: false`, `max_opciones: 3` | `atencion_cliente` Atención al cliente → cliente; `pedidos_ventas` Pedidos y ventas → procesos, cliente; `facturacion_cartera` Facturación y cartera → procesos; `reportes` Reportes e indicadores → datos; `documental` Gestión documental → procesos; `inventario_compras` Inventario y compras → datos, procesos; `talento_nomina` Talento humano y nómina → talento, procesos; `agendamiento` Agendamiento y citas → cliente, procesos |

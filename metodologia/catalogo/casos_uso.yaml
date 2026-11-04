@@ -12,7 +12,7 @@
 #   ahorro.horas_tarea_mes: horas/mes que hoy consume la tarea, por tamaño de organización
 #   ahorro.porcentaje: fracción de esas horas que se libera (0-1)
 
-version: 0.2-borrador
+version: 0.3-borrador
 
 # Quién revisó este catálogo. estado: pendiente | validado (validado exige validado_por y fecha).
 validacion:
@@ -42,10 +42,9 @@ seleccion:
   formula_valor: "Horas ahorradas al mes = horas de la tarea al mes × porcentaje de ahorro. Valor al mes = horas ahorradas al mes × costo por hora."
 
 costo_hora_cop:             # SUPUESTO: costo cargado por hora de un rol operativo
-  "1-10": 25000
-  "11-50": 30000
-  "51-200": 35000
-  "201-1000": 40000
+  "0-20": 25000
+  "21-250": 35000
+  "251-1000": 40000
   "Más de 1000": 45000
 
 casos:
@@ -62,7 +61,7 @@ casos:
     adopcion: 4
     esfuerzo: 2
     riesgo: 2
-    ahorro: {horas_tarea_mes: {"1-10": 20, "11-50": 60, "51-200": 160, "201-1000": 400, "Más de 1000": 900}, porcentaje: 0.5}
+    ahorro: {horas_tarea_mes: {"0-20": 20, "21-250": 160, "251-1000": 400, "Más de 1000": 900}, porcentaje: 0.5}
 
   - id: mapa_procesos_criticos
     nombre: Documentación de los 5 procesos críticos
@@ -77,7 +76,7 @@ casos:
     adopcion: 4
     esfuerzo: 2
     riesgo: 1
-    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 30, "51-200": 80, "201-1000": 200, "Más de 1000": 400}, porcentaje: 0.15}
+    ahorro: {horas_tarea_mes: {"0-20": 10, "21-250": 80, "251-1000": 200, "Más de 1000": 400}, porcentaje: 0.15}
 
   - id: fuente_unica_datos
     nombre: Fuente única de datos clave
@@ -92,7 +91,7 @@ casos:
     adopcion: 3
     esfuerzo: 3
     riesgo: 2
-    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 40, "51-200": 100, "201-1000": 250, "Más de 1000": 500}, porcentaje: 0.3}
+    ahorro: {horas_tarea_mes: {"0-20": 10, "21-250": 100, "251-1000": 250, "Más de 1000": 500}, porcentaje: 0.3}
 
   - id: tablero_indicadores
     nombre: Tablero de indicadores automático
@@ -107,7 +106,7 @@ casos:
     adopcion: 4
     esfuerzo: 2
     riesgo: 1
-    ahorro: {horas_tarea_mes: {"1-10": 8, "11-50": 24, "51-200": 60, "201-1000": 140, "Más de 1000": 300}, porcentaje: 0.7}
+    ahorro: {horas_tarea_mes: {"0-20": 8, "21-250": 60, "251-1000": 140, "Más de 1000": 300}, porcentaje: 0.7}
 
   - id: asistente_atencion_cliente
     nombre: Asistente de IA para preguntas frecuentes de clientes
@@ -122,7 +121,7 @@ casos:
     adopcion: 3
     esfuerzo: 3
     riesgo: 3
-    ahorro: {horas_tarea_mes: {"1-10": 20, "11-50": 80, "51-200": 200, "201-1000": 500, "Más de 1000": 1200}, porcentaje: 0.35}
+    ahorro: {horas_tarea_mes: {"0-20": 20, "21-250": 200, "251-1000": 500, "Más de 1000": 1200}, porcentaje: 0.35}
 
   - id: clasificacion_documentos_ia
     nombre: Lectura y clasificación de documentos con IA
@@ -137,7 +136,7 @@ casos:
     adopcion: 3
     esfuerzo: 3
     riesgo: 3
-    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 40, "51-200": 120, "201-1000": 300, "Más de 1000": 700}, porcentaje: 0.6}
+    ahorro: {horas_tarea_mes: {"0-20": 10, "21-250": 120, "251-1000": 300, "Más de 1000": 700}, porcentaje: 0.6}
 
   - id: cobro_cartera_automatico
     nombre: Recordatorios automáticos de cobro
@@ -152,7 +151,7 @@ casos:
     adopcion: 4
     esfuerzo: 2
     riesgo: 2
-    ahorro: {horas_tarea_mes: {"1-10": 8, "11-50": 30, "51-200": 80, "201-1000": 200, "Más de 1000": 450}, porcentaje: 0.5}
+    ahorro: {horas_tarea_mes: {"0-20": 8, "21-250": 80, "251-1000": 200, "Más de 1000": 450}, porcentaje: 0.5}
 
   - id: agendamiento_en_linea
     nombre: Agendamiento en línea con recordatorios
@@ -167,7 +166,7 @@ casos:
     adopcion: 4
     esfuerzo: 2
     riesgo: 2
-    ahorro: {horas_tarea_mes: {"1-10": 15, "11-50": 50, "51-200": 140, "201-1000": 350, "Más de 1000": 800}, porcentaje: 0.45}
+    ahorro: {horas_tarea_mes: {"0-20": 15, "21-250": 140, "251-1000": 350, "Más de 1000": 800}, porcentaje: 0.45}
 
   - id: resumen_historia_clinica_ia
     nombre: Resumen asistido de historia clínica
@@ -182,7 +181,7 @@ casos:
     adopcion: 3
     esfuerzo: 4
     riesgo: 4
-    ahorro: {horas_tarea_mes: {"1-10": 20, "11-50": 80, "51-200": 250, "201-1000": 700, "Más de 1000": 1500}, porcentaje: 0.3}
+    ahorro: {horas_tarea_mes: {"0-20": 20, "21-250": 250, "251-1000": 700, "Más de 1000": 1500}, porcentaje: 0.3}
 
   - id: reposicion_inventario
     nombre: Alertas de reposición de inventario
@@ -197,7 +196,7 @@ casos:
     adopcion: 3
     esfuerzo: 3
     riesgo: 2
-    ahorro: {horas_tarea_mes: {"1-10": 6, "11-50": 20, "51-200": 60, "201-1000": 150, "Más de 1000": 350}, porcentaje: 0.4}
+    ahorro: {horas_tarea_mes: {"0-20": 6, "21-250": 60, "251-1000": 150, "Más de 1000": 350}, porcentaje: 0.4}
 
   - id: nomina_novedades
     nombre: Flujo digital de novedades de nómina y permisos
@@ -212,7 +211,7 @@ casos:
     adopcion: 4
     esfuerzo: 2
     riesgo: 2
-    ahorro: {horas_tarea_mes: {"1-10": 4, "11-50": 16, "51-200": 50, "201-1000": 130, "Más de 1000": 300}, porcentaje: 0.5}
+    ahorro: {horas_tarea_mes: {"0-20": 4, "21-250": 50, "251-1000": 130, "Más de 1000": 300}, porcentaje: 0.5}
 
   - id: alfabetizacion_ia_equipo
     nombre: Programa de habilidades digitales e IA para el equipo
@@ -227,7 +226,7 @@ casos:
     adopcion: 4
     esfuerzo: 2
     riesgo: 1
-    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 40, "51-200": 120, "201-1000": 300, "Más de 1000": 700}, porcentaje: 0.1}
+    ahorro: {horas_tarea_mes: {"0-20": 10, "21-250": 120, "251-1000": 300, "Más de 1000": 700}, porcentaje: 0.1}
 
   - id: politica_uso_ia
     nombre: Política de uso de IA y datos personales
@@ -242,7 +241,7 @@ casos:
     adopcion: 4
     esfuerzo: 1
     riesgo: 1
-    ahorro: {horas_tarea_mes: {"1-10": 0, "11-50": 0, "51-200": 0, "201-1000": 0, "Más de 1000": 0}, porcentaje: 0}
+    ahorro: {horas_tarea_mes: {"0-20": 0, "21-250": 0, "251-1000": 0, "Más de 1000": 0}, porcentaje: 0}
 
   - id: integracion_sistemas
     nombre: Integración entre sistemas clave
@@ -257,7 +256,7 @@ casos:
     adopcion: 3
     esfuerzo: 4
     riesgo: 3
-    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 40, "51-200": 120, "201-1000": 300, "Más de 1000": 700}, porcentaje: 0.5}
+    ahorro: {horas_tarea_mes: {"0-20": 10, "21-250": 120, "251-1000": 300, "Más de 1000": 700}, porcentaje: 0.5}
 
   - id: prediccion_demanda_ia
     nombre: Pronóstico de demanda con IA
@@ -272,4 +271,4 @@ casos:
     adopcion: 3
     esfuerzo: 4
     riesgo: 3
-    ahorro: {horas_tarea_mes: {"1-10": 6, "11-50": 20, "51-200": 60, "201-1000": 160, "Más de 1000": 400}, porcentaje: 0.3}
+    ahorro: {horas_tarea_mes: {"0-20": 6, "21-250": 60, "251-1000": 160, "Más de 1000": 400}, porcentaje: 0.3}

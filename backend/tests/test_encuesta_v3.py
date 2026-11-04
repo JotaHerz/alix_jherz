@@ -22,8 +22,8 @@ def _ids(pregunta: str) -> list[str]:
 
 
 # --- Forma de la encuesta (REQ-2.1, 2.2) ------------------------------------------------
-def test_es_la_version_3():
-    assert ENCUESTA["version"] == 3
+def test_es_la_version_4():
+    assert ENCUESTA["version"] == 4
 
 
 def test_24_preguntas_7_de_contexto_y_17_de_escala():
@@ -65,7 +65,7 @@ def test_ctx_dolor_es_opcional_no_publica_y_acotada():
 
 
 def test_sin_las_opcionales_la_encuesta_esta_completa():
-    respuestas = {**ESCALA_EN_3, "ctx_sector": "otro", "ctx_tamano": "11-50", "ctx_rol": "otro",
+    respuestas = {**ESCALA_EN_3, "ctx_sector": "otro", "ctx_tamano": "21-250", "ctx_rol": "otro",
                   "ctx_objetivo": "reducir_costos", "ctx_plazo": "sin_definir"}
     assert faltantes(respuestas) == []
     assert puntuar(respuestas)["completa"] is True

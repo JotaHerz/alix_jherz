@@ -14,7 +14,7 @@ ESCALA = [p["id"] for s in metodologia.encuesta()["secciones"] for p in s["pregu
 CASO = yaml.safe_load((Path(__file__).parents[2] / "evals/casos/empresa_ficticia_01.yaml").read_text(encoding="utf-8"))
 
 
-def _respuestas(valor: int, tamano: str = "11-50", dolor: str = "nada en particular") -> dict:
+def _respuestas(valor: int, tamano: str = "0-20", dolor: str = "nada en particular") -> dict:
     return {**{pid: valor for pid in ESCALA}, "ctx_sector": "comercio_distribucion", "ctx_tamano": tamano,
             "ctx_rol": "gerencia", "ctx_objetivo": "reducir_costos", "ctx_dolores": [], "ctx_dolor": dolor,
             "ctx_plazo": "sin_definir"}
@@ -41,10 +41,10 @@ def test_tamano_eleva_el_minimo():
 
 
 def test_cobertura_crece_con_el_plan():
-    rec = desde_respuestas(CASO["encuesta"] | {"ctx_sector": "x", "ctx_tamano": "51-200"})["recomendacion_plan"]
+    rec = desde_respuestas(CASO["encuesta"] | {"ctx_sector": "x", "ctx_tamano": "21-250"})["recomendacion_plan"]
     coberturas = [o["cobertura_pct"] for o in rec["opciones"]]
     assert coberturas == sorted(coberturas)
-    assert rec["recomendado"] != "esencial"               # 51-200 personas → mínimo profesional
+    assert rec["recomendado"] != "esencial"               # 21-250 personas → mínimo profesional
 
 
 def test_rutas_no_dependen_del_plan():
@@ -91,7 +91,7 @@ def test_alix_ve_la_recomendacion_antes_del_plan():
 def test_encuesta_incluye_ia_y_gobierno():
     enc = metodologia.encuesta()
     ia = [p for s in enc["secciones"] for p in s["preguntas"] if p.get("dimension") == "ia_gobierno"]
-    assert enc["version"] == 3 and len(ia) == 3
+    assert enc["version"] == 4 and len(ia) == 3
     assert "ia_gobierno" in metodologia.rubrica_madurez()["dimensiones"]
     assert "ia_gobierno" in metodologia.rutas()["rutas"]
 

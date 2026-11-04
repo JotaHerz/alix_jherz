@@ -100,7 +100,7 @@ def test_opcion_inexistente_no_influye():
 @pytest.mark.parametrize("pregunta, valor", [
     ("ctx_sector", "manufactura"), ("ctx_sector", "Manufactura"),
     ("ctx_sector", "servicios_profesionales"), ("ctx_sector", "Servicios profesionales"),
-    ("ctx_tamano", "51-200"),
+    ("ctx_tamano", "21-250"),
     ("ctx_rol", "gerencia"), ("ctx_rol", "Gerencia o dirección"), ("ctx_rol", "Operaciones"),
     ("ctx_plazo", "0_3"), ("ctx_plazo", "Sin definir"),
 ])

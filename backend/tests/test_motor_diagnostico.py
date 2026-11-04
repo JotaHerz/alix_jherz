@@ -23,7 +23,7 @@ INFORME = metodologia.catalogo_informe()
 
 
 def _respuestas(valor: int = 3, **cambios) -> dict:
-    return {**{pid: valor for pid in ESCALA}, "ctx_sector": "otro", "ctx_tamano": "11-50", "ctx_rol": "gerencia",
+    return {**{pid: valor for pid in ESCALA}, "ctx_sector": "otro", "ctx_tamano": "21-250", "ctx_rol": "gerencia",
             "ctx_objetivo": "reducir_costos", "ctx_dolores": [], "ctx_plazo": "sin_definir", **cambios}
 
 
@@ -211,7 +211,7 @@ def test_versiones_traen_version_y_hash_de_los_archivos_existentes():
     assert {"encuesta", "madurez", "priorizacion", "rutas", "carga", "casos_uso", "informe"} <= set(salida)
     for entrada in salida.values():
         assert set(entrada) == {"version", "sha256"} and len(entrada["sha256"]) == 12
-    assert salida["encuesta"]["version"] == 3 and salida["madurez"]["version"] == 2
+    assert salida["encuesta"]["version"] == 4 and salida["madurez"]["version"] == 2
 
 
 def test_hash_cambia_con_el_contenido(tmp_path):

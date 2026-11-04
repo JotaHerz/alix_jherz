@@ -7,7 +7,7 @@
 # La política efectiva es "comun" + la del plan (el plan sobrescribe). Mientras no hay
 # plan se aplica "previo_al_plan". Ajusta nombres y cifras a la oferta de JHERZ.TECH.
 
-version: 1
+version: 2
 
 previo_al_plan:
   # Antes de elegir plan: no se cargan documentos; ALIX solo explica el resultado de la
@@ -32,10 +32,9 @@ recomendacion:
   orden: [esencial, profesional, empresarial]
   # Según el tamaño declarado en la encuesta (ctx_tamano), plan mínimo sugerido.
   minimo_por_tamano:
-    "1-10": esencial
-    "11-50": esencial
-    "51-200": profesional
-    "201-1000": profesional
+    "0-20": esencial
+    "21-250": profesional
+    "251-1000": profesional
     "Más de 1000": empresarial
 
 comun:

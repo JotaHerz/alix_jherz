@@ -5,7 +5,7 @@
 # Solo las `rutas` de ctx_objetivo y ctx_dolores elevan la relevancia de una ruta (spec REQ-2.10).
 # obligatoria: por defecto true. publica: por defecto true; false la excluye de /publico/encuesta.
 
-version: 3                     # v3 (2026-11-03): contexto cerrado con opciones {id, etiqueta, rutas} (spec 001, plan §4)
+version: 4                     # v4 (2026-11-03): nuevos rangos de ctx_tamano. v3: contexto cerrado con opciones {id, etiqueta, rutas} (spec 001, plan §4)
 titulo: Diagnóstico de madurez digital · JHERZ.TECH
 
 secciones:
@@ -29,10 +29,9 @@ secciones:
         tipo: seleccion
         texto: "¿Cuántas personas trabajan en la organización?"
         opciones:
-          - {id: "1-10", etiqueta: "1-10"}
-          - {id: "11-50", etiqueta: "11-50"}
-          - {id: "51-200", etiqueta: "51-200"}
-          - {id: "201-1000", etiqueta: "201-1000"}
+          - {id: "0-20", etiqueta: "0-20"}
+          - {id: "21-250", etiqueta: "21-250"}
+          - {id: "251-1000", etiqueta: "251-1000"}
           - {id: "Más de 1000", etiqueta: "Más de 1000"}
       - id: ctx_rol
         tipo: seleccion
