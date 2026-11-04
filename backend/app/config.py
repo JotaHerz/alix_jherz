@@ -18,6 +18,7 @@ class Configuracion(BaseSettings):
     alix_embeddings_modelo: str = "intfloat/multilingual-e5-base"
     alix_embeddings_dim: int = 768
     alix_dir_datos: Path = RAIZ / "datos"
+    alix_habilitar_consola: bool = False    # True solo en desarrollo: la consola no tiene autenticación
 
 
 config = Configuracion()

@@ -36,8 +36,9 @@ Orden de ejecución: T00 → **T02 → T01b** → T03 → T04 → T05 → T06 �
 
 ## Ola 2 — Backend público y administración
 
-- [ ] **T06 · Routers y superficie de producción** — C8, C21 · `app/main.py`, `app/api/{consola,publico,admin}.py`, `app/config.py`.
+- [x] **T06 · Routers y superficie de producción** — C8, C21 · `app/main.py`, `app/api/{consola,publico,admin}.py`, `app/config.py`.
   Hecho cuando: con `ALIX_HABILITAR_CONSOLA=false` o sin definir, solo responden `/publico/*` (incluido `/publico/salud`) y `/admin/*`; una prueba con `TestClient` da 404 en `/organizaciones`, `/salud`, `/planes`, `/encuesta`, `/docs` y `/openapi.json`; todas las pruebas existentes siguen en verde.
+  Evidencia 2026-11-03: `python -m pytest -q` → 1268 passed, 1 xfailed (31 nuevas en `tests/test_superficie_api.py`). Los 14 endpoints pasaron de `main.py` a `api/consola.py` sin cambios de lógica (comparado con `diff`). Apagada, el agente ni siquiera se carga. Una prueba modificada: `test_api_acepta_respuestas_multiples_y_reporta_completa` ahora usa `crear_app(habilitar_consola=True)` y `consola.Repositorio`, con las mismas comprobaciones. Fuera de la lista: `.env.example`, `README.md` y `CLAUDE.md`. `/admin` queda montado sin rutas hasta T13. Un valor inválido de `ALIX_HABILITAR_CONSOLA` impide arrancar.
 - [ ] **T07 · Migración y repositorio público** — REQ-3.4, 3.9, 5.6 · `app/db/migraciones/{000_base,001_diagnostico_publico}.sql`, `migrar.py`, `repositorio_publico.py`, `docker-compose.yml`, `backend/pyproject.toml`.
   Hecho cuando: marcadores `db` y `pdf` registrados; `docker-compose.yml` no monta `esquema.sql`; `migrar.py` crea `migraciones` y las extensiones `vector`, `pgcrypto` y `citext` quedan creadas por `000_base.sql`; desde una BD vacía `python -m app.db.migrar` es idempotente (2 corridas); pruebas `-m db` en verde con `docker compose up -d db`.
 - [ ] **T07b · Migrar contra Supabase de desarrollo** ⛔D3 — C31 · proyecto nuevo de desarrollo; no usar los 3 proyectos pausados ajenos a ALIX.

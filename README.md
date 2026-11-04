@@ -26,6 +26,9 @@ pip install -e ".[dev,conversores,embeddings]"
 uvicorn app.main:app --reload
 ```
 
+La consola y `/docs` están apagados por defecto porque no tienen autenticación. Para usarlos en
+tu equipo, pon `ALIX_HABILITAR_CONSOLA=true` en `.env`; nunca en producción.
+
 Luego abre el proyecto en Claude Code: `CLAUDE.md` le da todo el contexto.
 
 ## Documentación

@@ -277,11 +277,12 @@ class RepoEnMemoria:
 
 def test_api_acepta_respuestas_multiples_y_reporta_completa(monkeypatch):
     from app import main
+    from app.api import consola
 
-    monkeypatch.setattr(main, "Repositorio", RepoEnMemoria)
+    monkeypatch.setattr(consola, "Repositorio", RepoEnMemoria)
     monkeypatch.setattr(metodologia, "encuesta", lambda: ENCUESTA)
     cuerpo = {"respuestas": {**COMPLETA, "ctx_dolores": ["talento_nomina"]}}
-    respuesta = TestClient(main.app).post("/organizaciones/org-1/encuesta", json=cuerpo)
+    respuesta = TestClient(main.crear_app(habilitar_consola=True)).post("/organizaciones/org-1/encuesta", json=cuerpo)
 
     assert respuesta.status_code == 200
     datos = respuesta.json()
