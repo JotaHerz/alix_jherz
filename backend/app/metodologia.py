@@ -48,6 +48,11 @@ def catalogo_informe() -> dict:
     return _yaml(DIR_METODOLOGIA / "catalogo" / "informe.yaml")
 
 
+@lru_cache
+def catalogo_casos_uso() -> dict:
+    return _yaml(DIR_METODOLOGIA / "catalogo" / "casos_uso.yaml")
+
+
 def _fusionar(base: dict, encima: dict) -> dict:
     salida = dict(base)
     for k, v in encima.items():

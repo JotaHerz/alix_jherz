@@ -100,7 +100,9 @@ Selección de casos (`casos_uso.py`), con pesos, desempate y rango en el bloque 
 2. Afinidad = `peso_dolor` (3) × (dolores del usuario presentes en `dolores` del caso) + `peso_criticidad` {critica: 3, alta: 2, media: 1, baja: 0} de la mejor ruta del caso.
 3. Orden: afinidad desc y luego `desempate` (esfuerzo asc, valor desc, id asc). Se toman 5. El validador del catálogo exige al menos 3 candidatos por sector y nivel; así no hace falta completar con casos fuera de rango, y todo-5 no recibe habilitación.
 
-Valor (`valor.py`): `horas_ahorradas_mes = horas_tarea_mes[tamano] × porcentaje_ahorro`; `valor_mes = horas × costo_hora[tamano]` (COP, del catálogo). Devuelve fórmula, supuestos y el rango de `seleccion:` (±30 %) como "orientativo".
+Valor (`valor.py`): `horas_ahorradas_mes = horas_tarea_mes[tamano] × porcentaje_ahorro`; `valor_mes = horas × costo_hora[tamano]` (COP, del catálogo). Devuelve fórmula, supuestos y el rango de `seleccion:` (±30 %) como "orientativo". Si `valor_mes` es 0 (hoy `politica_uso_ia`), el informe (T09/T10) muestra "reduce riesgo, sin ahorro directo" en lugar de $0.
+
+`seleccion:` trae además `maximo` y `minimo_candidatos`, y el catálogo suma `tipos` y `validacion` (quién validó y cuándo; hecho en T04). `Diagnostico` expone `casos_uso`, `matriz` y `valor_estimado`.
 
 Lead score (`politicas/lead_score.yaml`, 0–100; D7, ajustable): tamaño 25, rol 25, plazo 25, madurez 15 (los niveles 2–3 puntúan más: hay brecha y capacidad de ejecutar), `correo_verificado` 10. Valores por opción en el YAML. Al registrar se guarda `lead_score_inicial` con verificado = 0 y, junto al diagnóstico, el peso de `correo_verificado` de esa versión. `lead_score` es el actual: al verificar vale inicial + ese peso guardado, de modo que un cambio posterior del YAML no altera el resultado. Si el prospecto ya estaba verificado, un diagnóstico nuevo nace con el peso sumado en `lead_score`; el inicial sigue sin él. La notificación lleva el inicial y `/admin` muestra y filtra por el actual.
 

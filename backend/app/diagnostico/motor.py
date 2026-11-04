@@ -1,10 +1,12 @@
 """Motor del diagnóstico público: puro y determinístico, sin BD ni LLM (spec 001, plan §5).
 
-Casos de uso, matriz y valor llegan en T04; el lead score, en T05.
+El lead score llega en T05.
 """
 from dataclasses import dataclass
 
 from app import metodologia
+from app.diagnostico.casos_uso import matriz, seleccionar_casos
+from app.diagnostico.valor import estimar_valor
 from app.diagnostico.versiones import versiones
 from app.rutas.criticidad import desde_respuestas
 
@@ -29,6 +31,9 @@ class Diagnostico:
     mensaje_bloqueantes: str | None
     rutas: list[dict]
     recomendacion_plan: dict
+    casos_uso: list[dict]          # 3 a 5, de mayor a menor afinidad
+    matriz: list[dict]             # impacto/esfuerzo de esos casos
+    valor_estimado: list[dict]     # uno por caso, orientativo
     versiones: dict
 
 
@@ -98,6 +103,8 @@ def diagnosticar(respuestas: dict) -> Diagnostico:
     dimensiones = sorted(brechas, key=lambda d: orden.index(d["dimension"]))
     fortalezas = sorted(dimensiones, key=lambda d: -d["puntaje"])[:informe["fortalezas"]["cantidad"]]
     bloqueantes = _bloqueantes(base["rutas"], informe["bloqueantes"])
+    casos = seleccionar_casos(respuestas["ctx_sector"], respuestas.get("ctx_dolores") or [], base["rutas"],
+                              puntuacion["nivel_global"])
 
     return Diagnostico(
         indice_global=puntuacion["indice_global"],
@@ -111,5 +118,8 @@ def diagnosticar(respuestas: dict) -> Diagnostico:
         mensaje_bloqueantes=None if bloqueantes else informe["bloqueantes"]["sin_bloqueantes"],
         rutas=base["rutas"],
         recomendacion_plan=base["recomendacion_plan"],
+        casos_uso=casos,
+        matriz=matriz(casos),
+        valor_estimado=[estimar_valor(c, respuestas["ctx_tamano"]) for c in casos],
         versiones=versiones(),
     )

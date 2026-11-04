@@ -1,5 +1,5 @@
 # Catálogo de casos de uso del diagnóstico público (spec 001, REQ-2.3 y 5.1d-f).
-# ESTADO: BORRADOR para validar por JHERZ antes de la tarea T04.
+# ESTADO: BORRADOR para validar por JHERZ; el resultado se registra en `validacion:`.
 # Todas las cifras son SUPUESTOS de referencia: ajústalas con datos reales de tus clientes.
 #
 # Campos:
@@ -12,7 +12,34 @@
 #   ahorro.horas_tarea_mes: horas/mes que hoy consume la tarea, por tamaño de organización
 #   ahorro.porcentaje: fracción de esas horas que se libera (0-1)
 
-version: 0.1-borrador
+version: 0.2-borrador
+
+# Quién revisó este catálogo. estado: pendiente | validado (validado exige validado_por y fecha).
+validacion:
+  estado: pendiente
+  validado_por: null
+  fecha: null
+
+tipos: [habilitacion, automatizacion, datos_analitica, ia, herramienta, formacion_cultura]
+
+# Cómo se eligen los casos y se presenta su valor (plan §5). El código solo lee estos parámetros.
+seleccion:
+  peso_dolor: 3             # por cada dolor del usuario presente en `dolores` del caso
+  peso_criticidad:          # según el nivel de la mejor ruta del caso
+    critica: 3
+    alta: 2
+    media: 1
+    baja: 0
+  desempate:                # en orden; el último debe ser `id` para que el orden sea total
+    - {campo: esfuerzo, orden: asc}
+    - {campo: valor, orden: desc}
+    - {campo: id, orden: asc}
+  maximo: 5                 # casos por informe (REQ-5.1d)
+  minimo_candidatos: 3      # el validador lo exige por cada sector y nivel
+  rango_valor: 0.30         # ± sobre valor_mes
+  rotulo_valor: Estimación orientativa
+  aviso_valor: Calculada con valores de referencia del catálogo de JHERZ.TECH, no con datos de su organización. No es una promesa de resultados.
+  formula_valor: "Horas ahorradas al mes = horas de la tarea al mes × porcentaje de ahorro. Valor al mes = horas ahorradas al mes × costo por hora."
 
 costo_hora_cop:             # SUPUESTO: costo cargado por hora de un rol operativo
   "1-10": 25000
