@@ -4,7 +4,7 @@ Spec: `spec.md` v0.5 · Estado: borrador · Decisiones: ADR-003 (diagnóstico p�
 
 ## 1. Hechos de partida (verificados el 2026-11-03)
 
-- El backend de ALIX existe (FastAPI, Postgres + pgvector). T01a anotó 52 pruebas en verde (Python 3.13, extras `dev`). En la revisión del 2026-11-03 no se pudo repetir: no hay `backend/.venv` y el Python del sistema es 3.14 sin dependencias. T00 fija la línea base real.
+- El backend de ALIX existe (FastAPI, Postgres + pgvector). Línea base de T00 (2026-11-03): **52 pruebas en verde** con Python 3.14.3 y extra `dev` en `backend/.venv`. T01a había anotado el mismo número con Python 3.13.
 - El motor que necesita la landing ya es **puro** (sin BD): `puntuar`, `calcular_rutas`, `recomendar_plan` y `desde_respuestas` en `app/rutas/criticidad.py`; `priorizar` en `app/portafolio/priorizacion.py`.
   Con el caso `empresa_ficticia_01` (con `ia_1..3` = 1, 1, 2) da índice 1,85 (21/100), 7 rutas críticas e `ia_gobierno` entre las 4 primeras; plan recomendado Profesional. Falta corregir en T02 la relevancia y el campo `completa`, que hoy siempre da falso desde `desde_respuestas`.
 - La landing actual de `jherz.tech` corre en **Render** y es una página estática "en construcción" (correo, WhatsApp y el método J-H-E-R-Z); DNS del dominio en Google. Su código no está en esta carpeta. El repositorio git se creó el 2026-11-03. En Supabase hay 3 proyectos pausados ajenos a ALIX.

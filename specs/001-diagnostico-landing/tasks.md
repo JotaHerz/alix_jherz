@@ -9,9 +9,10 @@ Orden de ejecución: T00 → **T02 → T01b** → T03 → T04 → T05 → T06 �
 
 ## Ola 0 — Base
 
-- [ ] **T00 · Repositorio y línea base** — copiar `_instalar-claude/` a `.claude/` (ver su LEEME.md); crear `backend/.venv` e instalar extras; correr `pytest` y anotar el resultado; revisar `/hooks` y `/permissions`.
+- [x] **T00 · Repositorio y línea base** — copiar `_instalar-claude/` a `.claude/` (ver su LEEME.md); crear `backend/.venv` e instalar extras; correr `pytest` y anotar el resultado; revisar `/hooks` y `/permissions`.
   Hecho cuando: `.venv` creado, salida real de `pytest` anotada aquí (sin número fijado de antemano), hooks listados y el hook falla si falta pytest.
-  Avance 2026-11-03: repositorio creado (línea base `b1986af`), rama `feat/001-diagnostico-landing` y hook corregido y probado en sus 7 casos. Falta instalar `.claude/`, crear `.venv` y anotar `pytest`. Las 52 pruebas de T01a no se pudieron repetir por falta de entorno.
+  Evidencia 2026-11-03: repositorio creado (línea base `b1986af`) en la rama `feat/001-diagnostico-landing`; `.claude/` instalado; `backend/.venv` con Python 3.14.3 y extra `dev`; `python -m pytest -q` → 52 passed in 46.58s. Hooks configurados: `PreToolUse` (Edit, Write, MultiEdit, NotebookEdit) → `proteger_rutas.py`, probado: bloquea `.env`, `.env.local`, `datos/` y `.git/`, y deja pasar `.env.example` y `specs/`; `Stop` → `verificar_al_terminar.py`, probado: falla si falta pytest o si las pruebas fallan.
+  Cerrada por Jacob el 2026-11-03.
 
 ## Ola 1 — Método y motor (puro, sin BD)
 
