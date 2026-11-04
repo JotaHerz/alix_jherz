@@ -9,6 +9,9 @@ import unicodedata
 from app import metodologia
 from app.encuesta.puntuacion import puntuar
 
+PREGUNTAS_CON_RUTAS = ("ctx_objetivo", "ctx_dolores")     # REQ-2.10: las demás no elevan relevancia
+PREGUNTA_TEXTO_LIBRE = "ctx_dolor"                        # único texto donde aplican las palabras clave
+
 
 def _sin_tildes(texto: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
@@ -21,12 +24,35 @@ def nivel(criticidad: int, umbrales: dict) -> str:
     return "baja"
 
 
-def calcular_rutas(puntuacion: dict, contexto: dict[str, str] | None = None,
-                   config_rutas: dict | None = None, rubrica: dict | None = None) -> list[dict]:
-    """puntuacion: salida de encuesta.puntuacion.puntuar. contexto: respuestas ctx_* (texto libre)."""
+def _rutas_de_opciones(contexto: dict, encuesta: dict) -> set[str]:
+    """Rutas que declaran las opciones elegidas en las preguntas que elevan relevancia."""
+    rutas: set[str] = set()
+    for seccion in encuesta["secciones"]:
+        for pregunta in seccion["preguntas"]:
+            if pregunta["id"] not in PREGUNTAS_CON_RUTAS:
+                continue
+            elegidas = contexto.get(pregunta["id"]) or []
+            elegidas = elegidas if isinstance(elegidas, list) else [elegidas]
+            for opcion in pregunta.get("opciones", []):
+                if isinstance(opcion, dict) and opcion.get("id") in elegidas:
+                    rutas.update(opcion.get("rutas", []))
+    return rutas
+
+
+def calcular_rutas(puntuacion: dict, contexto: dict[str, str | list[str]] | None = None,
+                   config_rutas: dict | None = None, rubrica: dict | None = None,
+                   encuesta: dict | None = None) -> list[dict]:
+    """puntuacion: salida de encuesta.puntuacion.puntuar. contexto: respuestas ctx_*.
+
+    Una ruta es relevante si la declara una opción elegida en ctx_objetivo o ctx_dolores, o si
+    ctx_dolor contiene sus palabras clave (REQ-2.10). El resto del contexto no influye.
+    """
     config_rutas = config_rutas or metodologia.rutas()
     rubrica = rubrica or metodologia.rubrica_madurez()
-    texto_ctx = _sin_tildes(" ".join(str(v) for v in (contexto or {}).values()))
+    encuesta = encuesta or metodologia.encuesta()
+    contexto = contexto or {}
+    rutas_opciones = _rutas_de_opciones(contexto, encuesta)
+    texto_libre = _sin_tildes(str(contexto.get(PREGUNTA_TEXTO_LIBRE) or ""))
 
     rutas = []
     for dim in puntuacion["dimensiones"]:
@@ -34,7 +60,7 @@ def calcular_rutas(puntuacion: dict, contexto: dict[str, str] | None = None,
         cfg = config_rutas["rutas"].get(clave)
         if not cfg:
             continue
-        relevante = any(_sin_tildes(p) in texto_ctx for p in cfg.get("palabras_clave", []))
+        relevante = clave in rutas_opciones or any(_sin_tildes(p) in texto_libre for p in cfg.get("palabras_clave", []))
         brecha = (5 - dim["puntaje"]) / 4
         peso = rubrica["dimensiones"][clave].get("peso", 1.0)
         criticidad = min(100, round(brecha * peso * (1.5 if relevante else 1.0) * 100))
@@ -145,10 +171,10 @@ def recomendar_plan(rutas: list[dict], tamano: str | None = None,
             "razones": razones, "opciones": opciones}
 
 
-def desde_respuestas(respuestas: dict[str, str]) -> dict:
+def desde_respuestas(respuestas: dict[str, str | int | list[str]]) -> dict:
     """Atajo: respuestas de la encuesta → puntuación, rutas y recomendación de plan."""
     contexto = {k: v for k, v in respuestas.items() if k.startswith("ctx_")}
-    puntuacion = puntuar({k: v for k, v in respuestas.items() if k not in contexto})
+    puntuacion = puntuar(respuestas)    # con el contexto: `completa` lo necesita
     rutas = calcular_rutas(puntuacion, contexto)
     return {"puntuacion": puntuacion, "rutas": rutas,
             "recomendacion_plan": recomendar_plan(rutas, contexto.get("ctx_tamano"))}

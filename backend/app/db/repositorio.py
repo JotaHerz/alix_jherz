@@ -7,6 +7,7 @@ from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
 
 from app.config import config
+from app.encuesta.puntuacion import leer_respuesta, serializar_respuesta
 
 CONTEOS_POR_TABLA = {
     "iniciativa": "SELECT count(*) FROM iniciativas WHERE organizacion_id = %s",
@@ -90,13 +91,13 @@ class Repositorio:
                 c.execute("INSERT INTO respuestas_encuesta (organizacion_id, pregunta_id, valor, respondido_por) "
                           "VALUES (%s, %s, %s, %s) ON CONFLICT (organizacion_id, pregunta_id) "
                           "DO UPDATE SET valor = EXCLUDED.valor, respondido_por = EXCLUDED.respondido_por",
-                          (self.org, pid, str(valor), respondido_por))
+                          (self.org, pid, serializar_respuesta(valor), respondido_por))
 
-    def respuestas(self) -> dict[str, str]:
+    def respuestas(self) -> dict[str, str | list[str]]:
         with conexion() as c:
             filas = c.execute("SELECT pregunta_id, valor FROM respuestas_encuesta WHERE organizacion_id = %s",
                               (self.org,)).fetchall()
-            return {f["pregunta_id"]: f["valor"] for f in filas}
+            return {f["pregunta_id"]: leer_respuesta(f["pregunta_id"], f["valor"]) for f in filas}
 
     # --- Rutas de criticidad y plan documental ---------------------------------
     def guardar_rutas(self, rutas: list[dict], solicitudes: list[dict]):

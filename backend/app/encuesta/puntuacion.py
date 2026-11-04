@@ -1,4 +1,5 @@
 """Puntuación de la encuesta de madurez digital."""
+import json
 from dataclasses import dataclass
 
 from app import metodologia
@@ -18,10 +19,47 @@ def preguntas_escala(encuesta: dict) -> list[dict]:
     return [p for s in encuesta["secciones"] for p in s["preguntas"] if p["tipo"] == "escala"]
 
 
-def faltantes(respuestas: dict[str, int | str], encuesta: dict | None = None) -> list[str]:
+def _preguntas(encuesta: dict) -> list[dict]:
+    return [p for s in encuesta["secciones"] for p in s["preguntas"]]
+
+
+def faltantes(respuestas: dict[str, int | str | list[str]], encuesta: dict | None = None) -> list[str]:
+    """Preguntas obligatorias sin responder. Una pregunta es obligatoria salvo `obligatoria: false`."""
     encuesta = encuesta or metodologia.encuesta()
-    todas = [p["id"] for s in encuesta["secciones"] for p in s["preguntas"]]
-    return [pid for pid in todas if pid not in respuestas or respuestas[pid] in ("", None)]
+    obligatorias = [p["id"] for p in _preguntas(encuesta) if p.get("obligatoria", True)]
+    return [pid for pid in obligatorias if pid not in respuestas or respuestas[pid] in ("", None, [])]
+
+
+def _pregunta_publica(pregunta: dict) -> dict:
+    salida = {k: v for k, v in pregunta.items() if k != "publica"}
+    if "opciones" in pregunta:
+        salida["opciones"] = [{k: v for k, v in o.items() if k != "rutas"} if isinstance(o, dict) else o
+                              for o in pregunta["opciones"]]
+    return salida
+
+
+def encuesta_publica(encuesta: dict | None = None) -> dict:
+    """Copia sin preguntas `publica: false` ni campos internos (`rutas` de cada opción)."""
+    encuesta = encuesta or metodologia.encuesta()
+    secciones = []
+    for seccion in encuesta["secciones"]:
+        preguntas = [_pregunta_publica(p) for p in seccion["preguntas"] if p.get("publica", True)]
+        if preguntas:
+            secciones.append({**seccion, "preguntas": preguntas})
+    return {**encuesta, "secciones": secciones}
+
+
+def serializar_respuesta(valor: int | str | list[str]) -> str:
+    """Texto para `respuestas_encuesta.valor`. Las respuestas múltiples se guardan como JSON."""
+    return json.dumps(valor, ensure_ascii=False) if isinstance(valor, list) else str(valor)
+
+
+def leer_respuesta(pregunta_id: str, texto: str, encuesta: dict | None = None) -> str | list[str]:
+    """Inverso de serializar_respuesta. Decide el tipo de la pregunta, no la forma del texto:
+    un texto libre que parezca JSON sigue siendo texto."""
+    encuesta = encuesta or metodologia.encuesta()
+    multiple = any(p["id"] == pregunta_id and p["tipo"] == "multiple" for p in _preguntas(encuesta))
+    return json.loads(texto) if multiple else texto
 
 
 def puntuar(respuestas: dict[str, int | str], encuesta: dict | None = None,

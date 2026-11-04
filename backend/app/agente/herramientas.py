@@ -202,7 +202,7 @@ class Ejecutor:
         if not resp:
             return {"aviso": "La organización aún no ha respondido la encuesta."}
         contexto = {k: v for k, v in resp.items() if k.startswith("ctx_")}
-        return {"contexto": contexto, **puntuar({k: v for k, v in resp.items() if k not in contexto})}
+        return {"contexto": contexto, **puntuar(resp)}
 
     def h_ver_registros(self, tipo: str | None = None, fase: int | None = None):
         return self.repo.registros(tipo, fase)

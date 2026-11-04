@@ -27,7 +27,7 @@ class EleccionPlan(BaseModel):
 
 
 class RespuestasEncuesta(BaseModel):
-    respuestas: dict[str, str | int]
+    respuestas: dict[str, str | int | list[str]]
     respondido_por: str | None = None
 
 
@@ -119,8 +119,7 @@ def responder_encuesta(org_id: str, datos: RespuestasEncuesta):
     todas = repo.respuestas()
     pendientes = faltantes(todas)
     if pendientes:
-        contexto = {k: v for k, v in todas.items() if k.startswith("ctx_")}
-        return {**puntuar({k: v for k, v in todas.items() if k not in contexto}), "pendientes": pendientes}
+        return {**puntuar(todas), "pendientes": pendientes}
 
     # Encuesta completa → rutas de criticidad + recomendación de plan.
     resultado = desde_respuestas(todas)
