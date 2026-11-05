@@ -38,6 +38,7 @@ class Configuracion(BaseSettings):
     alix_ip_saltos_proxy: int = Field(default=1, ge=1)   # posición de la IP real en X-Forwarded-For, desde la derecha (C29)
     alix_limite_ip_max: int = 20
     alix_limite_ip_ventana_segundos: int = 3600
+    alix_limite_eventos_max: int = 120      # [SUPUESTO] por IP y ventana; contador aparte del registro
     turnstile_secret: str = ""                        # sin secreto, el registro responde 503
     alix_url_agenda: str = ""                            # vacía hasta decidir D5 (T11)
     alix_cors_origenes: str = "https://jherz.tech"       # separados por coma; sin comodines

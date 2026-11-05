@@ -98,6 +98,7 @@ class RepositorioPublico:
         diagnostico_id = self._guardar_diagnostico(con, prospecto, registro)
         self._guardar_snapshot(con, diagnostico_id, registro.datos)
         self._encolar(con, diagnostico_id)
+        self._registrar_evento(con, "registro_completado")
         return ResultadoRegistro(diagnostico_id, True)
 
     def _bloquear_prospecto(self, con: psycopg.Connection, correo: str) -> dict:
@@ -140,6 +141,15 @@ class RepositorioPublico:
             con.execute("INSERT INTO trabajos (tipo, payload) VALUES (%s, %s)",
                         (tipo, Jsonb({"diagnostico_id": diagnostico_id})))
 
+    # --- Embudo (REQ-9.1) ---------------------------------------------------------------------------
+    def _registrar_evento(self, con: psycopg.Connection, tipo: str, sesion: str | None = None, seccion: str | None = None) -> None:
+        """Los que escribe el servidor no llevan sesión ni diagnóstico: el embudo cuenta, no sigue a nadie."""
+        con.execute("INSERT INTO eventos_embudo (tipo, sesion, seccion) VALUES (%s, %s, %s)", (tipo, sesion, seccion))
+
+    def registrar_evento(self, tipo: str, sesion: str, seccion: str | None) -> None:
+        with self._conexion() as con:
+            self._registrar_evento(con, tipo, sesion, seccion)
+
     # --- Cola de envíos (plan §8) ---------------------------------------------------------------
     def reservar_trabajo(self) -> dict | None:
         """Transacción corta: al salir no queda ningún bloqueo. El PDF y el envío van fuera."""
@@ -177,8 +187,10 @@ class RepositorioPublico:
             con.execute("UPDATE trabajos SET estado = 'enviado', enviado = now(), proveedor_ref = %s, reservado_hasta = NULL "
                         "WHERE id = %s", (referencia, trabajo["id"]))
             if trabajo["tipo"] == "enviar_informe":      # solo desde pendiente: el rebote pudo llegar primero
-                con.execute("UPDATE diagnosticos SET estado_informe = 'enviado' WHERE id = %s AND estado_informe = 'pendiente'",
-                            (trabajo["payload"]["diagnostico_id"],))
+                cambio = con.execute("UPDATE diagnosticos SET estado_informe = 'enviado' WHERE id = %s AND estado_informe = 'pendiente' "
+                                     "RETURNING id", (trabajo["payload"]["diagnostico_id"],)).fetchone()
+                if cambio:
+                    self._registrar_evento(con, "informe_entregado")
 
     def marcar_omitido(self, trabajo_id: int) -> None:
         with self._conexion() as con:

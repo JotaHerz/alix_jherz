@@ -116,7 +116,7 @@ Contrato (`/publico` sin autenticación, con límites; `/admin` con sesión):
 | `GET /publico/encuesta` | 2.8, 2.9 | Encuesta v3 sin preguntas `publica: false` ni campos internos (`rutas:`); `Cache-Control: max-age=300` |
 | `GET /publico/autorizacion` | 3.2, 3.4 | Versión vigente y textos de las dos finalidades, desde `politicas/autorizacion.yaml` |
 | `POST /publico/diagnosticos` | 3.x, 4.1, 5.5, 5.6, 7.1 | Cuerpo: `respuestas`, `registro`, `consentimiento {acepta_informe_contacto, acepta_contenido, version_autorizacion}`, `turnstile_token`, `campo_trampa`, header `Idempotency-Key` (uuid generado al iniciar). Respuesta 201: `{diagnostico_id, indice, nivel, nombre_nivel, dimensiones[], bloqueantes[0..3], mensaje_bloqueantes, url_agenda}`. Clave existente con el mismo hash del cuerpo (sin `turnstile_token`) → 409 con el mismo resultado; con otro hash → 422. Versión de autorización desconocida o pregunta no pública → 422. Más de 3 por correo en 24 h → 429 |
-| `POST /publico/eventos` | 9.1 | `{tipo, sesion, seccion?}`; lista blanca de tipos; sin IP guardada; 204 |
+| `POST /publico/eventos` | 9.1 | `{tipo, sesion, seccion?}`; lista blanca: `visita`, `inicio`, `abandono_seccion` (exige `seccion`, de la lista de títulos de la encuesta o `registro`) y `clic_agendar`; sin IP guardada; 204. `registro_completado`, `informe_entregado` y `sesion_agendada` los escribe el servidor |
 | `POST /publico/derechos` | 8.1 | `{correo, tipo: consulta/actualizacion/supresion, detalle}`; misma respuesta exista o no el correo; envía enlace firmado de confirmación |
 | `GET` · `POST /publico/derechos/confirmar/{token}` | 8.1, 5.10 | GET muestra la página. POST confirma: solo una solicitud confirmada llega al administrador; no toca `correo_verificado` ni el lead score |
 | `GET` · `POST /publico/derechos/eliminar/{token}` | 5.8, 5.9, 5.10, 8.1 | "No lo solicité / eliminar mis datos". GET muestra la página. POST crea la solicitud de supresión ya confirmada y marca `envios_detenidos`; no toca `correo_verificado` ni el lead score |
@@ -176,7 +176,7 @@ Supresión (`POST /admin/derechos/{id}/resolver`), en una transacción: borrar s
 - `Asistente.tsx`: máquina de estados `inicio → seccion[i] → registro → enviando → resultado | error`; estado en `localStorage` (`alix-diagnostico-v3`) con la versión de la encuesta (si cambia, se descarta).
 - Radar en SVG propio (8 ejes), sin librería de gráficos.
 - Validación de campos en cliente idéntica a la del servidor (correo, longitudes); el servidor es la autoridad.
-- Eventos de embudo con `navigator.sendBeacon`.
+- Eventos de embudo con `navigator.sendBeacon` y un `Blob` de tipo `text/plain`: con JSON, el envío entre orígenes pide un preflight con credenciales que la API no permite.
 - Agenda: botón de la pantalla de resultado que abre Cal.com con `name`, `email` y `metadata[diagnostico_id]` prellenados; no verifica el correo. El botón del correo pasa por `/publico/agendar/{token}`.
 
 ## 10. Estrategia de pruebas

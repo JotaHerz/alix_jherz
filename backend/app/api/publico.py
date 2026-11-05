@@ -15,7 +15,9 @@ from typing import Annotated, Literal, NoReturn
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import AfterValidator, BaseModel, ConfigDict, StrictBool, StringConstraints, ValidationError
+from pydantic import (
+    AfterValidator, BaseModel, ConfigDict, StrictBool, StringConstraints, ValidationError, model_validator,
+)
 from pydantic_core import PydanticCustomError
 
 from app import metodologia
@@ -34,6 +36,7 @@ from app.seguridad.limite import LimitadorPorIP, ip_cliente
 router = APIRouter(prefix="/publico", tags=["publico"])
 
 MAX_CUERPO_BYTES = 64_000
+SECCION_REGISTRO = "registro"       # el paso final del asistente, que no es una sección de la encuesta
 EVENTOS_NO_ENTREGA = {"email.bounced", "email.failed"}
 AUTORIZACION_NECESARIA = "Necesitamos su autorización para enviarle el informe."
 ERRORES_CON_MENSAJE_PROPIO = {"correo", "texto", "autorizacion"}
@@ -44,6 +47,7 @@ MENSAJES_POR_CAMPO = {
 _CORREO = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 _limitador = LimitadorPorIP(config.alix_limite_ip_max, config.alix_limite_ip_ventana_segundos)
+_limitador_eventos = LimitadorPorIP(config.alix_limite_eventos_max, config.alix_limite_ip_ventana_segundos)
 
 
 # --- Cuerpo del registro --------------------------------------------------------------------
@@ -112,6 +116,26 @@ class SolicitudDerechos(_Estricto):
                        AfterValidator(_detalle_valido)] | None = None
 
 
+def _secciones_validas() -> set[str]:
+    return {s["titulo"] for s in encuesta_publica()["secciones"]} | {SECCION_REGISTRO}
+
+
+class EventoEmbudo(_Estricto):
+    """Sin texto libre: `seccion` sale de una lista, para que ningún dato personal pueda colarse en un evento (REQ-9.1)."""
+    tipo: Literal["visita", "inicio", "abandono_seccion", "clic_agendar"]     # los demás del embudo los escribe el servidor
+    sesion: uuid.UUID
+    seccion: str | None = None
+
+    @model_validator(mode="after")
+    def _seccion_coherente(self) -> "EventoEmbudo":
+        if self.tipo == "abandono_seccion":
+            if self.seccion not in _secciones_validas():
+                raise ValueError("Sección desconocida.")
+        elif self.seccion is not None:
+            raise ValueError("Solo el abandono lleva sección.")
+        return self
+
+
 # --- Dependencias ---------------------------------------------------------------------------
 def obtener_repositorio() -> RepositorioPublico:
     return RepositorioPublico()
@@ -125,11 +149,23 @@ def obtener_limitador() -> LimitadorPorIP:
     return _limitador
 
 
+def obtener_limitador_eventos() -> LimitadorPorIP:
+    return _limitador_eventos
+
+
 def _rechazar(codigo: int, campo: str | None, mensaje: str) -> NoReturn:
     raise HTTPException(codigo, detail={"errores": [{"campo": campo, "mensaje": mensaje}]})
 
 
 def limitar_ip(request: Request, limitador: LimitadorPorIP = Depends(obtener_limitador)) -> None:
+    _limitar(request, limitador)
+
+
+def limitar_eventos(request: Request, limitador: LimitadorPorIP = Depends(obtener_limitador_eventos)) -> None:
+    _limitar(request, limitador)
+
+
+def _limitar(request: Request, limitador: LimitadorPorIP) -> None:
     conexion = request.client.host if request.client else None
     ip = ip_cliente(request.headers.getlist("x-forwarded-for"), config.alix_ip_saltos_proxy, conexion)
     if not limitador.permitir(ip):
@@ -293,6 +329,16 @@ def detener_envios(token: str, repo: RepositorioPublico = Depends(obtener_reposi
         return _enlace_rechazado()
     repo.detener_envios(diagnostico_id)
     return _pagina(pagina_enlace("Listo", "No le enviaremos más recordatorios, contenido ni ofertas."))
+
+
+@router.post("/eventos", status_code=204)
+def registrar_evento(_ip: None = Depends(limitar_eventos), crudo: bytes = Depends(leer_cuerpo),
+                     repo: RepositorioPublico = Depends(obtener_repositorio)) -> Response:
+    """Lee el cuerpo sin mirar el Content-Type: sendBeacon debe enviarlo como texto plano (plan §9). La IP solo cuenta en memoria."""
+    cuerpo, _ = _leer_json(crudo)
+    evento = _validar_forma(cuerpo, EventoEmbudo)
+    repo.registrar_evento(evento.tipo, str(evento.sesion), evento.seccion)
+    return Response(status_code=204)
 
 
 @router.post("/derechos", status_code=202)
