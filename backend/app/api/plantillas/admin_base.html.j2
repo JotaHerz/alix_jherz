@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Administración{% endblock %} · ALIX</title>
+<style>
+  :root { color-scheme: light dark; --borde: #8884; --suave: #8881; --enlace: #1a6fd6; }
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 1100px; padding: 16px; }
+  header { align-items: center; border-bottom: 1px solid var(--borde); display: flex; justify-content: space-between; margin-bottom: 16px; padding-bottom: 8px; }
+  a { color: var(--enlace); }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  h2 { font-size: 16px; margin: 24px 0 8px; }
+  .marca { font-weight: 700; text-decoration: none; color: inherit; }
+  .tabla { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid var(--borde); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--suave); }
+  form.filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+  label { display: grid; font-size: 13px; gap: 2px; }
+  input, select, button { font: inherit; padding: 4px 8px; }
+  .error { color: #c62828; }
+  .aviso { background: var(--suave); border: 1px solid var(--borde); padding: 8px 12px; }
+  .paginas { display: flex; gap: 16px; margin-top: 12px; }
+  dl { display: grid; gap: 4px 12px; grid-template-columns: max-content 1fr; margin: 0; }
+  dt { font-weight: 600; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header>
+  <a class="marca" href="/admin/">ALIX · Administración</a>
+  {% block sesion %}
+  <form method="post" action="/admin/logout"><button>Cerrar sesión</button></form>
+  {% endblock %}
+</header>
+<main>
+{% block contenido %}{% endblock %}
+</main>
+</body>
+</html>

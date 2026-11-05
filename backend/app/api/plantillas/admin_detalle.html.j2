@@ -1,0 +1,63 @@
+{% extends "admin_base.html.j2" %}
+{% block titulo %}Diagnóstico{% endblock %}
+{% block contenido %}
+<p><a href="/admin/">← Volver a la lista</a></p>
+<h1>{{ d.organizacion or "(suprimido)" }}</h1>
+<dl>
+  <dt>Lead score actual</dt><dd>{{ d.lead_score }} (inicial: {{ d.lead_score_inicial }})</dd>
+  <dt>Índice y nivel</dt><dd>{{ d.indice }} · nivel {{ d.nivel }}</dd>
+  <dt>Estado</dt><dd>{{ estados[d.estado] }}</dd>
+  <dt>Sector</dt><dd>{{ d.sector }}</dd>
+  <dt>Fecha</dt><dd>{{ d.creado.strftime("%Y-%m-%d") }}</dd>
+</dl>
+
+<h2>Contacto</h2>
+<dl>
+  <dt>Nombre</dt><dd>{{ d.nombre or "(suprimido)" }}</dd>
+  <dt>Correo</dt><dd>{{ d.correo or "(suprimido)" }}{% if d.correo_verificado %} · verificado{% endif %}</dd>
+  <dt>Cargo</dt><dd>{{ d.cargo or "—" }}</dd>
+  <dt>Ciudad</dt><dd>{{ d.ciudad or "—" }}</dd>
+  <dt>Teléfono</dt><dd>{{ d.telefono or "—" }}</dd>
+  <dt>Envíos</dt><dd>{{ "Detenidos" if d.envios_detenidos else "Activos" }}</dd>
+</dl>
+
+<h2>Plan recomendado</h2>
+<p><strong>{{ d.recomendacion_plan.recomendado }}</strong></p>
+<ul>
+  {% for razon in d.recomendacion_plan.razones %}
+  <li>{{ razon }}</li>
+  {% endfor %}
+</ul>
+
+<h2>Citas</h2>
+{% if d.citas %}
+<ul>
+  {% for c in d.citas %}
+  <li>{{ c.inicio.strftime("%Y-%m-%d %H:%M") if c.inicio else "Sin fecha" }} · {{ c.estado }}</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Sin citas.</p>
+{% endif %}
+
+<h2>Autorizaciones</h2>
+{% if d.autorizaciones %}
+<ul>
+  {% for a in d.autorizaciones %}
+  <li>{{ a.finalidad }} · versión {{ a.version_autorizacion }} · {{ "aceptada" if a.aceptada else "no aceptada" }} · {{ a.fecha.strftime("%Y-%m-%d %H:%M") }}</li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>Sin autorizaciones.</p>
+{% endif %}
+
+<h2>Informe</h2>
+<p><a href="/admin/diagnosticos/{{ d.id }}/informe.pdf">Descargar el PDF</a></p>
+
+<h2>Organización en ALIX</h2>
+{% if d.organizacion_id %}
+<p class="aviso">Convertido por {{ d.convertido_por }}. Organización: {{ d.organizacion_id }}</p>
+{% else %}
+<form method="post" action="/admin/diagnosticos/{{ d.id }}/convertir"><button>Convertir en organización de ALIX</button></form>
+{% endif %}
+{% endblock %}

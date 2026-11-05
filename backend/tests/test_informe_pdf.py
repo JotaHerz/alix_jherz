@@ -70,3 +70,31 @@ def test_no_descarga_recursos_al_generar(tmp_path):
     contenido = html_a_pdf(html)
     assert contenido.startswith(b"%PDF")
     assert len(_lector(contenido).pages[0].images) == 0
+
+
+def test_el_administrador_descarga_el_pdf_real(monkeypatch):
+    """T13: la ruta de /admin con WeasyPrint de verdad; el repositorio es falso porque aquí no hay Postgres."""
+    from datetime import datetime, timezone
+
+    from argon2 import PasswordHasher
+    from fastapi.testclient import TestClient
+
+    from app.api import admin
+    from app.config import config
+    from app.main import crear_app
+
+    class Repo:
+        def detalle(self, _id):
+            return {"resultado": _resultado(3), "organizacion": "Empresa SAS", "creado": datetime(2026, 11, 4, tzinfo=timezone.utc)}
+
+    monkeypatch.setattr(config, "admin_hash", PasswordHasher(time_cost=1, memory_cost=8, parallelism=1).hash("clave"))
+    monkeypatch.setattr(config, "sesion_secreto", "s" * 40)
+    monkeypatch.setattr(config, "admin_correo", "admin@ejemplo.co")
+    app = crear_app(habilitar_consola=False)
+    app.dependency_overrides[admin.obtener_repositorio] = Repo
+    cliente = TestClient(app, base_url="https://testserver")
+    assert cliente.post("/admin/login", data={"contrasena": "clave"}, follow_redirects=False).status_code == 303
+
+    respuesta = cliente.get("/admin/diagnosticos/11111111-1111-1111-1111-111111111111/informe.pdf")
+    assert respuesta.status_code == 200 and respuesta.headers["content-type"] == "application/pdf"
+    assert len(_lector(respuesta.content).pages) > 0

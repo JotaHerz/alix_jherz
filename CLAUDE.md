@@ -20,7 +20,7 @@ evalúa avances y ayuda en la implementación.
 | `backend/app/rutas/` | Rutas de criticidad desde la encuesta y plan documental con tope. |
 | `backend/app/rag/` | Recuperación semántica filtrada por organización. |
 | `backend/app/medicion/` | Línea base, KPIs y valor entregado. |
-| `backend/app/db/` | Esquema Postgres + pgvector (multiempresa): `migraciones/*.sql` + `migrar.py`; `repositorio.py` (consola) y `repositorio_publico.py` (landing). |
+| `backend/app/db/` | Esquema Postgres + pgvector (multiempresa): `migraciones/*.sql` + `migrar.py`; `repositorio.py` (consola), `repositorio_publico.py` (landing) y `repositorio_admin.py` (`/admin`). |
 | `evals/` | Casos de prueba con empresas ficticias para medir la calidad de ALIX. |
 | `docs/` | Arquitectura, hoja de ruta y decisiones (ADR). |
 | `frontend/landing/` | Landing de JHERZ.TECH con el **diagnóstico gratuito** (Astro + isla React). Spec 001. |

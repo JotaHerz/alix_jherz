@@ -1,0 +1,65 @@
+{% extends "admin_base.html.j2" %}
+{% block titulo %}Diagnósticos{% endblock %}
+{% block contenido %}
+<h1>Diagnósticos ({{ total }})</h1>
+<form method="get" action="/admin/" class="filtros">
+  <label>Sector
+    <select name="sector">
+      <option value="">Todos</option>
+      {% for s in sectores %}
+      <option value="{{ s.id }}"{% if filtros.sector == s.id %} selected{% endif %}>{{ s.etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Nivel
+    <select name="nivel">
+      <option value="">Todos</option>
+      {% for n in range(1, 6) %}
+      <option value="{{ n }}"{% if filtros.nivel == n %} selected{% endif %}>{{ n }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Lead score mínimo
+    <input type="number" name="score_min" min="0" max="100" value="{{ filtros.score_min if filtros.score_min is not none else '' }}">
+  </label>
+  <label>Estado
+    <select name="estado">
+      <option value="">Todos</option>
+      {% for clave, etiqueta in estados.items() %}
+      <option value="{{ clave }}"{% if filtros.estado == clave %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button>Filtrar</button>
+</form>
+{% if diagnosticos %}
+<div class="tabla">
+<table>
+  <thead><tr><th>Fecha</th><th>Lead score</th><th>Nombre</th><th>Organización</th><th>Correo</th><th>Sector</th><th>Índice</th><th>Nivel</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for d in diagnosticos %}
+    <tr>
+      <td>{{ d.creado.strftime("%Y-%m-%d") }}</td>
+      <td>{{ d.lead_score }}</td>
+      <td>{{ d.nombre or "(suprimido)" }}</td>
+      <td>{{ d.organizacion or "(suprimido)" }}</td>
+      <td>{{ d.correo or "(suprimido)" }}</td>
+      <td>{{ d.sector }}</td>
+      <td>{{ d.indice }}</td>
+      <td>{{ d.nivel }}</td>
+      <td>{{ estados[d.estado] }}{% if d.organizacion_id %} · Convertido{% endif %}</td>
+      <td><a href="/admin/diagnosticos/{{ d.id }}/ver">Ver</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="aviso">No hay diagnósticos con estos filtros.</p>
+{% endif %}
+<nav class="paginas">
+  {% if anterior %}<a href="{{ anterior }}">← Anterior</a>{% endif %}
+  <span>Página {{ pagina }}</span>
+  {% if siguiente %}<a href="{{ siguiente }}">Siguiente →</a>{% endif %}
+</nav>
+{% endblock %}

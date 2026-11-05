@@ -41,6 +41,7 @@ def crear_app(habilitar_consola: bool | None = None) -> FastAPI:
                               allow_credentials=False)
     aplicacion.include_router(publico.router)
     aplicacion.include_router(admin.router)
+    aplicacion.add_exception_handler(admin.SesionRequerida, admin.responder_sin_sesion)
     if consola_activa:
         from app.api import consola      # apagada, ni siquiera se carga el agente
         aplicacion.include_router(consola.router)

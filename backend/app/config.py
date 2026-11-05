@@ -44,6 +44,9 @@ class Configuracion(BaseSettings):
     resend_api_key: str = ""
     resend_webhook_secret: str = ""                      # sin secreto, el webhook responde 401
     admin_correo: str = ""
+    admin_hash: str = ""                                 # hash argon2 de la contraseña; sin él no se puede entrar a /admin
+    sesion_secreto: str = ""                             # firma la cookie de /admin; mínimo 32 caracteres
+    alix_sesion_horas: int = Field(default=8, ge=1)      # [SUPUESTO] duración de la sesión de /admin
     enlaces_secreto: str = ""                            # sin secreto no se firman enlaces
     alix_correo_remitente: str = "JHERZ.TECH <diagnostico@jherz.tech>"   # D4
     alix_url_publica: str = "https://api.jherz.tech"     # base de los enlaces firmados
