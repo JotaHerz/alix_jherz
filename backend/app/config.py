@@ -1,12 +1,25 @@
 from pathlib import Path
 
-from pydantic import Field
+from urllib.parse import urlsplit
+
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RAIZ = Path(__file__).resolve().parents[2]          # carpeta alix/
 DIR_METODOLOGIA = RAIZ / "metodologia"
 DIR_ENCUESTA = RAIZ / "encuesta"
 DIR_POLITICAS = RAIZ / "politicas"
+
+
+def _separar_origenes(valor: str) -> list[str]:
+    return [o.strip() for o in valor.split(",") if o.strip()]
+
+
+def _es_origen(origen: str) -> bool:
+    """Esquema y dominio exactos: el navegador compara así, y una barra final nunca coincidiría."""
+    url = urlsplit(origen)
+    return (url.scheme in ("http", "https") and bool(url.netloc) and "*" not in origen
+            and not (url.path or url.query or url.fragment))
 
 
 class Configuracion(BaseSettings):
@@ -27,6 +40,18 @@ class Configuracion(BaseSettings):
     alix_limite_ip_ventana_segundos: int = 3600
     turnstile_secret: str = ""                        # sin secreto, el registro responde 503
     alix_url_agenda: str = ""                            # vacía hasta decidir D5 (T11)
+    alix_cors_origenes: str = "https://jherz.tech"       # separados por coma; sin comodines
+
+    @field_validator("alix_cors_origenes")
+    @classmethod
+    def _origenes_validos(cls, valor: str) -> str:
+        if not all(_es_origen(o) for o in _separar_origenes(valor)):
+            raise ValueError("ALIX_CORS_ORIGENES admite solo orígenes exactos, como https://jherz.tech")
+        return valor
+
+    @property
+    def cors_origenes(self) -> list[str]:
+        return _separar_origenes(self.alix_cors_origenes)
 
 
 config = Configuracion()
