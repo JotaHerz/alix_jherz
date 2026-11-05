@@ -58,6 +58,11 @@ def politica_lead_score() -> dict:
     return _yaml(DIR_POLITICAS / "lead_score.yaml")
 
 
+@lru_cache
+def politica_autorizacion() -> dict:
+    return _yaml(DIR_POLITICAS / "autorizacion.yaml")
+
+
 def _fusionar(base: dict, encima: dict) -> dict:
     salida = dict(base)
     for k, v in encima.items():

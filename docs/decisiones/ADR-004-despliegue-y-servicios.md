@@ -21,7 +21,7 @@ para landing y API simplifica la operación.
 | PDF | Jinja2 + **WeasyPrint** | HTML/CSS con la marca; SVG del radar | ReportLab (maquetar a mano) |
 | Correo | **Resend** con dominio `jherz.tech` (SPF, DKIM, DMARC); clave de idempotencia = id del trabajo; webhook de rebote firmado | API simple y webhooks de rebote | Amazon SES (más barato a volumen, más configuración) |
 | Agenda | **Cal.com** con webhook firmado | Metadatos por cita para asociar el diagnóstico | Calendly (webhooks según plan) |
-| Anti-bot | **Cloudflare Turnstile** + campo trampa + límite por IP en memoria (IP = último valor de `X-Forwarded-For`) + máximo 3 diagnósticos por correo cada 24 h | Invisible para usuarios legítimos (REQ-3.7, 3.10) | hCaptcha |
+| Anti-bot | **Cloudflare Turnstile** + campo trampa + límite por IP en memoria (IP = posición `ALIX_IP_SALTOS_PROXY` de `X-Forwarded-For` desde la derecha) + máximo 3 diagnósticos por correo cada 24 h | Invisible para usuarios legítimos (REQ-3.7, 3.10) | hCaptcha |
 | Admin | Sesión propia (argon2 + cookie segura), un solo administrador | Sin dependencia de DNS ni de un proveedor de identidad | Cloudflare Access si el DNS pasa por Cloudflare |
 | Analítica | Tabla `eventos_embudo` propia, sin cookies | Cero datos personales (REQ-9.x) | Plausible/Umami |
 
@@ -33,7 +33,7 @@ Solo desarrollo: `@axe-core/playwright`, para que la accesibilidad de T19 sea un
 - Precio vigente y límites del plan elegido en Render (web service siempre encendido), Supabase, Resend y Cal.com.
 - Dónde se administra exactamente el DNS (Google Cloud DNS o el registrador al que migró Google Domains) y quién tiene acceso.
 - Que el plan de Cal.com elegido incluya webhooks.
-- [VERIFICAR en la doc de Render] Que el último valor de `X-Forwarded-For` sea la IP real del visitante. Se verifica antes de T08.
+- [VERIFICAR en T21] Qué posición de `X-Forwarded-For` trae la IP real del visitante. La doc de Render no lo aclara (revisada el 2026-11-04) y un usuario del foro reporta que el último valor es del proxy, sin que se haya podido leer el hilo completo. Se prueba en staging con una cabecera falsa y se ajusta `ALIX_IP_SALTOS_PROXY`. Si el valor es incorrecto: con muy pocos saltos, varios visitantes comparten contador y reciben 429; con demasiados, un bot evade el límite. Si se activa el proxy de una cuenta propia de Cloudflare, se repite la prueba porque cambia la cadena.
 - [VERIFICAR en Resend] Clave de idempotencia (formato y ventana de validez), firma del webhook y nombre del evento de rebote. Se verifica antes de T10.
 - [VERIFICAR en T07b] Modo de conexión a Supabase y disponibilidad de las tres extensiones.
 - Transferencia internacional de datos (Supabase y Resend fuera de Colombia): debe quedar

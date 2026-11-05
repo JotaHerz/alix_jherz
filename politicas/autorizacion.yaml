@@ -1,0 +1,25 @@
+# Textos de autorización del diagnóstico público (Ley 1581 de 2012; spec REQ-3.2, 3.4, 3.5, C24, C34).
+# El servidor resuelve el texto por versión; nunca lo recibe del cliente.
+# Las versiones anteriores NO se borran: un visitante con la página abierta puede aceptar una de ellas.
+# Para cambiar un texto: agrega una versión nueva y actualiza `vigente`.
+#
+# BORRADOR: estos textos salen de C34 y no tienen revisión legal. [VALIDAR LEGAL D8]
+# Los textos finales se aprueban en T18; no publicar en producción sin esa aprobación.
+
+vigente: "0.1-borrador"
+politica_url: /politica-datos
+
+versiones:
+  "0.1-borrador":
+    finalidades:
+      informe:
+        obligatoria: true
+        texto: >-
+          Autorizo a JHERZ.TECH a tratar mis datos para enviarme el informe de este diagnóstico, coordinar la
+          sesión de devolución y enviarme un recordatorio. En esa sesión se pueden presentar servicios de
+          JHERZ.TECH relacionados con los resultados.
+      contenido:
+        obligatoria: false
+        texto: >-
+          Autorizo a JHERZ.TECH a enviarme contenido y ofertas de otros servicios. Solo empezará cuando confirme
+          mi suscripción desde el enlace que recibiré por correo.

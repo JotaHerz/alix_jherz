@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 RAIZ = Path(__file__).resolve().parents[2]          # carpeta alix/
@@ -21,6 +22,11 @@ class Configuracion(BaseSettings):
     alix_habilitar_consola: bool = False    # True solo en desarrollo: la consola no tiene autenticación
     alix_max_diagnosticos_correo: int = 3   # REQ-3.10
     alix_ventana_diagnosticos_horas: int = 24
+    alix_ip_saltos_proxy: int = Field(default=1, ge=1)   # posición de la IP real en X-Forwarded-For, desde la derecha (C29)
+    alix_limite_ip_max: int = 20
+    alix_limite_ip_ventana_segundos: int = 3600
+    turnstile_secreto: str = ""                          # sin secreto, el registro responde 503
+    alix_url_agenda: str = ""                            # vacía hasta decidir D5 (T11)
 
 
 config = Configuracion()

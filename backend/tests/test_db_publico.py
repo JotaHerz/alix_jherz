@@ -13,17 +13,21 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from psycopg.rows import dict_row
 
 from app import metodologia
+from app.api import publico
 from app.config import config
 from app.db.migrar import migrar
 from app.db.repositorio_publico import (
     Autorizacion, DatosRegistro, LimiteExcedido, NuevoRegistro, RepositorioPublico,
 )
 from app.diagnostico.motor import diagnosticar
+from app.main import crear_app
+from app.seguridad.limite import LimitadorPorIP
 
 pytestmark = pytest.mark.db
 
@@ -296,3 +300,76 @@ def test_los_trabajos_no_guardan_datos_personales(repo, url):
     payloads = json.dumps([t["payload"] for t in _filas(url, "SELECT payload FROM trabajos")])
     for dato in (datos.correo, datos.nombre, datos.telefono, datos.organizacion):
         assert dato not in payloads
+
+
+# --- POST /publico/diagnosticos contra Postgres (T08) -----------------------------------------
+@pytest.fixture
+def cliente_api(url) -> TestClient:
+    aplicacion = crear_app(habilitar_consola=False)
+    aplicacion.dependency_overrides[publico.obtener_repositorio] = lambda: RepositorioPublico(url)
+    aplicacion.dependency_overrides[publico.obtener_verificador] = lambda: lambda token: True
+    aplicacion.dependency_overrides[publico.obtener_limitador] = lambda: LimitadorPorIP(1000, 3600)
+    return TestClient(aplicacion)
+
+
+def _cuerpo_api(correo: str = "ana@empresa.co", nombre: str = "Ana Ruiz", acepta_contenido: bool = False) -> dict:
+    return {
+        "respuestas": RESPUESTAS,
+        "registro": {"correo": correo, "nombre": nombre, "organizacion": "Empresa SAS", "cargo": "Gerente", "ciudad": "Bogotá"},
+        "consentimiento": {"acepta_informe_contacto": True, "acepta_contenido": acepta_contenido,
+                           "version_autorizacion": metodologia.politica_autorizacion()["vigente"]},
+        "turnstile_token": "token",
+    }
+
+
+def _enviar_api(cliente: TestClient, cuerpo: dict, clave: str | None = None):
+    return cliente.post("/publico/diagnosticos", json=cuerpo, headers={"Idempotency-Key": clave or str(uuid.uuid4())})
+
+
+def test_api_dos_envios_iguales_dan_un_diagnostico_y_un_trabajo_de_cada_tipo(cliente_api, url):
+    clave = str(uuid.uuid4())
+    primero = _enviar_api(cliente_api, _cuerpo_api(), clave)
+    segundo = _enviar_api(cliente_api, {**_cuerpo_api(), "turnstile_token": "otro"}, clave)
+    assert (primero.status_code, segundo.status_code) == (201, 409)
+    assert segundo.json() == primero.json()
+    assert _filas(url, "SELECT count(*) AS n FROM diagnosticos")[0]["n"] == 1
+    assert sorted(t["tipo"] for t in _filas(url, "SELECT tipo FROM trabajos")) == ["enviar_informe", "notificar_admin"]
+
+
+def test_api_misma_clave_con_otro_cuerpo_responde_422(cliente_api, url):
+    clave = str(uuid.uuid4())
+    assert _enviar_api(cliente_api, _cuerpo_api(), clave).status_code == 201
+    assert _enviar_api(cliente_api, _cuerpo_api(correo="otra@empresa.co"), clave).status_code == 422
+    assert [p["correo"] for p in _filas(url, "SELECT correo FROM prospectos")] == ["ana@empresa.co"]
+
+
+def test_api_guarda_snapshot_sin_sobrescribir_el_prospecto(cliente_api, url):
+    assert _enviar_api(cliente_api, _cuerpo_api(nombre="Ana Ruiz")).status_code == 201
+    assert _enviar_api(cliente_api, _cuerpo_api(correo="ANA@empresa.co", nombre="Ana R. Otra")).status_code == 201
+    assert [p["correo"] for p in _filas(url, "SELECT correo FROM prospectos")] == ["ana@empresa.co"]
+    nombres = {r["nombre"] for r in _filas(url, "SELECT nombre FROM registros_diagnostico")}
+    assert nombres == {"Ana Ruiz", "Ana R. Otra"}
+
+
+def test_api_guarda_el_texto_de_la_autorizacion_resuelto_en_el_servidor(cliente_api, url):
+    assert _enviar_api(cliente_api, _cuerpo_api(acepta_contenido=False)).status_code == 201
+    politica = metodologia.politica_autorizacion()
+    finalidades = politica["versiones"][politica["vigente"]]["finalidades"]
+    filas = {f["finalidad"]: f for f in _filas(url, "SELECT * FROM autorizaciones")}
+    assert filas["informe"]["texto_mostrado"] == finalidades["informe"]["texto"] and filas["informe"]["aceptada"] is True
+    assert filas["contenido"]["texto_mostrado"] == finalidades["contenido"]["texto"] and filas["contenido"]["aceptada"] is False
+    assert filas["informe"]["version_autorizacion"] == politica["vigente"]
+
+
+def test_api_cuarto_diagnostico_del_correo_responde_429(cliente_api, url):
+    for _ in range(3):
+        assert _enviar_api(cliente_api, _cuerpo_api()).status_code == 201
+    assert _enviar_api(cliente_api, _cuerpo_api()).status_code == 429
+    assert _filas(url, "SELECT count(*) AS n FROM diagnosticos")[0]["n"] == 3
+
+
+def test_api_la_base_guarda_versiones_y_puntaje_pero_la_respuesta_no(cliente_api, url):
+    respuesta = _enviar_api(cliente_api, _cuerpo_api())
+    fila = _filas(url, "SELECT versiones, lead_score_inicial FROM diagnosticos")[0]
+    assert "lead_score" in fila["versiones"] and fila["lead_score_inicial"] == DIAGNOSTICO.lead_score_inicial
+    assert "lead_score" not in respuesta.text and "versiones" not in respuesta.text
