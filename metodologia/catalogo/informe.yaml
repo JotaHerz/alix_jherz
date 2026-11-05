@@ -2,7 +2,34 @@
 # ESTADO: BORRADOR para validar por JHERZ, igual que casos_uso.yaml.
 # T03 usa `fortalezas` y `bloqueantes`. La hoja de ruta y el checklist los usa el informe PDF.
 
-version: 0.1-borrador
+version: 0.2-borrador          # 0.2: etiquetas y llamado que usa el PDF (T09)
+
+sin_ahorro: Reduce riesgo, sin ahorro directo   # en lugar de $0 cuando valor_mes es 0
+
+niveles_bloqueante:            # etiqueta de los niveles de rutas.yaml que pueden ser bloqueantes
+  critica: Crítica
+  alta: Alta
+  media: Media
+
+cuadrantes:                    # REQ-5.1e; los ids salen de app/portafolio/priorizacion.py
+  victoria_rapida:
+    titulo: Victorias rápidas
+    detalle: Mayor impacto, menor esfuerzo
+  proyecto_estrategico:
+    titulo: Proyectos estratégicos
+    detalle: Mayor impacto, mayor esfuerzo
+  mejora_menor:
+    titulo: Mejoras menores
+    detalle: Menor impacto, menor esfuerzo
+  posponer:
+    titulo: Por posponer
+    detalle: Menor impacto, mayor esfuerzo
+
+llamado:                       # REQ-5.1i
+  titulo: Agende su sesión de devolución
+  texto: En esta sesión con JHERZ.TECH revisamos sus resultados, resolvemos dudas y conversamos sobre cómo convertirlos en un plan de trabajo con documentos, costos y medición de valor.
+  sin_enlace: Use el botón «Agendar» del correo con el que recibió este informe.
+  boton: Agendar sesión de devolución
 
 fortalezas:
   cantidad: 2                  # dimensiones con mayor puntaje (REQ-5.1b)

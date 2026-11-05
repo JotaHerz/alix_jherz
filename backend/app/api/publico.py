@@ -31,7 +31,7 @@ from app.seguridad.limite import LimitadorPorIP, ip_cliente
 router = APIRouter(prefix="/publico", tags=["publico"])
 
 MAX_CUERPO_BYTES = 64_000
-AUTORIZACION_NECESARIA = "Necesitamos tu autorización para enviarte el informe."
+AUTORIZACION_NECESARIA = "Necesitamos su autorización para enviarle el informe."
 ERRORES_CON_MENSAJE_PROPIO = {"correo", "texto", "autorizacion"}
 MENSAJES_POR_CAMPO = {
     "consentimiento": AUTORIZACION_NECESARIA,
@@ -52,7 +52,7 @@ def _sin_caracteres_de_control(valor: str) -> str:
 
 def _correo_valido(valor: str) -> str:
     if not _CORREO.fullmatch(valor):
-        raise PydanticCustomError("correo", "Escribe un correo válido.")
+        raise PydanticCustomError("correo", "Escriba un correo válido.")
     return valor
 
 
@@ -115,7 +115,7 @@ def limitar_ip(request: Request, limitador: LimitadorPorIP = Depends(obtener_lim
     conexion = request.client.host if request.client else None
     ip = ip_cliente(request.headers.getlist("x-forwarded-for"), config.alix_ip_saltos_proxy, conexion)
     if not limitador.permitir(ip):
-        raise HTTPException(429, detail={"errores": [{"campo": None, "mensaje": "Demasiados intentos. Prueba más tarde."}]},
+        raise HTTPException(429, detail={"errores": [{"campo": None, "mensaje": "Demasiados intentos. Intente más tarde."}]},
                             headers={"Retry-After": str(limitador.ventana_segundos)})
 
 
@@ -177,7 +177,7 @@ def _mensaje_de_error(campo: str, error: dict) -> str:
         return MENSAJES_POR_CAMPO[campo]
     if error["type"] in ERRORES_CON_MENSAJE_PROPIO:
         return error["msg"]
-    return "Este dato es obligatorio." if error["type"] == "missing" else "Revisa este dato."
+    return "Este dato es obligatorio." if error["type"] == "missing" else "Revise este dato."
 
 
 def _validar_forma(cuerpo: dict) -> EnvioDiagnostico:
@@ -205,20 +205,20 @@ def _autorizaciones(consentimiento: Consentimiento) -> list[Autorizacion]:
     version = consentimiento.version_autorizacion
     datos = metodologia.politica_autorizacion()["versiones"].get(version)
     if datos is None:
-        _rechazar(422, "consentimiento.version_autorizacion", "La autorización cambió. Recarga la página para verla.")
+        _rechazar(422, "consentimiento.version_autorizacion", "La autorización cambió. Recargue la página para verla.")
     aceptadas = {"informe": consentimiento.acepta_informe_contacto, "contenido": consentimiento.acepta_contenido}
     return [Autorizacion(finalidad, version, f["texto"], aceptadas[finalidad]) for finalidad, f in datos["finalidades"].items()]
 
 
 def _comprobar_humano(envio: EnvioDiagnostico, verificar: Callable[[str], bool]) -> None:
     if envio.campo_trampa:
-        _rechazar(422, None, "No pudimos procesar tu envío.")
+        _rechazar(422, None, "No pudimos procesar su envío.")
     try:
         humano = verificar(envio.turnstile_token)
     except turnstile.TurnstileNoDisponible:
-        _rechazar(503, None, "No pudimos completar la verificación. Intenta de nuevo en unos minutos.")
+        _rechazar(503, None, "No pudimos completar la verificación. Intente de nuevo en unos minutos.")
     if not humano:
-        _rechazar(422, "turnstile_token", "No pudimos confirmar que eres una persona. Intenta de nuevo.")
+        _rechazar(422, "turnstile_token", "No pudimos confirmar que es una persona. Intente de nuevo.")
 
 
 # --- Rutas ----------------------------------------------------------------------------------
@@ -271,7 +271,7 @@ def crear_diagnostico(
     try:
         resultado = repo.registrar(registro)
     except LimiteExcedido:
-        _rechazar(429, "registro.correo", "Este correo ya alcanzó el máximo de diagnósticos por hoy. Prueba mañana.")
+        _rechazar(429, "registro.correo", "Este correo ya alcanzó el máximo de diagnósticos por hoy. Intente mañana.")
     if not resultado.creado:     # otra petición con la misma clave ganó la carrera
         return _respuesta_repetida(repo.buscar_por_clave(clave), huella)
     return _respuesta_publica(resultado.diagnostico_id, asdict(diagnostico))

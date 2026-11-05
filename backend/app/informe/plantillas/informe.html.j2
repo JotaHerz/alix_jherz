@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diagnóstico de madurez digital · JHERZ.TECH</title>
+<meta name="author" content="JHERZ.TECH">
+<style>
+  @page {
+    size: A4;
+    margin: 17mm 16mm 19mm;
+    @bottom-left { content: "JHERZ.TECH · Datos que deciden. Tecnología que transforma"; font: 7.5pt "Inter", "DejaVu Sans", sans-serif; color: #5b6673; }
+    @bottom-right { content: counter(page) " / " counter(pages); font: 7.5pt "Inter", "DejaVu Sans", sans-serif; color: #5b6673; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 9.6pt/1.5 "Inter", "DejaVu Sans", sans-serif; color: #1b2430; }
+  h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
+  section { margin-top: 9mm; }
+  h2 { font-size: 14.5pt; line-height: 1.25; letter-spacing: -0.01em; color: #02060d; font-weight: 700; break-after: avoid; }
+  .bajada { margin-top: 1.5mm; color: #4a5563; max-width: 150mm; break-after: avoid; }
+  h3 { font-size: 10.2pt; line-height: 1.3; color: #02060d; font-weight: 650; }
+
+  /* Portada */
+  .portada { margin: -17mm -16mm 0; padding: 13mm 16mm 12mm; background: #02060d; color: #f4f7fa; }
+  .marca { font-size: 10pt; font-weight: 700; letter-spacing: 0.12em; }
+  .portada h1 { margin-top: 11mm; font-size: 23pt; line-height: 1.12; letter-spacing: -0.02em; font-weight: 700; }
+  .destinatario { margin-top: 2.5mm; color: #b8c2cd; font-size: 9.6pt; }
+  .resumen { display: flex; align-items: flex-end; gap: 9mm; margin-top: 10mm; }
+  .cifra { font-size: 50pt; font-weight: 700; line-height: 0.95; letter-spacing: -0.03em; color: #5fd6e6; }
+  .cifra small { font-size: 13pt; font-weight: 500; letter-spacing: 0; color: #b8c2cd; }
+  .nivel-rotulo { font-size: 8pt; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #b8c2cd; }
+  .nivel-nombre { font-size: 15pt; font-weight: 700; line-height: 1.25; }
+  .nivel-detalle { color: #d5dce4; max-width: 95mm; line-height: 1.4; }
+  .radar { margin-top: 12mm; text-align: center; }
+  .radar svg { width: 172mm; height: auto; }
+  .pagina-nueva { break-before: page; margin-top: 0; }
+  .radar-nota { color: #5b6673; font-size: 8pt; text-align: center; }
+
+  /* Fortalezas y brechas */
+  .pareja { display: flex; gap: 4mm; margin-top: 4mm; }
+  .fortaleza { flex: 1; padding: 3mm 4mm; border-left: 2.5pt solid #0b7285; background: #f1f6f8; }
+  .fortaleza p { color: #4a5563; font-size: 8.8pt; }
+  table { border-collapse: collapse; width: 100%; }
+  .brechas { margin-top: 5mm; }
+  .brechas th { text-align: left; font-size: 7.8pt; font-weight: 600; letter-spacing: 0.03em; color: #5b6673; padding-bottom: 1.5mm; border-bottom: 0.75pt solid #c9d1da; }
+  .brechas td { padding: 1.7mm 0; border-bottom: 0.5pt solid #e6eaef; font-size: 9pt; }
+  .brechas tr { break-inside: avoid; }
+  .brechas th.num, .num { text-align: right; width: 16mm; font-variant-numeric: tabular-nums; }
+  .barra-celda { width: 52mm; padding-left: 5mm !important; }
+  .barra { height: 2.2mm; background: #e6eaef; }
+  .barra div { height: 100%; background: #0b7285; }
+
+  /* Bloqueantes y casos */
+  .bloqueante { margin-top: 3.5mm; padding-bottom: 3mm; border-bottom: 0.5pt solid #e6eaef; break-inside: avoid; }
+  .bloqueante:last-child { border-bottom: 0; }
+  .bloqueante-titulo { display: flex; justify-content: space-between; gap: 5mm; align-items: baseline; }
+  .etiqueta { font-size: 7.8pt; font-weight: 650; color: #8a3b12; white-space: nowrap; }
+  .bloqueante p { margin-top: 0.8mm; color: #3a4552; }
+  .sin-bloqueantes { margin-top: 4mm; padding: 3.5mm 4mm; background: #f1f6f8; font-weight: 600; color: #0b5563; }
+  .caso { position: relative; padding-left: 10mm; margin-top: 3.5mm; break-inside: avoid; }
+  .caso-numero { position: absolute; left: 0; top: 0; font-size: 13pt; line-height: 1.1; font-weight: 700; color: #0b7285; }
+  .caso p { color: #3a4552; }
+
+  /* Matriz */
+  .matriz { margin-top: 4mm; table-layout: fixed; break-inside: avoid; }
+  .matriz td { vertical-align: top; width: 50%; height: 34mm; padding: 3mm 3.5mm; border: 0.75pt solid #c9d1da; }
+  .matriz td.destacado { background: #f1f6f8; }
+  .matriz .detalle { display: block; font-size: 7.8pt; color: #5b6673; margin-bottom: 1.5mm; }
+  .matriz li { list-style: none; font-size: 8.8pt; margin-top: 1.2mm; line-height: 1.35; }
+  .matriz li span { display: block; color: #5b6673; font-size: 7.8pt; }
+  .vacio { color: #7a8591; font-size: 8.6pt; }
+
+  /* Valor */
+  .aviso { margin-top: 3mm; padding: 3mm 4mm; background: #fbf5ec; font-size: 8.6pt; color: #5c4a2e; break-inside: avoid; }
+  .aviso p + p { margin-top: 1mm; }
+  .valor { margin-top: 3.5mm; padding-bottom: 3mm; border-bottom: 0.5pt solid #e6eaef; break-inside: avoid; }
+  .valor:last-child { border-bottom: 0; }
+  .valor-cabeza { display: flex; justify-content: space-between; gap: 5mm; align-items: baseline; }
+  .rotulo { flex: none; font-size: 7.8pt; font-weight: 650; color: #8a5a12; }
+  .rango { margin-top: 0.8mm; font-size: 11.5pt; font-weight: 700; color: #02060d; font-variant-numeric: tabular-nums; }
+  .rango small { font-size: 8.4pt; font-weight: 500; color: #5b6673; }
+  .calculo { margin-top: 0.6mm; font-size: 8.2pt; color: #5b6673; }
+
+  /* Riesgos y hoja de ruta */
+  .riesgo { position: relative; padding-left: 7mm; margin-top: 3mm; break-inside: avoid; }
+  .casilla { position: absolute; left: 0; top: 0.6mm; width: 3.6mm; height: 3.6mm; border: 0.9pt solid #5b6673; }
+  .riesgo p { color: #3a4552; }
+  .etapas { display: flex; gap: 4mm; margin-top: 4mm; break-inside: avoid; }
+  .etapa { flex: 1; padding-top: 2.5mm; border-top: 2.5pt solid #0b7285; }
+  .etapa strong { display: block; font-size: 11pt; color: #02060d; }
+  .etapa p { margin-top: 1mm; color: #3a4552; font-size: 9pt; }
+
+  /* Llamado */
+  .llamado { margin-top: 10mm; padding: 7mm 8mm; background: #02060d; color: #f4f7fa; break-inside: avoid; }
+  .llamado h2 { color: #fff; }
+  .llamado p { margin-top: 2mm; color: #d5dce4; }
+  .llamado .accion { margin-top: 3.5mm; color: #5fd6e6; font-weight: 600; }
+  .llamado a { display: inline-block; margin-top: 4mm; padding: 2.4mm 5mm; background: #5fd6e6; color: #02060d; font-weight: 700; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<section data-seccion="a" style="margin-top:0">
+  <div class="portada">
+    <div class="marca">JHERZ.TECH</div>
+    <h1>Diagnóstico de madurez digital</h1>
+    {% if organizacion or fecha %}
+    <p class="destinatario">
+      {% if organizacion %}Preparado para {{ organizacion }}{% endif %}{% if organizacion and fecha %} · {% endif %}{% if fecha %}{{ fecha }}{% endif %}
+    </p>
+    {% endif %}
+    <div class="resumen">
+      <div class="cifra">{{ indice }}<small> / 100</small></div>
+      <div>
+        <div class="nivel-rotulo">Nivel {{ nivel }} de 5</div>
+        <div class="nivel-nombre">{{ nombre_nivel }}</div>
+        <div class="nivel-detalle">{{ descripcion_nivel }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="radar">{{ radar }}</div>
+  <p class="radar-nota">Puntaje por dimensión, de 1 a 5, según sus respuestas al cuestionario.</p>
+</section>
+
+<section data-seccion="b" class="pagina-nueva">
+  <h2>Fortalezas y brechas</h2>
+  <p class="bajada">Dónde está su organización hoy, de la dimensión con mayor brecha a la de menor brecha.</p>
+  <div class="pareja">
+    {% for d in fortalezas %}
+    <div class="fortaleza" data-fortaleza>
+      <h3>{{ d.nombre }}</h3>
+      <p>Entre sus puntajes más altos: {{ d.puntaje }} de 5</p>
+    </div>
+    {% endfor %}
+  </div>
+  <table class="brechas">
+    <thead><tr><th>Dimensión</th><th class="barra-celda">Avance</th><th class="num">Puntaje</th><th class="num">Brecha</th></tr></thead>
+    <tbody>
+    {% for d in brechas %}
+      <tr data-brecha>
+        <td>{{ d.nombre }}</td>
+        <td class="barra-celda"><div class="barra"><div style="width:{{ d.avance_pct }}%"></div></div></td>
+        <td class="num">{{ d.puntaje }}</td>
+        <td class="num">{{ d.brecha }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section data-seccion="c">
+  <h2>Qué frena el avance</h2>
+  {% if bloqueantes %}
+  <p class="bajada">Las rutas más críticas según sus respuestas y los objetivos que nos indicó.</p>
+  {% for b in bloqueantes %}
+  <div class="bloqueante" data-bloqueante>
+    <div class="bloqueante-titulo"><h3>{{ b.nombre }}</h3><span class="etiqueta">Criticidad: {{ b.nivel }}</span></div>
+    <p>{{ b.explicacion }}</p>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p class="sin-bloqueantes">{{ mensaje_bloqueantes }}</p>
+  {% endif %}
+</section>
+
+<section data-seccion="d">
+  <h2>Casos de uso sugeridos</h2>
+  <p class="bajada">Oportunidades elegidas según su sector, su nivel de madurez y los procesos que nos señaló.</p>
+  {% for c in casos %}
+  <div class="caso">
+    <div class="caso-numero">{{ loop.index }}</div>
+    <div><h3>{{ c.nombre }}</h3><p>{{ c.descripcion }}</p></div>
+  </div>
+  {% endfor %}
+</section>
+
+<section data-seccion="e">
+  <h2>Impacto y esfuerzo</h2>
+  <p class="bajada">Los mismos casos, ubicados según el impacto esperado y el esfuerzo que piden, de 1 a 5.</p>
+  <table class="matriz">
+    {% for fila in [["victoria_rapida", "proyecto_estrategico"], ["mejora_menor", "posponer"]] %}
+    <tr>
+      {% for clave in fila %}
+      {% set cuadrante = cuadrantes[clave] %}
+      <td data-cuadrante="{{ clave }}"{% if cuadrante.casos %} class="destacado"{% endif %}>
+        <h3>{{ cuadrante.titulo }}</h3>
+        <span class="detalle">{{ cuadrante.detalle }}</span>
+        {% if cuadrante.casos %}
+        <ul>
+          {% for caso in cuadrante.casos %}
+          <li>{{ caso.nombre }} <span>Impacto {{ caso.impacto }} · Esfuerzo {{ caso.esfuerzo }}</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="vacio">Ningún caso sugerido aquí.</p>
+        {% endif %}
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section data-seccion="f">
+  <h2>Valor estimado</h2>
+  <div class="aviso">
+    <p><strong>{{ rotulo_valor }}.</strong> {{ aviso_valor }}</p>
+    <p>{{ formula }}</p>
+  </div>
+  {% for v in valores %}
+  <article class="valor" data-valor>
+    <div class="valor-cabeza"><h3>{{ v.nombre }}</h3><span class="rotulo">{{ v.rotulo }}</span></div>
+    {% if v.tiene_ahorro %}
+    <p class="rango">{{ v.minimo }} a {{ v.maximo }} <small>{{ v.moneda }} al mes</small></p>
+    <p class="calculo">{{ v.horas_tarea }} h de tarea al mes × {{ v.porcentaje }} de ahorro = {{ v.horas_ahorradas }} h · {{ v.horas_ahorradas }} h × {{ v.costo_hora }} por hora = {{ v.valor_mes }} al mes</p>
+    {% else %}
+    <p class="rango">{{ v.sin_ahorro }}</p>
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+
+<section data-seccion="g">
+  <h2>Riesgos por revisar</h2>
+  <p class="bajada">Cuatro preguntas para responder con su equipo antes de ampliar el uso de la IA.</p>
+  {% for r in riesgos %}
+  <div class="riesgo">
+    <div class="casilla"></div>
+    <div><h3>{{ r.titulo }}</h3><p>{{ r.pregunta }}</p></div>
+  </div>
+  {% endfor %}
+</section>
+
+<section data-seccion="h">
+  <h2>Hoja de ruta 30-60-90</h2>
+  <p class="bajada">Una guía general para organizaciones en el nivel {{ nombre_nivel }}; su plan detallado se define con su equipo.</p>
+  <div class="etapas">
+    {% for e in hoja_de_ruta %}
+    <div class="etapa"><strong>{{ e.dias }} días</strong><p>{{ e.texto }}</p></div>
+    {% endfor %}
+  </div>
+</section>
+
+<section data-seccion="i" class="llamado">
+  <h2>{{ llamado.titulo }}</h2>
+  <p>{{ llamado.texto }}</p>
+  {% if url_agenda %}
+  <a href="{{ url_agenda }}">{{ llamado.boton }}</a>
+  {% else %}
+  <p class="accion">{{ llamado.sin_enlace }}</p>
+  {% endif %}
+</section>
+
+</body>
+</html>

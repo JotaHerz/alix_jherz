@@ -1,0 +1,15 @@
+# La imagen se arma con una lista explícita de COPY; esto además evita enviar datos y secretos al contexto de build.
+.git
+.claude
+.env
+.env.*
+datos
+docs
+specs
+evals
+frontend
+**/.venv
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+**/.pytest_cache
