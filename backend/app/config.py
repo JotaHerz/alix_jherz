@@ -40,8 +40,9 @@ class Configuracion(BaseSettings):
     alix_limite_ip_ventana_segundos: int = 3600
     alix_limite_eventos_max: int = 120      # [SUPUESTO] por IP y ventana; contador aparte del registro
     turnstile_secret: str = ""                        # sin secreto, el registro responde 503
-    alix_url_agenda: str = ""                            # vacía hasta decidir D5 (T11)
-    alix_cors_origenes: str = "https://jherz.tech"       # separados por coma; sin comodines
+    alix_url_agenda: str = ""                            # página de la sesión en Cal.com (D5)
+    cal_webhook_secret: str = ""                         # sin secreto, el webhook de la agenda responde 401
+    alix_cors_origenes: str = "https://www.jherz.tech,https://jherz.tech"   # separados por coma; sin comodines. La canónica es www
     resend_api_key: str = ""
     resend_webhook_secret: str = ""                      # sin secreto, el webhook responde 401
     admin_correo: str = ""

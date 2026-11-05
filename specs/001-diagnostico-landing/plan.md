@@ -196,7 +196,7 @@ Supresión (`POST /admin/derechos/{id}/resolver`), en una transacción: borrar s
 
 - Datos personales solo en `prospectos`, `autorizaciones`, `registros_diagnostico` y `solicitudes_titular`. `ctx_dolor` no entra por el flujo público. Los logs registran `diagnostico_id`, nunca correo, nombre ni el token de un enlace firmado (filtro de logging probado en T20).
 - Secretos solo en variables de entorno: `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `TURNSTILE_SECRET`, `CAL_WEBHOOK_SECRET`, `ADMIN_CORREO`, `ADMIN_HASH`, `SESION_SECRETO`, `ENLACES_SECRETO`, `CORREO_HASH_SECRETO`, `DATABASE_URL`.
-- CORS solo para `https://jherz.tech` (y el dominio de preview en desarrollo).
+- CORS solo para `https://www.jherz.tech` (la canónica), `https://jherz.tech` y el dominio de preview en desarrollo.
 - Cifrado en reposo y TLS: lo da Supabase; verificar en su panel y documentarlo.
 - Transferencia internacional: si la BD o el proveedor de correo están fuera de Colombia, la política debe declararlo. [VERIFICAR con quien redacte la política, D8]
 

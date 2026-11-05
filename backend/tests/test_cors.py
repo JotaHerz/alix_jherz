@@ -85,7 +85,7 @@ def test_una_ruta_que_solo_empieza_parecido_no_tiene_cors(cliente):
 # --- Configuración --------------------------------------------------------------------------
 def test_por_defecto_solo_la_landing(monkeypatch):
     monkeypatch.delenv("ALIX_CORS_ORIGENES", raising=False)
-    assert Configuracion(_env_file=None).cors_origenes == [LANDING]
+    assert Configuracion(_env_file=None).cors_origenes == ["https://www.jherz.tech", LANDING]
 
 
 def test_los_origenes_vienen_de_la_variable(monkeypatch):

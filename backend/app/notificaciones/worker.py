@@ -2,17 +2,41 @@
 import logging
 import threading
 from collections.abc import Callable
+from datetime import date, datetime, timezone
 
 from app.config import config
 from app.db.repositorio_publico import RepositorioPublico
 from app.notificaciones.correo import ProveedorResend
-from app.notificaciones.outbox import procesar_siguiente
+from app.notificaciones.outbox import COLOMBIA, procesar_siguiente
 
 INTERVALO_SEGUNDOS = 20.0
 TIEMPO_PARA_DETENER_SEGUNDOS = 30.0
 NOMBRE_HILO = "alix-worker"
 
 logger = logging.getLogger(__name__)
+
+
+def _ahora() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class TareaDiaria:
+    """Corre una vez por día en Colombia. Solo cuenta como hecha si terminó bien: si falla, se reintenta en el siguiente ciclo.
+
+    Un reinicio la repite el mismo día, y por eso la tarea debe ser idempotente.
+    """
+
+    def __init__(self, tarea: Callable[[datetime], object], reloj: Callable[[], datetime] = _ahora):
+        self._tarea = tarea
+        self._reloj = reloj
+        self._ultimo_dia: date | None = None
+
+    def correr_si_toca(self) -> None:
+        ahora = self._reloj()
+        dia = ahora.astimezone(COLOMBIA).date()
+        if dia != self._ultimo_dia:
+            self._tarea(ahora)
+            self._ultimo_dia = dia
 
 
 class Worker:
@@ -51,4 +75,10 @@ def crear_worker() -> Worker:
         raise RuntimeError(f"ALIX_WORKER_ACTIVO exige: {', '.join(faltantes)}")
     repo = RepositorioPublico()
     proveedor = ProveedorResend(config.resend_api_key)
-    return Worker(lambda: procesar_siguiente(repo, proveedor))
+    diaria = TareaDiaria(repo.encolar_recordatorios)
+
+    def ciclo() -> bool:
+        diaria.correr_si_toca()
+        return procesar_siguiente(repo, proveedor)
+
+    return Worker(ciclo)

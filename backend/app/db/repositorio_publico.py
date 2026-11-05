@@ -4,6 +4,7 @@ No filtra por organización porque un prospecto aún no es cliente (ADR-003). Ni
 hacia `trabajos`, logs o excepciones.
 """
 from dataclasses import asdict, dataclass
+from datetime import datetime
 
 import psycopg
 from psycopg.errors import UniqueViolation
@@ -18,6 +19,7 @@ from app.notificaciones.correo import MOTIVO_NO_ENTREGADO, DatosEnvio, DatosSoli
 CAMPOS_INTERNOS = ("lead_score_inicial", "peso_correo_verificado")
 TRABAJOS_DEL_REGISTRO = ("enviar_informe", "notificar_admin")
 MINUTOS_RESERVA = 10
+DIAS_PARA_RECORDATORIO = 3          # REQ-6.3
 MAX_SOLICITUDES_CORREO_DIA = 3      # [SUPUESTO] para que nadie inunde un buzón ajeno con confirmaciones
 
 
@@ -231,6 +233,76 @@ class RepositorioPublico:
         with self._conexion() as con:
             con.execute("UPDATE prospectos SET envios_detenidos = COALESCE(envios_detenidos, now()) "
                         "WHERE id = (SELECT prospecto_id FROM diagnosticos WHERE id = %s)", (diagnostico_id,))
+
+    # --- Agenda (REQ-6.1-6.4) ---------------------------------------------------------------------------
+    def confirmar_agenda(self, diagnostico_id: str) -> dict | None:
+        """"Confirmar y agendar": prueba el buzón, así que verifica. Agendar de verdad lo avisa el webhook. None: ya no hay titular."""
+        with self._conexion() as con:
+            titular = con.execute(
+                "SELECT p.id, p.correo, r.nombre FROM prospectos p JOIN diagnosticos d ON d.prospecto_id = p.id "
+                "JOIN registros_diagnostico r ON r.diagnostico_id = d.id WHERE d.id = %s FOR UPDATE OF p",
+                (diagnostico_id,)).fetchone()
+            if titular is None:
+                return None
+            self._marcar_verificado(con, titular["id"])
+            return {"nombre": titular["nombre"], "correo": titular["correo"]}
+
+    def _guardar_cita(self, con: psycopg.Connection, diagnostico_id, uid: str, inicio) -> None:
+        """Un webhook repetido o tardío no duplica la cita ni revive una que ya cambió de estado."""
+        con.execute("INSERT INTO citas (diagnostico_id, proveedor_ref, inicio, estado) VALUES (%s, %s, %s, 'confirmada') "
+                    "ON CONFLICT (proveedor_ref) DO NOTHING", (diagnostico_id, uid, inicio))
+        cambio = con.execute("UPDATE diagnosticos SET estado_agenda = 'agendada' WHERE id = %s AND estado_agenda <> 'agendada' "
+                             "AND EXISTS (SELECT 1 FROM citas c WHERE c.diagnostico_id = %s AND c.estado = 'confirmada') RETURNING id",
+                             (diagnostico_id, diagnostico_id)).fetchone()
+        if cambio and not con.execute("SELECT 1 FROM citas WHERE diagnostico_id = %s AND estado <> 'confirmada'",
+                                      (diagnostico_id,)).fetchone():
+            self._registrar_evento(con, "sesion_agendada")   # una sesión reprogramada o retomada no cuenta otra vez
+
+    def _bloquear_diagnostico_vigente(self, con: psycopg.Connection, diagnostico_id: str | None) -> dict | None:
+        """Sin titular (suprimido) no se guarda nada: la cita ya no tendría a quién mostrarse."""
+        if diagnostico_id is None:
+            return None
+        return con.execute("SELECT id FROM diagnosticos WHERE id = %s AND prospecto_id IS NOT NULL FOR UPDATE",
+                           (diagnostico_id,)).fetchone()
+
+    def registrar_cita(self, diagnostico_id: str, uid: str, inicio) -> None:
+        with self._conexion() as con:
+            if self._bloquear_diagnostico_vigente(con, diagnostico_id):
+                self._guardar_cita(con, diagnostico_id, uid, inicio)
+
+    def reprogramar_cita(self, diagnostico_id: str | None, uid: str, uid_anterior: str | None, inicio) -> None:
+        """Si el webhook no trae los metadatos, el diagnóstico se ubica por la cita anterior."""
+        with self._conexion() as con:
+            anterior = con.execute("SELECT diagnostico_id FROM citas WHERE proveedor_ref = %s", (uid_anterior,)).fetchone()
+            destino = diagnostico_id or (str(anterior["diagnostico_id"]) if anterior else None)
+            if not self._bloquear_diagnostico_vigente(con, destino):
+                return
+            con.execute("UPDATE citas SET estado = 'reprogramada' WHERE proveedor_ref = %s", (uid_anterior,))
+            self._guardar_cita(con, destino, uid, inicio)
+
+    def cancelar_cita(self, uid: str) -> None:
+        with self._conexion() as con:
+            cita = con.execute("UPDATE citas SET estado = 'cancelada' WHERE proveedor_ref = %s RETURNING diagnostico_id", (uid,)).fetchone()
+            if cita is None:
+                return
+            con.execute("UPDATE diagnosticos SET estado_agenda = 'sin_agendar' WHERE id = %s AND NOT EXISTS "
+                        "(SELECT 1 FROM citas c WHERE c.diagnostico_id = %s AND c.estado = 'confirmada')",
+                        (cita["diagnostico_id"], cita["diagnostico_id"]))
+
+    def encolar_recordatorios(self, ahora: datetime) -> int:
+        """Un único recordatorio por titular (REQ-6.3), del diagnóstico más reciente: es el único cuyo informe recibió."""
+        with self._conexion() as con:
+            return con.execute(
+                "INSERT INTO trabajos (tipo, payload) "
+                "SELECT 'recordatorio', jsonb_build_object('diagnostico_id', d.id::text) "
+                "FROM diagnosticos d JOIN prospectos p ON p.id = d.prospecto_id "
+                "WHERE d.estado_agenda = 'sin_agendar' AND d.estado_informe = 'enviado' AND p.envios_detenidos IS NULL "
+                "AND d.creado <= %s - make_interval(days => %s) "
+                "AND NOT EXISTS (SELECT 1 FROM diagnosticos o WHERE o.prospecto_id = p.id AND o.creado > d.creado) "
+                "AND NOT EXISTS (SELECT 1 FROM diagnosticos o WHERE o.prospecto_id = p.id AND o.estado_agenda = 'agendada') "
+                "AND NOT EXISTS (SELECT 1 FROM trabajos t JOIN diagnosticos o ON o.id::text = t.payload->>'diagnostico_id' "
+                "                WHERE t.tipo = 'recordatorio' AND o.prospecto_id = p.id)",
+                (ahora, DIAS_PARA_RECORDATORIO)).rowcount
 
     # --- Derechos del titular y suscripción (REQ-3.5, 8.1) -------------------------------------------
     def _encolar_solicitud(self, con: psycopg.Connection, tipo: str, solicitud_id) -> None:

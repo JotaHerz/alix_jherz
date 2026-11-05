@@ -96,7 +96,7 @@ inyección de prompts).
 
 ### HU-1 (P1) Entender en segundos qué obtengo y cuánto tarda
 
-- **REQ-1.1** La landing deberá presentar, en este orden: propuesta de valor; qué recibe el usuario (índice, rutas críticas, casos de uso con valor estimado, informe PDF); tiempo estimado; cómo funciona (3 pasos); resumen del método JHERZ [NECESITA ACLARACIÓN D10]; qué es ALIX; preguntas frecuentes (incluida "¿qué hacen con mis datos?"); llamado a iniciar.
+- **REQ-1.1** La landing deberá presentar, en este orden: propuesta de valor; qué recibe el usuario (índice, rutas críticas, casos de uso con valor estimado, informe PDF); tiempo estimado; cómo funciona (3 pasos); resumen del método JHERZ (D10); qué es ALIX; preguntas frecuentes (incluida "¿qué hacen con mis datos?"); llamado a iniciar.
 - **REQ-1.2** El botón "Iniciar diagnóstico" deberá ser visible sin desplazamiento en 360×640 y 1366×768.
 - **REQ-1.3** Todas las pantallas deberán mostrar un enlace a la política de tratamiento de datos.
 
@@ -223,9 +223,9 @@ consola de ALIX para clientes (feature 002); idiomas distintos al español.
 | D2 | ¿Ya existe la landing de JHERZ.TECH? ¿En qué plataforma? | **Decidido 2026-11-03:** existe en Render, DNS en Google. Se reemplaza por la landing Astro en el mismo servicio de Render. Falta: acceso al repositorio actual |
 | D3 | Presupuesto mensual y hosting del backend | Render (Docker) + Supabase plan pago en `sa-east-1` |
 | D4 | Remitente y dominio | **Decidido 2026-11-04:** `diagnostico@jherz.tech` vía Resend (Jacob delegó la decisión en Claude). Falta: cuenta de Resend y DNS verificado |
-| D5 | Herramienta de agenda y duración | Cal.com, sesión de 30 min |
+| D5 | Herramienta de agenda y duración | **Decidido 2026-11-05 por Jacob:** Cal.com, sesión de 30 min. Falta: cuenta, página de la sesión y confirmar que su plan incluya webhooks |
 | D6 | Calculadora: ¿el usuario ingresa horas y costos? | No: valores de referencia del catálogo |
 | D7 | Pesos del lead score; ¿se pregunta presupuesto o plazo? | **Decidido 2026-11-03 (ajustable):** plazo sí, presupuesto no; tamaño 25, rol 25, plazo 25, madurez 15, correo verificado 10, en `politicas/lead_score.yaml` |
 | D8 | ¿Quién redacta y aprueba la política de datos? Además, validar lo marcado [VALIDAR LEGAL D8]: alcance de las dos finalidades, doble opt-in y qué se conserva tras una supresión, incluida la decisión provisional del 2026-11-05 sobre diagnósticos convertidos (organización sin plan: se borra; con plan: se conserva y se avisa) | Bloquea producción, no desarrollo |
 | D9 | Metas del embudo y volumen esperado | Medir 4 semanas y fijar |
-| D10 | La landing actual presenta el "Método JHERZ" como J-H-E-R-Z (J = Journey); ALIX lo describe como 5 fases "Del diagnóstico al valor". ¿Cuál se muestra y cómo se mapean? | Mostrar J-H-E-R-Z con la fase de ALIX que corresponde a cada letra, una vez que Jacob confirme el significado de H, E, R y Z |
+| D10 | La landing actual presenta el "Método JHERZ" como J-H-E-R-Z (J = Journey); ALIX lo describe como 5 fases "Del diagnóstico al valor". ¿Cuál se muestra y cómo se mapean? | **Decidido 2026-11-05 por Jacob:** J-H-E-R-Z con la fase de ALIX de cada letra. Significados de la landing actual: J Journey → fase 1, H Health Check → fase 2, E Engineering → fase 3, R Revolution → fase 4, Z Zero to Value → fase 5 |

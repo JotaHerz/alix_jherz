@@ -9,12 +9,14 @@ import json
 import re
 import unicodedata
 import uuid
+from urllib.parse import urlencode, urlsplit
 from collections.abc import Callable
 from dataclasses import asdict
+from datetime import datetime
 from typing import Annotated, Literal, NoReturn
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import (
     AfterValidator, BaseModel, ConfigDict, StrictBool, StringConstraints, ValidationError, model_validator,
 )
@@ -32,6 +34,7 @@ from app.seguridad import turnstile
 from app.seguridad.enlaces import EnlaceInvalido
 from app.seguridad.enlaces import verificar as verificar_enlace
 from app.seguridad.limite import LimitadorPorIP, ip_cliente
+from app.seguridad.webhook_cal import firma_valida as firma_cal_valida
 
 router = APIRouter(prefix="/publico", tags=["publico"])
 
@@ -309,6 +312,44 @@ def _ver_enlace(token: str, proposito: str, titulo: str, texto: str, boton: str)
     return _pagina(pagina_enlace(titulo, texto, boton=boton))
 
 
+def _url_agenda_prellenada(base: str, titular: dict, diagnostico_id: str) -> str:
+    """REQ-6.1. Los metadatos vuelven en el webhook y asocian la cita [VERIFICAR en T21]. Nombre y correo salen hacia Cal.com: declararlo en la política (D8)."""
+    consulta = urlencode({"name": titular["nombre"], "email": titular["correo"], "metadata[diagnostico_id]": diagnostico_id})
+    return f"{base}{'&' if urlsplit(base).query else '?'}{consulta}"
+
+
+def _uuid_o_none(valor: object) -> str | None:
+    try:
+        return str(uuid.UUID(str(valor)))
+    except ValueError:
+        return None
+
+
+def _fecha_o_none(valor: object) -> datetime | None:
+    """Una fecha ilegible no debe perder la cita: el administrador la verá sin fecha."""
+    try:
+        return datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _aplicar_evento_agenda(evento: object, repo: RepositorioPublico) -> None:
+    """Lo que no se puede asociar se ignora sin error: Cal.com no debe reintentar lo que nunca va a funcionar."""
+    datos = evento.get("payload") if isinstance(evento, dict) else None
+    uid = datos.get("uid") if isinstance(datos, dict) else None
+    if not uid or not isinstance(uid, str):
+        return
+    metadatos = datos.get("metadata") if isinstance(datos.get("metadata"), dict) else {}
+    diagnostico_id = _uuid_o_none(metadatos.get("diagnostico_id"))
+    tipo = evento.get("triggerEvent")
+    if tipo == "BOOKING_CREATED" and diagnostico_id:
+        repo.registrar_cita(diagnostico_id, uid, _fecha_o_none(datos.get("startTime")))
+    elif tipo == "BOOKING_RESCHEDULED":
+        repo.reprogramar_cita(diagnostico_id, uid, datos.get("rescheduleUid"), _fecha_o_none(datos.get("startTime")))
+    elif tipo == "BOOKING_CANCELLED":
+        repo.cancelar_cita(uid)
+
+
 # --- Rutas ----------------------------------------------------------------------------------
 @router.get("/envios/detener/{token}", response_class=HTMLResponse)
 def ver_detener_envios(token: str) -> HTMLResponse:
@@ -329,6 +370,41 @@ def detener_envios(token: str, repo: RepositorioPublico = Depends(obtener_reposi
         return _enlace_rechazado()
     repo.detener_envios(diagnostico_id)
     return _pagina(pagina_enlace("Listo", "No le enviaremos más recordatorios, contenido ni ofertas."))
+
+
+@router.get("/agendar/{token}", response_class=HTMLResponse)
+def ver_agendar(token: str) -> HTMLResponse:
+    return _ver_enlace(token, "agendar", "Agendar su sesión de devolución",
+                       "Al continuar confirmamos que este correo es suyo y le mostramos los horarios disponibles para una sesión de 30 minutos.",
+                       "Confirmar y agendar")
+
+
+@router.post("/agendar/{token}", response_model=None)
+def agendar(token: str, repo: RepositorioPublico = Depends(obtener_repositorio)) -> Response:
+    try:
+        diagnostico_id = verificar_enlace(token, "agendar")
+    except EnlaceInvalido:
+        return _enlace_rechazado()
+    titular = repo.confirmar_agenda(diagnostico_id)
+    if titular is None:
+        return _pagina(pagina_enlace("Este diagnóstico ya no está disponible", "Si necesita ayuda, escríbanos."))
+    if not config.alix_url_agenda:
+        return _pagina(pagina_enlace("Correo confirmado", "Gracias. Le escribiremos para coordinar la sesión."))
+    return RedirectResponse(_url_agenda_prellenada(config.alix_url_agenda, titular, diagnostico_id), status_code=303,
+                            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
+
+
+@router.post("/agenda/webhook")
+def webhook_agenda(crudo: bytes = Depends(leer_cuerpo), x_cal_signature_256: str | None = Header(default=None),
+                   repo: RepositorioPublico = Depends(obtener_repositorio)) -> dict:
+    if not firma_cal_valida(crudo, x_cal_signature_256, config.cal_webhook_secret):
+        raise HTTPException(401)
+    try:
+        evento = json.loads(crudo)
+    except (ValueError, RecursionError):
+        return {"ok": True}
+    _aplicar_evento_agenda(evento, repo)
+    return {"ok": True}
 
 
 @router.post("/eventos", status_code=204)

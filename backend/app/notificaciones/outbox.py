@@ -43,7 +43,8 @@ def _armar(trabajo: dict, repo, generar_pdf: Callable) -> Mensaje | None:
     if tipo == "notificar_admin":
         return correo_admin(datos, trabajo["payload"].get("motivo")) if datos.correo else None
     if tipo == "recordatorio":
-        return correo_recordatorio(datos) if datos.correo and not datos.envios_detenidos else None
+        vigente = datos.correo and not datos.envios_detenidos and datos.estado_agenda == "sin_agendar"
+        return correo_recordatorio(datos) if vigente else None
     raise ValueError(f"Tipo de trabajo desconocido: {tipo}")
 
 
