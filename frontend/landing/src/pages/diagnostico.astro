@@ -1,12 +1,13 @@
 ---
-// Provisional: T16 reemplaza esta página por el asistente.
 import Base from "../layouts/Base.astro";
+import { Asistente } from "../components/diagnostico/Asistente";
+
+// Solo aquí se hidrata React: la página principal no carga JavaScript. Sin navegador no hay almacenamiento que leer, por eso client:only.
+const api = import.meta.env.PUBLIC_ALIX_API ?? "https://api.jherz.tech";
 ---
-<Base titulo="JHERZ.TECH | Diagnóstico" descripcion="Diagnóstico gratuito de madurez digital." indexable={false}>
-  <section class="contenedor provisional">
-    <p class="etiqueta">Diagnóstico gratuito</p>
-    <h1>Estamos preparando el cuestionario</h1>
-    <p>Muy pronto podrá responderlo aquí. Mientras tanto, conversemos sobre lo que necesita su organización.</p>
-    <a class="boton" href="mailto:soluciones@jherz.tech">Escribir a JHERZ.TECH</a>
-  </section>
+<Base titulo="JHERZ.TECH | Diagnóstico de madurez digital" descripcion="Responda el cuestionario gratuito de madurez digital en unos 10 minutos." indexable={false}>
+  <Asistente client:only="react" {api}>
+    <p slot="fallback" class="contenedor">Cargando el cuestionario…</p>
+  </Asistente>
+  <noscript><p class="contenedor">Para responder el cuestionario necesita activar JavaScript en su navegador.</p></noscript>
 </Base>

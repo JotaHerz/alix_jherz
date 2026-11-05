@@ -95,7 +95,7 @@ test("conserva Open Graph, canónica y contacto de la landing actual", async ({ 
   expect(og.status()).toBe(200);
 });
 
-test("las páginas provisionales no se indexan", async ({ page }) => {
+test("el cuestionario y la política provisional no se indexan", async ({ page }) => {
   for (const ruta of ["/diagnostico", "/politica-datos"]) {
     await page.goto(ruta);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");

@@ -1,0 +1,27 @@
+.asistente { width: 100%; max-width: 760px; margin-inline: auto; padding: 16px 16px 72px; }
+.asistente-titulo { font-weight: 800; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.15; margin: 20px 0 24px; outline: none; }
+.asistente-texto { color: var(--ink-muted); margin-bottom: 24px; }
+
+.progreso p { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--blue-soft); }
+.barra { height: 6px; border-radius: var(--radius-pill); background: var(--surface-deep); overflow: hidden; }
+.barra span { display: block; height: 100%; background: var(--brand-blue); transition: width 0.3s var(--ease-out); }
+
+.pregunta { min-width: 0; margin: 0 0 24px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: rgba(7, 26, 48, 0.72); }
+.pregunta.con-error { border-color: #ff8a80; }
+.pregunta legend { float: left; width: 100%; padding: 0; margin-bottom: 14px; font-weight: 700; line-height: 1.35; }
+.opcional { font-weight: 500; color: var(--ink-muted); }
+.opciones { clear: both; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.opciones.escala { grid-template-columns: 1fr; }
+.opcion { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+.opcion:hover { border-color: var(--blue-soft); }
+.opcion:has(input:checked) { border-color: var(--brand-blue); background: rgba(30, 167, 255, 0.14); }
+.opcion:has(input:focus-visible) { outline: 2px solid var(--blue-soft); outline-offset: 2px; }
+.opcion input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--brand-blue); }
+.opcion.inactiva { opacity: 0.55; cursor: not-allowed; }
+.mensaje-error { margin: 12px 0 0; color: #ff8a80; font-weight: 600; font-size: 15px; }
+
+.acciones { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.acciones .boton { margin-left: auto; border: 0; cursor: pointer; font-family: inherit; }
+.boton-secundario { min-height: 52px; padding: 12px 24px; border: 1.5px solid var(--line); border-radius: var(--radius-pill); background: transparent; color: var(--ink); font: 700 16px var(--font-sans); cursor: pointer; }
+.boton-secundario:hover { border-color: var(--blue-soft); }
+.asistente > .boton { border: 0; cursor: pointer; font-family: inherit; }
