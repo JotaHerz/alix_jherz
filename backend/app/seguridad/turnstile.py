@@ -32,9 +32,9 @@ def _consultar(token: str, secreto: str, cliente: httpx.Client) -> dict:
 
 def verificar(token: str, secreto: str | None = None, cliente: httpx.Client | None = None) -> bool:
     """True si el token es válido; False si es inválido o ya se usó. Lanza TurnstileNoDisponible si no se puede saber."""
-    secreto = config.turnstile_secreto if secreto is None else secreto
+    secreto = config.turnstile_secret if secreto is None else secreto
     if not secreto:
-        logger.error("TURNSTILE_SECRETO no está configurado.")
+        logger.error("TURNSTILE_SECRET no está configurado.")
         raise TurnstileNoDisponible("Turnstile sin configurar.")
     if cliente is not None:
         datos = _consultar(token, secreto, cliente)

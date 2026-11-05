@@ -141,9 +141,14 @@ def test_success_debe_ser_verdadero_de_forma_explicita():
 
 
 def test_sin_secreto_no_deja_pasar(monkeypatch):
-    monkeypatch.setattr("app.seguridad.turnstile.config.turnstile_secreto", "")
+    monkeypatch.setattr("app.seguridad.turnstile.config.turnstile_secret", "")
     with pytest.raises(TurnstileNoDisponible):
         verificar("tok")
+
+
+def test_el_secreto_se_lee_de_la_variable_que_define_el_plan(monkeypatch):
+    monkeypatch.setenv("TURNSTILE_SECRET", "desde-el-entorno")
+    assert Configuracion(_env_file=None).turnstile_secret == "desde-el-entorno"
 
 
 # --- Política de autorización ---------------------------------------------------------------
