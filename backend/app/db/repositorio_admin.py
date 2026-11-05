@@ -3,6 +3,8 @@
 Como el repositorio público, no filtra por organización: un prospecto aún no es cliente (ADR-003). Convertir es el paso
 que crea su organización, y lo que se copia a ella queda bajo su `organizacion_id`.
 """
+import hashlib
+import hmac
 from dataclasses import dataclass
 
 import psycopg
@@ -38,6 +40,50 @@ class DiagnosticoYaConvertido(Exception):
 
 class DiagnosticoSinDatos(Exception):
     """El snapshot ya no existe (supresión): no hay nombre con el cual crear la organización."""
+
+
+class SolicitudYaResuelta(Exception):
+    pass
+
+
+class SolicitudSinConfirmar(Exception):
+    """Sin el botón del correo no hay verificación del titular (REQ-8.1): nunca se atiende, y menos se borra."""
+
+
+class SecretoFaltante(Exception):
+    """Sin CORREO_HASH_SECRETO no se puede conservar el hash: mejor no borrar nada (plan §8)."""
+
+
+def hash_correo(correo: str) -> str:
+    """HMAC y no un hash simple, porque un hash de un correo se puede adivinar probando correos."""
+    if not config.correo_hash_secreto:
+        raise SecretoFaltante
+    return hmac.new(config.correo_hash_secreto.encode(), correo.strip().lower().encode(), hashlib.sha256).hexdigest()
+
+
+def _borrar_titular(con: psycopg.Connection, correo: str) -> dict:
+    """Borra todo lo del titular en la transacción de quien llama (plan §8). [VALIDAR LEGAL D8]
+
+    Decisión provisional sobre lo ya convertido: sin plan elegido, la organización no pasó de la conversión y se borra
+    con lo copiado; con plan hay una relación comercial y se conserva, avisando al administrador para que la revise.
+    Los diagnósticos quedan sin titular: sus respuestas son cerradas y `ctx_dolor` no entra por el flujo público.
+    """
+    prospecto = con.execute("SELECT id FROM prospectos WHERE correo = %s FOR UPDATE", (correo,)).fetchone()
+    if prospecto is None:
+        return {"organizaciones_eliminadas": [], "organizaciones_conservadas": []}
+    con.execute("DELETE FROM registros_diagnostico WHERE diagnostico_id IN (SELECT id FROM diagnosticos WHERE prospecto_id = %s)",
+                (prospecto["id"],))
+    organizaciones = con.execute(
+        "SELECT o.id, o.plan FROM organizaciones o JOIN diagnosticos d ON d.organizacion_id = o.id WHERE d.prospecto_id = %s",
+        (prospecto["id"],)).fetchall()
+    eliminadas = [str(o["id"]) for o in organizaciones if o["plan"] is None]
+    if eliminadas:
+        con.execute("UPDATE diagnosticos SET convertido_por = NULL WHERE organizacion_id = ANY(%s::uuid[])", (eliminadas,))
+        con.execute("DELETE FROM organizaciones WHERE id = ANY(%s::uuid[])", (eliminadas,))
+    con.execute("UPDATE diagnosticos SET hash_cuerpo = NULL WHERE prospecto_id = %s", (prospecto["id"],))
+    con.execute("DELETE FROM prospectos WHERE id = %s", (prospecto["id"],))
+    return {"organizaciones_eliminadas": eliminadas,
+            "organizaciones_conservadas": [str(o["id"]) for o in organizaciones if o["plan"] is not None]}
 
 
 @dataclass(frozen=True)
@@ -89,6 +135,34 @@ class RepositorioAdmin:
             citas = con.execute("SELECT proveedor_ref, inicio, estado FROM citas WHERE diagnostico_id = %s ORDER BY inicio",
                                 (diagnostico_id,)).fetchall()
         return {**fila, "autorizaciones": autorizaciones, "citas": citas}
+
+    def solicitudes(self) -> list[dict]:
+        """Solo las confirmadas: lo demás no ha pasado la verificación del titular (REQ-8.1). Primero las pendientes."""
+        with self._conexion() as con:
+            return con.execute("SELECT id, correo, tipo, detalle, estado, creado, confirmada, resuelto, resuelto_por "
+                               "FROM solicitudes_titular WHERE confirmada IS NOT NULL "
+                               "ORDER BY estado = 'pendiente' DESC, creado DESC LIMIT 200").fetchall()
+
+    def resolver(self, solicitud_id: str, resuelto_por: str) -> dict:
+        """Todo o nada. Una supresión cierra además las demás solicitudes del titular, que también llevan su correo."""
+        with self._conexion() as con:
+            s = con.execute("SELECT correo, tipo, estado, confirmada FROM solicitudes_titular WHERE id = %s FOR UPDATE",
+                            (solicitud_id,)).fetchone()
+            if s is None:
+                raise LookupError(solicitud_id)
+            if s["estado"] != "pendiente":
+                raise SolicitudYaResuelta
+            if s["confirmada"] is None:
+                raise SolicitudSinConfirmar
+            if s["tipo"] != "supresion":
+                con.execute("UPDATE solicitudes_titular SET estado = 'atendida', resuelto = now(), resuelto_por = %s WHERE id = %s",
+                            (resuelto_por, solicitud_id))
+                return {"estado": "atendida", "organizaciones_eliminadas": [], "organizaciones_conservadas": []}
+            huella = hash_correo(s["correo"])        # antes de borrar: sin secreto no se toca nada
+            resultado = _borrar_titular(con, s["correo"])
+            con.execute("UPDATE solicitudes_titular SET correo = NULL, detalle = NULL, correo_hash = %s, estado = 'atendida', "
+                        "resuelto = now(), resuelto_por = %s WHERE correo = %s", (huella, resuelto_por, s["correo"]))
+            return {"estado": "atendida", **resultado}
 
     def convertir(self, diagnostico_id: str, convertido_por: str) -> str:
         """Todo o nada. El bloqueo evita que dos conversiones simultáneas creen dos organizaciones."""

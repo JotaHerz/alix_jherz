@@ -1,0 +1,31 @@
+{% extends "admin_base.html.j2" %}
+{% block titulo %}Solicitudes de derechos{% endblock %}
+{% block contenido %}
+<h1>Solicitudes de derechos</h1>
+<p class="aviso">Aprobar una supresión borra los datos del titular y no se puede deshacer. Si una de sus organizaciones ya eligió plan, se conserva y conviene revisarla aparte.</p>
+{% if solicitudes %}
+<div class="tabla">
+<table>
+  <thead><tr><th>Fecha</th><th>Tipo</th><th>Correo</th><th>Detalle</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for s in solicitudes %}
+    <tr>
+      <td>{{ s.creado.strftime("%Y-%m-%d") }}</td>
+      <td>{{ s.tipo }}</td>
+      <td>{{ s.correo or "(suprimido)" }}</td>
+      <td>{{ s.detalle or "—" }}</td>
+      <td>{{ s.estado }}{% if s.resuelto_por %} · {{ s.resuelto_por }}{% endif %}</td>
+      <td>
+        {% if s.estado == "pendiente" %}
+        <form method="post" action="/admin/derechos/{{ s.id }}/resolver"><button>{{ "Aprobar la supresión" if s.tipo == "supresion" else "Marcar como atendida" }}</button></form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>No hay solicitudes confirmadas.</p>
+{% endif %}
+{% endblock %}

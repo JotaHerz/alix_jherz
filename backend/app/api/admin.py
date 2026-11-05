@@ -18,7 +18,8 @@ from pydantic import BeforeValidator, Field, StringConstraints
 from app.api.publico import leer_cuerpo
 from app.config import config
 from app.db.repositorio_admin import (
-    ESTADOS, DiagnosticoSinDatos, DiagnosticoYaConvertido, Filtros, RepositorioAdmin,
+    ESTADOS, DiagnosticoSinDatos, DiagnosticoYaConvertido, Filtros, RepositorioAdmin, SecretoFaltante, SolicitudSinConfirmar,
+    SolicitudYaResuelta,
 )
 from app.encuesta.puntuacion import encuesta_publica
 from app.informe.render import generar_pdf
@@ -242,6 +243,35 @@ def convertir(diagnostico_id: uuid.UUID, request: Request,
     if _quiere_html(request):
         return RedirectResponse(f"/admin/diagnosticos/{id_texto}/ver", status_code=303)
     return {"organizacion_id": organizacion_id, "diagnostico_id": id_texto, "convertido_por": config.admin_correo}
+
+
+# --- Derechos del titular ------------------------------------------------------------------------
+@protegido.get("/derechos")
+def listar_derechos(repo: RepositorioAdmin = Depends(obtener_repositorio)) -> dict:
+    return {"solicitudes": repo.solicitudes()}
+
+
+@protegido.get("/derechos/ver", response_class=HTMLResponse)
+def ver_derechos(repo: RepositorioAdmin = Depends(obtener_repositorio)) -> HTMLResponse:
+    return _pagina("admin_derechos.html.j2", solicitudes=repo.solicitudes())
+
+
+@protegido.post("/derechos/{solicitud_id}/resolver", response_model=None)
+def resolver_derechos(solicitud_id: uuid.UUID, request: Request,
+                      repo: RepositorioAdmin = Depends(obtener_repositorio)) -> dict | Response:
+    try:
+        resultado = repo.resolver(str(solicitud_id), config.admin_correo)
+    except LookupError:
+        raise HTTPException(404, "Esa solicitud no existe.") from None
+    except SolicitudYaResuelta:
+        raise HTTPException(409, "Esta solicitud ya se resolvió.") from None
+    except SolicitudSinConfirmar:
+        raise HTTPException(409, "El titular aún no confirma esta solicitud.") from None
+    except SecretoFaltante:
+        raise HTTPException(503, "Falta CORREO_HASH_SECRETO: no se borró nada.") from None
+    if _quiere_html(request):
+        return RedirectResponse("/admin/derechos/ver", status_code=303)
+    return resultado
 
 
 router.include_router(protegido)

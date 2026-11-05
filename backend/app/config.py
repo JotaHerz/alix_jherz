@@ -44,6 +44,7 @@ class Configuracion(BaseSettings):
     resend_api_key: str = ""
     resend_webhook_secret: str = ""                      # sin secreto, el webhook responde 401
     admin_correo: str = ""
+    correo_hash_secreto: str = ""                        # hash del correo tras una supresión; sin él no se suprime
     admin_hash: str = ""                                 # hash argon2 de la contraseña; sin él no se puede entrar a /admin
     sesion_secreto: str = ""                             # firma la cookie de /admin; mínimo 32 caracteres
     alix_sesion_horas: int = Field(default=8, ge=1)      # [SUPUESTO] duración de la sesión de /admin

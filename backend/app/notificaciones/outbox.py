@@ -8,9 +8,11 @@ from datetime import timedelta, timezone
 
 from app.informe.render import generar_pdf as _generar_pdf
 from app.notificaciones.correo import (
-    DatosEnvio, ErrorEnvio, Mensaje, correo_admin, correo_informe, correo_recordatorio,
+    DatosEnvio, ErrorEnvio, Mensaje, correo_admin, correo_admin_derechos, correo_confirmar_derechos, correo_informe,
+    correo_recordatorio,
 )
 
+CORREOS_DE_SOLICITUD = {"confirmar_derechos": correo_confirmar_derechos, "notificar_derechos": correo_admin_derechos}
 ESPERAS_MINUTOS = (1, 5, 15)       # 3 reintentos; el cuarto fallo es definitivo
 COLOMBIA = timezone(timedelta(hours=-5), "COT")      # sin horario de verano
 
@@ -29,6 +31,9 @@ def _armar_informe(repo, datos: DatosEnvio, generar_pdf: Callable) -> Mensaje | 
 
 def _armar(trabajo: dict, repo, generar_pdf: Callable) -> Mensaje | None:
     """None: ya no corresponde enviarlo."""
+    if trabajo["tipo"] in CORREOS_DE_SOLICITUD:
+        solicitud = repo.datos_solicitud(trabajo["payload"]["solicitud_id"])
+        return CORREOS_DE_SOLICITUD[trabajo["tipo"]](solicitud) if solicitud and solicitud.correo else None
     datos = repo.datos_envio(trabajo["payload"]["diagnostico_id"])
     if datos is None:
         return None

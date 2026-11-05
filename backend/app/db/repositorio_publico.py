@@ -13,11 +13,12 @@ from psycopg.types.json import Jsonb
 from app.config import config
 from app.diagnostico.lead_score import lead_score_actual
 from app.diagnostico.motor import Diagnostico
-from app.notificaciones.correo import MOTIVO_NO_ENTREGADO, DatosEnvio
+from app.notificaciones.correo import MOTIVO_NO_ENTREGADO, DatosEnvio, DatosSolicitud
 
 CAMPOS_INTERNOS = ("lead_score_inicial", "peso_correo_verificado")
 TRABAJOS_DEL_REGISTRO = ("enviar_informe", "notificar_admin")
 MINUTOS_RESERVA = 10
+MAX_SOLICITUDES_CORREO_DIA = 3      # [SUPUESTO] para que nadie inunde un buzón ajeno con confirmaciones
 
 
 class LimiteExcedido(Exception):
@@ -218,6 +219,90 @@ class RepositorioPublico:
         with self._conexion() as con:
             con.execute("UPDATE prospectos SET envios_detenidos = COALESCE(envios_detenidos, now()) "
                         "WHERE id = (SELECT prospecto_id FROM diagnosticos WHERE id = %s)", (diagnostico_id,))
+
+    # --- Derechos del titular y suscripción (REQ-3.5, 8.1) -------------------------------------------
+    def _encolar_solicitud(self, con: psycopg.Connection, tipo: str, solicitud_id) -> None:
+        con.execute("INSERT INTO trabajos (tipo, payload) VALUES (%s, %s)", (tipo, Jsonb({"solicitud_id": str(solicitud_id)})))
+
+    def crear_solicitud(self, correo: str, tipo: str, detalle: str | None) -> None:
+        """No devuelve nada a propósito: quien llama no debe poder distinguir si el correo existe.
+
+        Con un correo desconocido no se guarda nada ni se escribe a ese buzón: no hay datos sobre los cuales responder.
+        """
+        with self._conexion() as con:
+            prospecto = con.execute("SELECT id FROM prospectos WHERE correo = %s FOR UPDATE", (correo,)).fetchone()
+            if prospecto is None:
+                return
+            recientes = con.execute("SELECT count(*) AS n FROM solicitudes_titular WHERE correo = %s "
+                                    "AND creado > now() - interval '24 hours'", (correo,)).fetchone()["n"]
+            if recientes >= MAX_SOLICITUDES_CORREO_DIA:
+                return
+            solicitud = con.execute("INSERT INTO solicitudes_titular (correo, tipo, detalle) VALUES (%s, %s, %s) RETURNING id",
+                                    (correo, tipo, detalle)).fetchone()
+            self._encolar_solicitud(con, "confirmar_derechos", solicitud["id"])
+
+    def datos_solicitud(self, solicitud_id: str) -> DatosSolicitud | None:
+        with self._conexion() as con:
+            fila = con.execute(
+                "SELECT s.id, s.correo, s.tipo, s.detalle, s.creado, "
+                "(SELECT d.id FROM diagnosticos d JOIN prospectos p ON p.id = d.prospecto_id WHERE p.correo = s.correo "
+                " ORDER BY d.creado DESC LIMIT 1) AS diagnostico_id "
+                "FROM solicitudes_titular s WHERE s.id = %s", (solicitud_id,)).fetchone()
+        if fila is None:
+            return None
+        return DatosSolicitud(solicitud_id=str(fila["id"]), correo=fila["correo"], tipo=fila["tipo"], detalle=fila["detalle"],
+                              creado=fila["creado"], diagnostico_id=str(fila["diagnostico_id"]) if fila["diagnostico_id"] else None)
+
+    def confirmar_solicitud(self, solicitud_id: str) -> None:
+        """Solo la primera vez y solo si sigue viva. Una supresión detiene los envíos mientras se resuelve (REQ-8.1)."""
+        with self._conexion() as con:
+            fila = con.execute("UPDATE solicitudes_titular SET confirmada = now() "
+                               "WHERE id = %s AND confirmada IS NULL AND correo IS NOT NULL RETURNING id, tipo, correo",
+                               (solicitud_id,)).fetchone()
+            if fila is None:
+                return
+            if fila["tipo"] == "supresion":
+                con.execute("UPDATE prospectos SET envios_detenidos = COALESCE(envios_detenidos, now()) WHERE correo = %s",
+                            (fila["correo"],))
+            self._encolar_solicitud(con, "notificar_derechos", fila["id"])
+
+    def solicitar_supresion_por_enlace(self, diagnostico_id: str) -> None:
+        """"No lo solicité / eliminar mis datos": el enlace del correo ya prueba el buzón, así que nace confirmada."""
+        with self._conexion() as con:
+            prospecto = con.execute("SELECT p.id, p.correo FROM prospectos p JOIN diagnosticos d ON d.prospecto_id = p.id "
+                                    "WHERE d.id = %s FOR UPDATE OF p", (diagnostico_id,)).fetchone()
+            if prospecto is None:
+                return
+            con.execute("UPDATE prospectos SET envios_detenidos = COALESCE(envios_detenidos, now()) WHERE id = %s", (prospecto["id"],))
+            abierta = con.execute("SELECT 1 FROM solicitudes_titular WHERE correo = %s AND tipo = 'supresion' "
+                                  "AND estado = 'pendiente' AND confirmada IS NOT NULL", (prospecto["correo"],)).fetchone()
+            if abierta:
+                return
+            solicitud = con.execute("INSERT INTO solicitudes_titular (correo, tipo, confirmada) VALUES (%s, 'supresion', now()) RETURNING id",
+                                    (prospecto["correo"],)).fetchone()
+            self._encolar_solicitud(con, "notificar_derechos", solicitud["id"])
+
+    def _marcar_verificado(self, con: psycopg.Connection, prospecto_id) -> None:
+        """Parte de lo guardado en cada diagnóstico: repetir no acumula y un YAML nuevo no cambia el resultado (plan §5)."""
+        con.execute("UPDATE prospectos SET correo_verificado = COALESCE(correo_verificado, now()) WHERE id = %s", (prospecto_id,))
+        con.execute("UPDATE diagnosticos SET lead_score = lead_score_inicial + peso_correo_verificado WHERE prospecto_id = %s",
+                    (prospecto_id,))
+
+    def confirmar_contenido(self, diagnostico_id: str) -> bool:
+        """Segundo paso del doble opt-in. False si no eligió la finalidad 2, si detuvo los envíos o si ya no hay titular."""
+        with self._conexion() as con:
+            prospecto = con.execute(
+                "SELECT p.id, p.envios_detenidos, "
+                "(SELECT a.aceptada FROM autorizaciones a WHERE a.prospecto_id = p.id AND a.finalidad = 'contenido' "
+                " ORDER BY a.fecha DESC LIMIT 1) AS acepta "
+                "FROM prospectos p JOIN diagnosticos d ON d.prospecto_id = p.id WHERE d.id = %s FOR UPDATE OF p",
+                (diagnostico_id,)).fetchone()
+            if prospecto is None or not prospecto["acepta"] or prospecto["envios_detenidos"]:
+                return False
+            con.execute("UPDATE prospectos SET contenido_confirmado = COALESCE(contenido_confirmado, now()) WHERE id = %s",
+                        (prospecto["id"],))
+            self._marcar_verificado(con, prospecto["id"])
+            return True
 
     def p95_informe_segundos(self) -> float | None:
         """NFR: informe en menos de 5 minutos en el p95 (enviado − creado)."""

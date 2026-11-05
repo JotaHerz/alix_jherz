@@ -226,6 +226,6 @@ consola de ALIX para clientes (feature 002); idiomas distintos al español.
 | D5 | Herramienta de agenda y duración | Cal.com, sesión de 30 min |
 | D6 | Calculadora: ¿el usuario ingresa horas y costos? | No: valores de referencia del catálogo |
 | D7 | Pesos del lead score; ¿se pregunta presupuesto o plazo? | **Decidido 2026-11-03 (ajustable):** plazo sí, presupuesto no; tamaño 25, rol 25, plazo 25, madurez 15, correo verificado 10, en `politicas/lead_score.yaml` |
-| D8 | ¿Quién redacta y aprueba la política de datos? Además, validar lo marcado [VALIDAR LEGAL D8]: alcance de las dos finalidades, doble opt-in y qué se conserva tras una supresión | Bloquea producción, no desarrollo |
+| D8 | ¿Quién redacta y aprueba la política de datos? Además, validar lo marcado [VALIDAR LEGAL D8]: alcance de las dos finalidades, doble opt-in y qué se conserva tras una supresión, incluida la decisión provisional del 2026-11-05 sobre diagnósticos convertidos (organización sin plan: se borra; con plan: se conserva y se avisa) | Bloquea producción, no desarrollo |
 | D9 | Metas del embudo y volumen esperado | Medir 4 semanas y fijar |
 | D10 | La landing actual presenta el "Método JHERZ" como J-H-E-R-Z (J = Journey); ALIX lo describe como 5 fases "Del diagnóstico al valor". ¿Cuál se muestra y cómo se mapean? | Mostrar J-H-E-R-Z con la fase de ALIX que corresponde a cada letra, una vez que Jacob confirme el significado de H, E, R y Z |

@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from app.config import config
 
 VIGENCIA_CORREOS_DIAS = 30     # [SUPUESTO] del plan §7 para los botones de los correos
+VIGENCIA_CONFIRMACION_DIAS = 7 # [SUPUESTO] del plan §7 para confirmar una solicitud de derechos
 _SEPARADOR = "|"
 
 

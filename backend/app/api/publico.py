@@ -11,7 +11,7 @@ import unicodedata
 import uuid
 from collections.abc import Callable
 from dataclasses import asdict
-from typing import Annotated, NoReturn
+from typing import Annotated, Literal, NoReturn
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -96,6 +96,20 @@ class EnvioDiagnostico(_Estricto):
     consentimiento: Consentimiento
     turnstile_token: _texto(2048)
     campo_trampa: str = ""
+
+
+def _detalle_valido(valor: str) -> str:
+    """Viene de un área de texto: admite saltos de línea, y ningún otro carácter de control."""
+    if any(unicodedata.category(c) == "Cc" and c not in "\r\n\t" for c in valor):
+        raise PydanticCustomError("texto", "Este dato tiene caracteres no válidos.")
+    return valor
+
+
+class SolicitudDerechos(_Estricto):
+    correo: Annotated[_texto(254), AfterValidator(_correo_valido)]
+    tipo: Literal["consulta", "actualizacion", "supresion"]
+    detalle: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000),
+                       AfterValidator(_detalle_valido)] | None = None
 
 
 # --- Dependencias ---------------------------------------------------------------------------
@@ -184,9 +198,9 @@ def _mensaje_de_error(campo: str, error: dict) -> str:
     return "Este dato es obligatorio." if error["type"] == "missing" else "Revise este dato."
 
 
-def _validar_forma(cuerpo: dict) -> EnvioDiagnostico:
+def _validar_forma(cuerpo: dict, modelo: type[_Estricto] = EnvioDiagnostico) -> _Estricto:
     try:
-        return EnvioDiagnostico.model_validate(cuerpo)
+        return modelo.model_validate(cuerpo)
     except ValidationError as error:
         errores = []
         for e in error.errors(include_url=False, include_input=False, include_context=False):
@@ -250,6 +264,15 @@ def _diagnostico_de_rebote(evento: object) -> str | None:
         return None
 
 
+def _ver_enlace(token: str, proposito: str, titulo: str, texto: str, boton: str) -> HTMLResponse:
+    """Solo muestra la página: los filtros de correo abren los enlaces por su cuenta (REQ-5.10)."""
+    try:
+        verificar_enlace(token, proposito)
+    except EnlaceInvalido:
+        return _enlace_rechazado()
+    return _pagina(pagina_enlace(titulo, texto, boton=boton))
+
+
 # --- Rutas ----------------------------------------------------------------------------------
 @router.get("/envios/detener/{token}", response_class=HTMLResponse)
 def ver_detener_envios(token: str) -> HTMLResponse:
@@ -270,6 +293,67 @@ def detener_envios(token: str, repo: RepositorioPublico = Depends(obtener_reposi
         return _enlace_rechazado()
     repo.detener_envios(diagnostico_id)
     return _pagina(pagina_enlace("Listo", "No le enviaremos más recordatorios, contenido ni ofertas."))
+
+
+@router.post("/derechos", status_code=202)
+def solicitar_derechos(_ip: None = Depends(limitar_ip), crudo: bytes = Depends(leer_cuerpo),
+                       repo: RepositorioPublico = Depends(obtener_repositorio)) -> dict:
+    """La respuesta es la misma exista o no el correo (REQ-8.1): revelarlo diría quién hizo un diagnóstico."""
+    cuerpo, _ = _leer_json(crudo)
+    solicitud = _validar_forma(cuerpo, SolicitudDerechos)
+    repo.crear_solicitud(solicitud.correo, solicitud.tipo, solicitud.detalle)
+    return {"mensaje": "Si ese correo tiene datos con nosotros, le enviamos un enlace para confirmar la solicitud."}
+
+
+@router.get("/derechos/confirmar/{token}", response_class=HTMLResponse)
+def ver_confirmar_derechos(token: str) -> HTMLResponse:
+    return _ver_enlace(token, "derechos", "Confirmar su solicitud",
+                       "Si confirma, atenderemos su solicitud sobre sus datos personales.", "Confirmar la solicitud")
+
+
+@router.post("/derechos/confirmar/{token}", response_class=HTMLResponse)
+def confirmar_derechos(token: str, repo: RepositorioPublico = Depends(obtener_repositorio)) -> HTMLResponse:
+    try:
+        solicitud_id = verificar_enlace(token, "derechos")
+    except EnlaceInvalido:
+        return _enlace_rechazado()
+    repo.confirmar_solicitud(solicitud_id)
+    return _pagina(pagina_enlace("Solicitud confirmada", "Recibimos su confirmación y le responderemos a este mismo correo."))
+
+
+@router.get("/derechos/eliminar/{token}", response_class=HTMLResponse)
+def ver_eliminar_datos(token: str) -> HTMLResponse:
+    return _ver_enlace(token, "eliminar", "Eliminar sus datos",
+                       "Si confirma, solicitaremos la eliminación de sus datos y dejaremos de enviarle correos mientras la atendemos.",
+                       "Eliminar mis datos")
+
+
+@router.post("/derechos/eliminar/{token}", response_class=HTMLResponse)
+def eliminar_datos(token: str, repo: RepositorioPublico = Depends(obtener_repositorio)) -> HTMLResponse:
+    try:
+        diagnostico_id = verificar_enlace(token, "eliminar")
+    except EnlaceInvalido:
+        return _enlace_rechazado()
+    repo.solicitar_supresion_por_enlace(diagnostico_id)
+    return _pagina(pagina_enlace("Solicitud recibida", "Vamos a eliminar sus datos y no le enviaremos más correos sobre este diagnóstico."))
+
+
+@router.get("/contenido/confirmar/{token}", response_class=HTMLResponse)
+def ver_confirmar_contenido(token: str) -> HTMLResponse:
+    return _ver_enlace(token, "contenido", "Confirmar su suscripción",
+                       "Si confirma, le enviaremos contenido y ofertas de otros servicios de JHERZ.TECH.", "Confirmar suscripción")
+
+
+@router.post("/contenido/confirmar/{token}", response_class=HTMLResponse)
+def confirmar_contenido(token: str, repo: RepositorioPublico = Depends(obtener_repositorio)) -> HTMLResponse:
+    try:
+        diagnostico_id = verificar_enlace(token, "contenido")
+    except EnlaceInvalido:
+        return _enlace_rechazado()
+    if not repo.confirmar_contenido(diagnostico_id):
+        return _pagina(pagina_enlace("No pudimos confirmar su suscripción",
+                                     "Puede que haya detenido los envíos o que no haya elegido recibir este contenido."))
+    return _pagina(pagina_enlace("Suscripción confirmada", "Gracias. Puede detener estos envíos cuando quiera."))
 
 
 @router.post("/correo/webhook")

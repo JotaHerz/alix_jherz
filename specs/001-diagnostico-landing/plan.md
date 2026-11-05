@@ -129,7 +129,8 @@ Contrato (`/publico` sin autenticación, con límites; `/admin` con sesión):
 | `GET /admin/diagnosticos?sector&nivel&score_min&estado` | 7.3 | Paginado |
 | `GET /admin/diagnosticos/{id}` · `GET /admin/diagnosticos/{id}/informe.pdf` | 6.2, 5.7, 10.1 | El detalle incluye la recomendación de plan; PDF regenerado |
 | `POST /admin/diagnosticos/{id}/convertir` | 10.x | Crea organización ALIX y copia respuestas |
-| `POST /admin/derechos/{id}/resolver` | 8.2 | Supresión con anonimización |
+| `GET /admin/derechos` · `GET /admin/derechos/ver` | 8.1 | Solo solicitudes confirmadas; JSON y vista |
+| `POST /admin/derechos/{id}/resolver` | 8.2 | Supresión con anonimización. Una organización convertida sin plan se borra; con plan se conserva y se avisa (provisional, [VALIDAR LEGAL D8]) |
 
 `ALIX_HABILITAR_CONSOLA=false` en producción: no se montan el router de consola, `/salud`, `/planes` ni `/encuesta`, y FastAPI se crea sin `/docs` ni `/openapi.json` (C8, C21). Si la variable no está definida, se comporta como `false`.
 

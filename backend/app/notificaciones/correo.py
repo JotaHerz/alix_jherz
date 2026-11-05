@@ -18,7 +18,7 @@ from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from app import metodologia
 from app.config import config
-from app.seguridad.enlaces import VIGENCIA_CORREOS_DIAS, firmar
+from app.seguridad.enlaces import VIGENCIA_CONFIRMACION_DIAS, VIGENCIA_CORREOS_DIAS, firmar
 
 URL_ENVIO = "https://api.resend.com/emails"
 TIEMPO_MAXIMO_SEGUNDOS = 30.0
@@ -27,6 +27,7 @@ PREFIJO_SECRETO = "whsec_"
 NOMBRE_ADJUNTO = "informe-diagnostico-jherz.pdf"
 MOTIVO_NO_ENTREGADO = "informe_no_entregado"
 TEXTO_ELIMINAR = "No lo solicité / eliminar mis datos"
+ETIQUETAS_TIPO_SOLICITUD = {"consulta": "Consulta", "actualizacion": "Actualización", "supresion": "Supresión"}
 
 _plantillas = Environment(loader=FileSystemLoader(Path(__file__).parent / "plantillas"), autoescape=True,
                           undefined=StrictUndefined, trim_blocks=True, lstrip_blocks=True)
@@ -73,6 +74,17 @@ class DatosEnvio:
     contenido_confirmado: bool
     envios_detenidos: bool
     mas_reciente: bool
+
+
+@dataclass(frozen=True)
+class DatosSolicitud:
+    """Una solicitud de derechos. Tras una supresión, `correo` es None y la cola no envía nada."""
+    solicitud_id: str
+    correo: str | None
+    tipo: str
+    detalle: str | None
+    creado: datetime
+    diagnostico_id: str | None      # el más reciente del titular: de ahí sale el enlace para eliminar
 
 
 # --- Resend -----------------------------------------------------------------------------------
@@ -199,6 +211,37 @@ def correo_admin(datos: DatosEnvio, motivo: str | None = None) -> Mensaje:
                ("Diagnóstico", datos.diagnostico_id)])
     return Mensaje(para=config.admin_correo, asunto=_en_una_linea(f"{titulo}: {datos.organizacion}"), html=html,
                    etiquetas=_etiquetas("notificar_admin", datos))
+
+
+def _enlace_de_solicitud(ruta: str, proposito: str, recurso_id: str, datos: DatosSolicitud, dias: int) -> str:
+    return f"{config.alix_url_publica}/publico/{ruta}/{firmar(proposito, recurso_id, datos.creado + timedelta(days=dias))}"
+
+
+def correo_confirmar_derechos(datos: DatosSolicitud) -> Mensaje:
+    """El botón de este correo es la verificación del titular (REQ-8.1): sin él, la solicitud no se atiende."""
+    enlaces_pie = []
+    if datos.diagnostico_id:
+        enlaces_pie.append({"texto": TEXTO_ELIMINAR, "url": _enlace_de_solicitud(
+            "derechos/eliminar", "eliminar", datos.diagnostico_id, datos, VIGENCIA_CORREOS_DIAS)})
+    html = _plantillas.get_template("correo.html.j2").render(
+        titulo="Confirme su solicitud", saludo="Hola:", filas=[], enlaces_pie=enlaces_pie,
+        parrafos=[f"Recibimos una solicitud de {ETIQUETAS_TIPO_SOLICITUD[datos.tipo].lower()} de sus datos personales.",
+                  f"Para atenderla necesitamos que la confirme. Este enlace vence en {VIGENCIA_CONFIRMACION_DIAS} días."],
+        botones=[{"texto": "Confirmar la solicitud", "url": _enlace_de_solicitud(
+            "derechos/confirmar", "derechos", datos.solicitud_id, datos, VIGENCIA_CONFIRMACION_DIAS)}],
+        aviso="Si no lo solicitó, es posible que alguien haya escrito su correo por error. Puede ignorar este mensaje o usar este enlace:")
+    return Mensaje(para=datos.correo, asunto="Confirme su solicitud de datos · JHERZ.TECH", html=html,
+                   etiquetas={"tipo": "confirmar_derechos", "solicitud_id": datos.solicitud_id})
+
+
+def correo_admin_derechos(datos: DatosSolicitud) -> Mensaje:
+    tipo = ETIQUETAS_TIPO_SOLICITUD[datos.tipo]
+    html = _plantillas.get_template("correo.html.j2").render(
+        titulo="Solicitud de derechos confirmada", saludo=None, botones=[], aviso=None, enlaces_pie=[],
+        parrafos=["El titular la confirmó. Se resuelve en /admin/derechos/ver."],
+        filas=[("Tipo", tipo), ("Correo", datos.correo), ("Detalle", datos.detalle or "Sin detalle"), ("Solicitud", datos.solicitud_id)])
+    return Mensaje(para=config.admin_correo, asunto=f"Solicitud de derechos: {tipo}", html=html,
+                   etiquetas={"tipo": "notificar_derechos", "solicitud_id": datos.solicitud_id})
 
 
 def pagina_enlace(titulo: str, texto: str, boton: str | None = None) -> str:
