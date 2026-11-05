@@ -14,7 +14,7 @@ from dataclasses import asdict
 from typing import Annotated, NoReturn
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import AfterValidator, BaseModel, ConfigDict, StrictBool, StringConstraints, ValidationError
 from pydantic_core import PydanticCustomError
 
@@ -25,12 +25,16 @@ from app.db.repositorio_publico import (
 )
 from app.diagnostico.motor import ErrorValidacion, diagnosticar, validar
 from app.encuesta.puntuacion import encuesta_publica
+from app.notificaciones.correo import firma_webhook_valida, pagina_enlace
 from app.seguridad import turnstile
+from app.seguridad.enlaces import EnlaceInvalido
+from app.seguridad.enlaces import verificar as verificar_enlace
 from app.seguridad.limite import LimitadorPorIP, ip_cliente
 
 router = APIRouter(prefix="/publico", tags=["publico"])
 
 MAX_CUERPO_BYTES = 64_000
+EVENTOS_NO_ENTREGA = {"email.bounced", "email.failed"}
 AUTORIZACION_NECESARIA = "Necesitamos su autorización para enviarle el informe."
 ERRORES_CON_MENSAJE_PROPIO = {"correo", "texto", "autorizacion"}
 MENSAJES_POR_CAMPO = {
@@ -221,7 +225,73 @@ def _comprobar_humano(envio: EnvioDiagnostico, verificar: Callable[[str], bool])
         _rechazar(422, "turnstile_token", "No pudimos confirmar que es una persona. Intente de nuevo.")
 
 
+def _pagina(html: str, codigo: int = 200) -> HTMLResponse:
+    """El token va en la URL: que no quede en buscadores, cachés ni en el Referer de otra página."""
+    return HTMLResponse(html, status_code=codigo, headers={"X-Robots-Tag": "noindex", "Cache-Control": "no-store",
+                                                           "Referrer-Policy": "no-referrer"})
+
+
+def _enlace_rechazado() -> HTMLResponse:
+    return _pagina(pagina_enlace("Este enlace no es válido", "Puede que haya vencido o que esté incompleto. "
+                                 "Revise el enlace del correo o escríbanos si necesita ayuda."), 400)
+
+
+def _diagnostico_de_rebote(evento: object) -> str | None:
+    """Solo eventos de no entrega del correo del informe. Lo demás se ignora sin error, para que Resend no reintente."""
+    if not isinstance(evento, dict) or evento.get("type") not in EVENTOS_NO_ENTREGA:
+        return None
+    datos = evento.get("data")
+    etiquetas = datos.get("tags") if isinstance(datos, dict) else None
+    if not isinstance(etiquetas, dict) or etiquetas.get("tipo") != "enviar_informe":
+        return None
+    try:
+        return str(uuid.UUID(str(etiquetas.get("diagnostico_id"))))
+    except ValueError:
+        return None
+
+
 # --- Rutas ----------------------------------------------------------------------------------
+@router.get("/envios/detener/{token}", response_class=HTMLResponse)
+def ver_detener_envios(token: str) -> HTMLResponse:
+    """Solo muestra la página: los filtros de correo abren los enlaces por su cuenta (REQ-5.10)."""
+    try:
+        verificar_enlace(token, "detener")
+    except EnlaceInvalido:
+        return _enlace_rechazado()
+    return _pagina(pagina_enlace("Detener los envíos", "Si confirma, no le enviaremos el recordatorio ni contenido u ofertas.",
+                                 boton="Detener los envíos"))
+
+
+@router.post("/envios/detener/{token}", response_class=HTMLResponse)
+def detener_envios(token: str, repo: RepositorioPublico = Depends(obtener_repositorio)) -> HTMLResponse:
+    try:
+        diagnostico_id = verificar_enlace(token, "detener")
+    except EnlaceInvalido:
+        return _enlace_rechazado()
+    repo.detener_envios(diagnostico_id)
+    return _pagina(pagina_enlace("Listo", "No le enviaremos más recordatorios, contenido ni ofertas."))
+
+
+@router.post("/correo/webhook")
+def webhook_correo(
+    crudo: bytes = Depends(leer_cuerpo),
+    svix_id: str | None = Header(default=None),
+    svix_timestamp: str | None = Header(default=None),
+    svix_signature: str | None = Header(default=None),
+    repo: RepositorioPublico = Depends(obtener_repositorio),
+) -> dict:
+    if not firma_webhook_valida(crudo, svix_id, svix_timestamp, svix_signature, config.resend_webhook_secret):
+        raise HTTPException(401)
+    try:
+        evento = json.loads(crudo)
+    except (ValueError, RecursionError):
+        return {"ok": True}
+    diagnostico_id = _diagnostico_de_rebote(evento)
+    if diagnostico_id:
+        repo.marcar_rebote(diagnostico_id)
+    return {"ok": True}
+
+
 @router.get("/salud")
 def salud() -> dict:
     """Health check de Render: no revela nada más."""

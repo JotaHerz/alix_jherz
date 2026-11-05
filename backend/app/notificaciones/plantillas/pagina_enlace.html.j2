@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ titulo }} · JHERZ.TECH</title>
+<style>
+  body { margin: 0; min-height: 100vh; background: #f1f4f7; color: #1b2430; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 48px 16px; }
+  .marca { font-size: 13px; font-weight: 700; letter-spacing: 2px; color: #02060d; }
+  h1 { margin: 24px 0 12px; font-size: 24px; line-height: 1.25; color: #02060d; }
+  p { margin: 0 0 20px; }
+  button { padding: 12px 22px; border: 0; background: #02060d; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #0b7285; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="marca">JHERZ.TECH</div>
+  <h1>{{ titulo }}</h1>
+  <p>{{ texto }}</p>
+  {% if boton %}
+  <form method="post"><button type="submit">{{ boton }}</button></form>
+  {% endif %}
+</main>
+</body>
+</html>

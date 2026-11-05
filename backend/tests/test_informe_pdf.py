@@ -52,6 +52,13 @@ def test_el_pdf_lleva_titulo_e_idioma_y_no_expone_el_puntaje():
     assert "lead" not in texto
 
 
+def test_dos_generaciones_dan_exactamente_los_mismos_bytes():
+    """El PDF va en el cuerpo del correo: con otros bytes bajo la misma clave de idempotencia, Resend responde 409."""
+    resultado = _resultado(2)
+    fecha = date(2026, 11, 4)
+    assert generar_pdf(resultado, organizacion="E", fecha=fecha) == generar_pdf(resultado, organizacion="E", fecha=fecha)
+
+
 def test_no_descarga_recursos_al_generar(tmp_path):
     """Con el generador por omisión la imagen sí entra: así la prueba no pasa solo porque el archivo sea inválido."""
     from weasyprint import HTML

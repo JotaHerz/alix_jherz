@@ -41,6 +41,13 @@ class Configuracion(BaseSettings):
     turnstile_secret: str = ""                        # sin secreto, el registro responde 503
     alix_url_agenda: str = ""                            # vacía hasta decidir D5 (T11)
     alix_cors_origenes: str = "https://jherz.tech"       # separados por coma; sin comodines
+    resend_api_key: str = ""
+    resend_webhook_secret: str = ""                      # sin secreto, el webhook responde 401
+    admin_correo: str = ""
+    enlaces_secreto: str = ""                            # sin secreto no se firman enlaces
+    alix_correo_remitente: str = "JHERZ.TECH <diagnostico@jherz.tech>"   # D4
+    alix_url_publica: str = "https://api.jherz.tech"     # base de los enlaces firmados
+    alix_worker_activo: bool = False                     # True en producción; apagado, nada se envía
 
     @field_validator("alix_cors_origenes")
     @classmethod

@@ -26,4 +26,5 @@ FROM base AS produccion
 RUN useradd --system --uid 10001 --create-home alix
 USER alix
 # Un solo proceso: el límite por IP vive en memoria y el worker corre en este mismo contenedor (ADR-004).
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
+# Sin registro de accesos: las rutas de los enlaces firmados llevan el token (plan §11).
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --no-access-log"]

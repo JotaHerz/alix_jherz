@@ -222,7 +222,7 @@ consola de ALIX para clientes (feature 002); idiomas distintos al español.
 | D1b | ¿Tramos de nivel 0–24/25–49/50–74/75–99/100? | **Decidido 2026-11-03: sí**, con `floor` para que índice y nivel siempre coincidan |
 | D2 | ¿Ya existe la landing de JHERZ.TECH? ¿En qué plataforma? | **Decidido 2026-11-03:** existe en Render, DNS en Google. Se reemplaza por la landing Astro en el mismo servicio de Render. Falta: acceso al repositorio actual |
 | D3 | Presupuesto mensual y hosting del backend | Render (Docker) + Supabase plan pago en `sa-east-1` |
-| D4 | Remitente y dominio | `diagnostico@jherz.tech` vía Resend |
+| D4 | Remitente y dominio | **Decidido 2026-11-04:** `diagnostico@jherz.tech` vía Resend (Jacob delegó la decisión en Claude). Falta: cuenta de Resend y DNS verificado |
 | D5 | Herramienta de agenda y duración | Cal.com, sesión de 30 min |
 | D6 | Calculadora: ¿el usuario ingresa horas y costos? | No: valores de referencia del catálogo |
 | D7 | Pesos del lead score; ¿se pregunta presupuesto o plazo? | **Decidido 2026-11-03 (ajustable):** plazo sí, presupuesto no; tamaño 25, rol 25, plazo 25, madurez 15, correo verificado 10, en `politicas/lead_score.yaml` |
