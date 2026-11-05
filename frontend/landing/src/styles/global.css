@@ -1,0 +1,96 @@
+/* Tokens de marca tomados de la landing actual de JHERZ.TECH. */
+:root {
+  --surface: #02060d;
+  --surface-raised: #071a30;
+  --surface-deep: #0b2847;
+  --ink: #f1f5fa;
+  --ink-muted: #a8b6c9;
+  --brand-blue: #1ea7ff;
+  --blue-soft: #7cc8ff;
+  --on-blue: #02101f;
+  --line: rgba(124, 200, 255, 0.22);
+  --glow-blue: 0 0 24px rgba(30, 167, 255, 0.45);
+  --font-sans: "Montserrat Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Michroma", "Eurostile", system-ui, sans-serif;
+  --radius-sm: 10px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 17px/1.55 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+img { display: block; max-width: 100%; height: auto; }
+a { color: var(--blue-soft); text-underline-offset: 3px; }
+a:hover { color: var(--ink); }
+:focus-visible { outline: 2px solid var(--blue-soft); outline-offset: 3px; border-radius: 4px; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+
+/* Fondo de marca: degradado radial y retícula de 90 px */
+.fondo { position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(ellipse 70% 60% at 85% 10%, var(--surface-deep) 0%, transparent 60%),
+    radial-gradient(ellipse 90% 80% at 60% 40%, var(--surface-raised) 0%, transparent 70%),
+    var(--surface); }
+.fondo::before { content: ""; position: absolute; inset: 0;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 90px 90px; opacity: 0.45;
+  -webkit-mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 30%, transparent 80%);
+          mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 30%, transparent 80%); }
+
+.contenedor { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 48px; }
+.saltar { position: absolute; left: 16px; top: -60px; z-index: 10; padding: 10px 16px; background: var(--surface-raised); border-radius: var(--radius-sm); }
+.saltar:focus { top: 12px; }
+
+.cabecera { padding-block: 24px; }
+.cabecera .contenedor { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.inicio { display: flex; align-items: center; min-height: 44px; }
+.logo { width: clamp(180px, 22vw, 280px); }
+
+.etiqueta { font-weight: 700; font-size: 13px; line-height: 18px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--brand-blue); }
+.boton { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 28px;
+  border-radius: var(--radius-pill); background: var(--brand-blue); color: var(--on-blue); font-weight: 800; font-size: 17px;
+  text-decoration: none; box-shadow: var(--glow-blue); transition: transform 0.2s var(--ease-out), background 0.2s; }
+.boton:hover { background: var(--blue-soft); color: var(--on-blue); transform: translateY(-1px); }
+
+main { flex: 1; }
+.seccion { padding-block: 72px; border-top: 1px solid var(--line); }
+.seccion h2 { font-weight: 800; font-size: clamp(26px, 3.4vw, 38px); line-height: 1.15; letter-spacing: -0.01em; margin-block: 8px 28px; max-width: 24ch; text-wrap: balance; }
+
+.pie { position: relative; border-top: 1px solid var(--line); padding-block: 32px; font-size: 14px; }
+.pie::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--brand-blue) 50%, transparent); opacity: 0.55; }
+.pie .contenedor { display: grid; gap: 16px; }
+.pie-filas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; }
+.lema { font-weight: 500; font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; }
+.lema em { font-style: normal; color: var(--brand-blue); }
+.contacto { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.derechos { color: var(--ink-muted); font-size: 13px; }
+
+.provisional { padding-block: 72px; max-width: 680px; }
+.provisional h1 { font-weight: 800; font-size: clamp(30px, 4vw, 44px); line-height: 1.15; margin-block: 8px 20px; }
+.provisional p { margin-bottom: 24px; color: var(--ink-muted); }
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .contenedor { padding-inline: 16px; }
+  .cabecera { padding-block: 12px; }
+  .seccion { padding-block: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

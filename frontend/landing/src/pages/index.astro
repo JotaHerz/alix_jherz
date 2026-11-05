@@ -1,0 +1,176 @@
+---
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import rostro from "../assets/rostro-digital.png";
+
+// Borrador de textos: los valida JHERZ antes de publicar. El trato al cliente es de usted.
+const recibe = [
+  { titulo: "Índice de madurez digital", texto: "Un puntaje de 0 a 100 y su nivel, con el detalle de cada dimensión." },
+  { titulo: "Rutas críticas", texto: "Dónde están las brechas que más frenan a su organización y por dónde conviene empezar." },
+  { titulo: "Casos de uso con valor estimado", texto: "Iniciativas para su sector, con una estimación orientativa del ahorro y sus supuestos." },
+  { titulo: "Informe en PDF", texto: "Todo lo anterior y una hoja de ruta, en su correo, para compartirlo con su equipo." },
+];
+const pasos = [
+  { titulo: "Responda el cuestionario", texto: "Preguntas cerradas sobre su organización y su forma de trabajar. No necesita documentos." },
+  { titulo: "Vea su resultado", texto: "Su índice y sus principales brechas aparecen en pantalla al terminar." },
+  { titulo: "Reciba el informe", texto: "Le llega el PDF al correo y, si lo desea, agendamos una sesión de devolución de 30 minutos." },
+];
+// Letras y descripciones de la landing actual; fases de metodologia/fases.yaml (D10).
+const metodo = [
+  { letra: "J", nombre: "Journey", descripcion: "Entender el negocio", fase: "Análisis del negocio" },
+  { letra: "H", nombre: "Health Check", descripcion: "Diagnosticar la madurez", fase: "Diagnóstico de madurez y habilidades digitales" },
+  { letra: "E", nombre: "Engineering", descripcion: "Diseñar la transformación", fase: "Portafolio de automatizaciones y herramientas" },
+  { letra: "R", nombre: "Revolution", descripcion: "Implementar soluciones", fase: "Implementación por generación de valor" },
+  { letra: "Z", nombre: "Zero to Value", descripcion: "Medir y evolucionar", fase: "Medición del valor" },
+];
+const preguntas = [
+  { p: "¿Tiene algún costo?", r: "No. El diagnóstico y el informe son gratuitos." },
+  { p: "¿Necesito preparar documentos?", r: "No. Basta con conocer cómo funciona su organización. Puede responder en unos 10 minutos." },
+  { p: "¿Las cifras de valor son exactas?", r: "No. Son estimaciones orientativas, calculadas con valores de referencia para organizaciones de su sector y tamaño. El informe muestra la fórmula y los supuestos." },
+  { p: "¿Una inteligencia artificial lee mis respuestas?", r: "No. El diagnóstico gratuito se calcula con reglas definidas por JHERZ.TECH, sin enviar sus respuestas a un modelo de IA." },
+];
+const descripcion = "Diagnóstico gratuito de madurez digital e IA: conozca su índice, sus brechas y casos de uso con valor estimado en unos 10 minutos.";
+---
+<Base titulo="JHERZ.TECH | Diagnóstico gratuito de madurez digital" {descripcion}>
+  <Image class="rostro" src={rostro} alt="" width={350} format="webp" loading="eager" fetchpriority="low" />
+
+  <section class="contenedor heroe" data-seccion="propuesta">
+    <p class="etiqueta">Diagnóstico gratuito</p>
+    <h1>Descubra qué tan lista está su organización para la <em>IA</em>.</h1>
+    <p class="entrada">Conozca sus brechas y qué casos de uso le darían más valor. Sin costo y sin documentos.</p>
+    <a class="boton" href="/diagnostico">Iniciar diagnóstico</a>
+  </section>
+
+  <section class="seccion" data-seccion="recibe">
+    <div class="contenedor">
+      <p class="etiqueta">Qué recibe</p>
+      <h2>Un panorama claro para decidir</h2>
+      <ul class="tarjetas">
+        {recibe.map((r) => <li><h3>{r.titulo}</h3><p>{r.texto}</p></li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="seccion franja" data-seccion="tiempo">
+    <div class="contenedor">
+      <p class="etiqueta">Tiempo estimado</p>
+      <p class="cifra">Unos <strong>10 minutos</strong></p>
+    </div>
+  </section>
+
+  <section class="seccion" data-seccion="como-funciona">
+    <div class="contenedor">
+      <p class="etiqueta">Cómo funciona</p>
+      <h2>Tres pasos</h2>
+      <ol class="pasos">
+        {pasos.map((p, i) => <li><span class="numero" aria-hidden="true">{i + 1}</span><h3>{p.titulo}</h3><p>{p.texto}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="seccion" data-seccion="metodo">
+    <div class="contenedor">
+      <p class="etiqueta">Método JHERZ</p>
+      <h2>Del diagnóstico al valor</h2>
+      <p class="introduccion">Este diagnóstico es el primer paso. Así acompañamos a una organización de principio a fin.</p>
+      <ul class="metodo">
+        {metodo.map((m) => (
+          <li>
+            <span class="letra" aria-hidden="true">{m.letra}</span>
+            <div>
+              <h3>{m.nombre}</h3>
+              <p class="descripcion">{m.descripcion}</p>
+              <p class="fase">Fase: {m.fase}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="seccion" data-seccion="alix">
+    <div class="contenedor alix">
+      <div>
+        <p class="etiqueta">Qué es ALIX</p>
+        <h2>La inteligencia que impulsa su transformación</h2>
+      </div>
+      <div>
+        <p>ALIX es el agente de transformación digital de JHERZ.TECH. Conoce su organización, comprende sus objetivos y ayuda a convertir las ideas en resultados.</p>
+        <p>Acompaña cada fase del método: pide lo que hace falta, construye planes de trabajo y evalúa los avances. Un consultor de JHERZ.TECH revisa y aprueba cada decisión importante.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion" data-seccion="preguntas">
+    <div class="contenedor">
+      <p class="etiqueta">Preguntas frecuentes</p>
+      <h2>Lo que suelen preguntarnos</h2>
+      <div class="preguntas">
+        <details open>
+          <summary>¿Qué hacen con mis datos?</summary>
+          <p>Los usamos para enviarle el informe, coordinar la sesión de devolución y enviarle un único recordatorio, con su autorización. Solo recibirá contenido u ofertas de otros servicios si lo elige y lo confirma desde su correo. Puede consultar, actualizar o pedir la eliminación de sus datos cuando quiera. Los detalles están en la <a href="/politica-datos">política de tratamiento de datos</a>.</p>
+        </details>
+        {preguntas.map((q) => <details><summary>{q.p}</summary><p>{q.r}</p></details>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion final" data-seccion="iniciar">
+    <div class="contenedor">
+      <h2>Empiece hoy por saber dónde está</h2>
+      <a class="boton" href="/diagnostico">Iniciar diagnóstico</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .rostro { position: absolute; right: 0; top: 0; height: min(100vh, 860px); width: auto; z-index: -1; opacity: 0.9; pointer-events: none; user-select: none; }
+  .heroe { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding-block: 56px 88px; }
+  h1 { font-weight: 800; font-size: clamp(30px, 5vw, 56px); line-height: 1.12; letter-spacing: -0.015em; max-width: 17ch; text-wrap: balance; }
+  h1 em { font-style: normal; color: var(--brand-blue); }
+  .entrada { max-width: 46ch; font-size: clamp(17px, 1.6vw, 20px); margin-bottom: 8px; }
+
+  .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .tarjetas li { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: rgba(7, 26, 48, 0.72); }
+  h3 { font-weight: 700; font-size: 18px; line-height: 1.3; margin-bottom: 8px; }
+  li p { color: var(--ink-muted); }
+
+  .franja { padding-block: 40px; background: rgba(7, 26, 48, 0.6); }
+  .cifra { font-size: clamp(26px, 3.4vw, 36px); font-weight: 500; margin-top: 4px; }
+  .cifra strong { font-weight: 800; color: var(--brand-blue); }
+
+  .pasos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; }
+  .numero { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 14px; border: 2px solid var(--brand-blue); border-radius: 50%; font: 400 16px/1 var(--font-display); }
+
+  .introduccion { max-width: 56ch; margin: -12px 0 28px; color: var(--ink-muted); }
+  .metodo { display: grid; gap: 12px; }
+  .metodo li { display: flex; align-items: center; gap: 20px; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius-lg); background: rgba(7, 26, 48, 0.72); }
+  .metodo h3 { font: 400 15px/1.4 var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px; }
+  .letra { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border: 2px solid var(--brand-blue); border-radius: var(--radius-sm); font: 400 20px/1 var(--font-display); box-shadow: var(--glow-blue); }
+  .metodo .descripcion { color: var(--ink); font-weight: 600; }
+  .fase { font-size: 14px; }
+
+  .alix { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px 48px; }
+  .alix p + p { margin-top: 16px; }
+  .alix div:last-child p { color: var(--ink-muted); }
+
+  .preguntas { display: grid; gap: 12px; max-width: 820px; }
+  details { border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(7, 26, 48, 0.72); }
+  summary { min-height: 44px; padding: 14px 20px; font-weight: 700; cursor: pointer; }
+  details p { padding: 0 20px 18px; color: var(--ink-muted); }
+
+  .final { text-align: center; }
+  .final h2 { margin-inline: auto; }
+
+  @media (max-width: 900px) {
+    .rostro { opacity: 0.25; height: 70vh; }
+  }
+  @media (max-width: 640px) {
+    .heroe { padding-block: 16px 48px; gap: 12px; }
+    .rostro { opacity: 0.16; height: 60vh; }
+    .boton { width: 100%; }
+    .metodo li { align-items: flex-start; gap: 14px; padding: 14px; }
+    .letra { width: 44px; height: 44px; font-size: 18px; }
+    .metodo h3 { font-size: 13px; }
+  }
+</style>
