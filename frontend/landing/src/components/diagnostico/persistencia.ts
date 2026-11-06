@@ -4,6 +4,9 @@ import { ESTADO_INICIAL, type Estado, faltantes } from "./maquina";
 import type { Encuesta, Pregunta, Respuesta, Respuestas } from "./tipos";
 
 export const CLAVE = "alix-diagnostico-v3";
+export const CLAVE_ENVIO = "alix-diagnostico-clave";
+
+let claveEnMemoria: string | null = null;
 
 function almacen(): Storage | null {
   try {
@@ -25,9 +28,32 @@ export function guardar(version: number, estado: Estado): void {
 export function borrar(): void {
   try {
     almacen()?.removeItem(CLAVE);
+    almacen()?.removeItem(CLAVE_ENVIO);
   } catch {
     /* nada que borrar */
   }
+  claveEnMemoria = null;
+}
+
+// Idempotency-Key: un id aleatorio, sin datos personales. Se conserva al recargar para que repetir el mismo envío no cree otro diagnóstico.
+export function claveEnvio(): string {
+  try {
+    const guardada = almacen()?.getItem(CLAVE_ENVIO);
+    if (guardada) return guardada;
+  } catch {
+    /* se sigue con la de memoria */
+  }
+  return nuevaClaveEnvio(claveEnMemoria ?? undefined);
+}
+
+export function nuevaClaveEnvio(clave: string = crypto.randomUUID()): string {
+  claveEnMemoria = clave;
+  try {
+    almacen()?.setItem(CLAVE_ENVIO, clave);
+  } catch {
+    /* queda en memoria */
+  }
+  return clave;
 }
 
 function esValida(pregunta: Pregunta, valor: unknown, encuesta: Encuesta): valor is Respuesta {

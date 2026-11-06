@@ -63,7 +63,7 @@ ul, ol { padding: 0; list-style: none; }
 .etiqueta { font-weight: 700; font-size: 13px; line-height: 18px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--brand-blue); }
 .boton { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 28px;
   border-radius: var(--radius-pill); background: var(--brand-blue); color: var(--on-blue); font-weight: 800; font-size: 17px;
-  text-decoration: none; box-shadow: var(--glow-blue); transition: transform 0.2s var(--ease-out), background 0.2s; }
+  text-align: center; text-decoration: none; box-shadow: var(--glow-blue); transition: transform 0.2s var(--ease-out), background 0.2s; }
 .boton:hover { background: var(--blue-soft); color: var(--on-blue); transform: translateY(-1px); }
 
 main { flex: 1; }

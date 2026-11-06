@@ -6,13 +6,14 @@ import { ENCUESTA } from "./fixtures";
 import { CLAVE } from "./persistencia";
 
 const API = "https://api.prueba";
+const AUTORIZACION = { version: "1", politica_url: "/politica-datos", finalidades: [{ id: "informe", obligatoria: true, texto: "Autorizo." }] };
 let baliza: ReturnType<typeof vi.fn>;
 
 function encuestaResponde(respuestas: Array<Response | Error> = []): ReturnType<typeof vi.fn> {
-  const simulado = vi.fn(async () => {
+  const simulado = vi.fn(async (url: string) => {
     const siguiente = respuestas.shift();
     if (siguiente instanceof Error) throw siguiente;
-    return siguiente ?? new Response(JSON.stringify(ENCUESTA), { status: 200 });
+    return siguiente ?? new Response(JSON.stringify(url.endsWith("/publico/autorizacion") ? AUTORIZACION : ENCUESTA), { status: 200 });
   });
   vi.stubGlobal("fetch", simulado);
   return simulado;
@@ -226,5 +227,41 @@ describe("eventos", () => {
     });
     await montar();
     expect(screen.getByRole("heading", { name: "Contexto" })).toBeTruthy();
+  });
+});
+
+describe("al registrarse", () => {
+  it("muestra el resultado, borra lo guardado y deja de contar abandonos", async () => {
+    const resultado = { diagnostico_id: "d", indice: 42, nivel: 2, nombre_nivel: "Emergente", dimensiones: [], bloqueantes: [], mensaje_bloqueantes: "sin bloqueantes significativos", url_agenda: null };
+    vi.stubGlobal("fetch", vi.fn(async (url: string, opciones?: RequestInit) => {
+      if (opciones?.method === "POST") return new Response(JSON.stringify(resultado), { status: 201 });
+      return new Response(JSON.stringify(url.endsWith("/publico/autorizacion") ? AUTORIZACION : ENCUESTA), { status: 200 });
+    }));
+    window.turnstile = { render: (_c: HTMLElement, o: { callback: (t: string) => void }) => { o.callback("tok"); return "w"; }, reset() {}, remove() {} } as never;
+    render(<Asistente api={API} sitioTurnstile="sitio" />);
+    await screen.findByRole("heading", { level: 1 });
+    const u = userEvent.setup();
+    await u.click(screen.getByLabelText("Opción A"));
+    await u.click(screen.getByRole("button", { name: "Continuar" }));
+    await u.click(await screen.findByLabelText("Algo"));
+    await u.click(screen.getByRole("button", { name: "Continuar" }));
+    await screen.findByRole("heading", { name: "Cierre" });
+    await u.click(screen.getByLabelText("Mucho"));
+    await u.click(screen.getByRole("button", { name: "Continuar" }));
+    await u.type(await screen.findByLabelText("Nombre"), "Ana");
+    await u.type(screen.getByLabelText("Correo"), "ana@empresa.co");
+    await u.type(screen.getByLabelText("Organización"), "E");
+    await u.type(screen.getByLabelText("Cargo"), "G");
+    await u.type(screen.getByLabelText("Ciudad"), "B");
+    await u.click(screen.getByLabelText("Autorizo."));
+    await u.click(screen.getByRole("button", { name: "Ver mi resultado" }));
+
+    const titulo = await screen.findByRole("heading", { name: "Su resultado" });
+    await waitFor(() => expect(document.activeElement).toBe(titulo));
+    expect(localStorage.getItem(CLAVE)).toBeNull();
+    const antes = baliza.mock.calls.length;
+    window.dispatchEvent(new Event("pagehide"));
+    expect(baliza.mock.calls.length).toBe(antes);
+    delete window.turnstile;
   });
 });

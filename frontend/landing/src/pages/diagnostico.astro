@@ -4,9 +4,10 @@ import { Asistente } from "../components/diagnostico/Asistente";
 
 // Solo aquí se hidrata React: la página principal no carga JavaScript. Sin navegador no hay almacenamiento que leer, por eso client:only.
 const api = import.meta.env.PUBLIC_ALIX_API ?? "https://api.jherz.tech";
+const sitioTurnstile = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 ---
 <Base titulo="JHERZ.TECH | Diagnóstico de madurez digital" descripcion="Responda el cuestionario gratuito de madurez digital en unos 10 minutos." indexable={false}>
-  <Asistente client:only="react" {api}>
+  <Asistente client:only="react" {api} {sitioTurnstile}>
     <p slot="fallback" class="contenedor">Cargando el cuestionario…</p>
   </Asistente>
   <noscript><p class="contenedor">Para responder el cuestionario necesita activar JavaScript en su navegador.</p></noscript>

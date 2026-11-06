@@ -10,5 +10,6 @@ export default defineConfig({
     url: "http://localhost:4321",
     reuseExistingServer: false,
     timeout: 120_000,
+    env: { PUBLIC_TURNSTILE_SITE_KEY: "sitio-de-prueba" },
   },
 });

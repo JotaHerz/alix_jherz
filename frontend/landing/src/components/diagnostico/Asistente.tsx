@@ -1,9 +1,12 @@
-// Cuestionario generado desde GET /publico/encuesta (REQ-2.2, 2.5-2.8). El registro llega con T17.
+// Cuestionario, registro y resultado (REQ-2.x, 3.x, 4.x). Las preguntas salen de GET /publico/encuesta.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { enviarEvento } from "./eventos";
-import { alternar, avanzar, ESTADO_INICIAL, type Estado, progreso, responder, volver } from "./maquina";
-import { guardar, restaurar } from "./persistencia";
+import { alternar, avanzar, ESTADO_INICIAL, type Estado, progreso, responder, respuestasParaEnviar, volver } from "./maquina";
+import { PasoRegistro } from "./PasoRegistro";
+import { PasoResultado } from "./PasoResultado";
+import { borrar, guardar, restaurar } from "./persistencia";
 import { PreguntaCampo } from "./PreguntaCampo";
+import type { DatosRegistro, Resultado } from "./registro";
 import type { Encuesta } from "./tipos";
 import "./asistente.css";
 
@@ -11,12 +14,14 @@ const SECCION_REGISTRO = "registro"; // el servidor la acepta además de los tí
 
 interface Props {
   api: string;
+  sitioTurnstile?: string;
 }
 
-export function Asistente({ api }: Props) {
+export function Asistente({ api, sitioTurnstile = "" }: Props) {
   const [encuesta, setEncuesta] = useState<Encuesta | null>(null);
   const [fallo, setFallo] = useState(false);
   const [estado, setEstado] = useState<Estado>(ESTADO_INICIAL);
+  const [final, setFinal] = useState<{ resultado: Resultado; datos: DatosRegistro } | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   const contenedor = useRef<HTMLDivElement>(null);
   const yaInicio = useRef(false);
@@ -43,11 +48,11 @@ export function Asistente({ api }: Props) {
   }, [api, cargar]);
 
   useEffect(() => {
-    if (encuesta) guardar(encuesta.version, estado);
-  }, [encuesta, estado]);
+    if (encuesta && !final) guardar(encuesta.version, estado);
+  }, [encuesta, estado, final]);
 
   // Quien cierra o se va a mitad de camino abandona en la sección que tenía a la vista.
-  const seccionActual = encuesta && (estado.paso === "registro" ? SECCION_REGISTRO : encuesta.secciones[estado.seccion].titulo);
+  const seccionActual = encuesta && !final && (estado.paso === "registro" ? SECCION_REGISTRO : encuesta.secciones[estado.seccion].titulo);
   useEffect(() => {
     if (!seccionActual || !yaInicio.current) return;
     const alSalir = () => enviarEvento(api, "abandono_seccion", seccionActual);
@@ -56,7 +61,7 @@ export function Asistente({ api }: Props) {
   }, [api, seccionActual, estado.respuestas]);
 
   // Al cambiar de sección, el foco va al título: un lector de pantalla debe enterarse del cambio.
-  const clavePaso = encuesta ? `${estado.paso}-${estado.seccion}` : null;
+  const clavePaso = encuesta ? (final ? "resultado" : `${estado.paso}-${estado.seccion}`) : null;
   useEffect(() => {
     if (clavePaso === null) return;
     if (seccionMostrada.current !== null && seccionMostrada.current !== clavePaso) {
@@ -91,6 +96,15 @@ export function Asistente({ api }: Props) {
     setEstado(nuevo);
   };
 
+  if (final) {
+    return (
+      <div className="asistente">
+        <h1 className="asistente-titulo" tabIndex={-1} ref={titulo}>Su resultado</h1>
+        <PasoResultado api={api} resultado={final.resultado} datos={final.datos} />
+      </div>
+    );
+  }
+
   const avance = progreso(estado, encuesta);
   const barra = (
     <div className="progreso">
@@ -108,10 +122,16 @@ export function Asistente({ api }: Props) {
       <div className="asistente" ref={contenedor}>
         {barra}
         <h1 className="asistente-titulo" tabIndex={-1} ref={titulo}>Ya casi terminamos</h1>
-        <p className="asistente-texto">Pronto podrá registrarse aquí para ver su resultado y recibir el informe. Sus respuestas quedan guardadas en este navegador.</p>
-        <div className="acciones">
-          <button type="button" className="boton-secundario" onClick={() => setEstado(volver(estado))}>Volver</button>
-        </div>
+        <PasoRegistro
+          api={api}
+          sitioTurnstile={sitioTurnstile}
+          respuestas={respuestasParaEnviar(estado, encuesta)}
+          onVolver={() => setEstado(volver(estado))}
+          onResultado={(resultado, datos) => {
+            borrar(); // REQ-2.7: las respuestas no se quedan en el navegador tras registrarse
+            setFinal({ resultado, datos });
+          }}
+        />
       </div>
     );
   }
