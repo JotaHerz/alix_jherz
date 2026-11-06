@@ -27,7 +27,7 @@ Monolito modular: un backend FastAPI con tres routers y una landing estática.
                                                         │ app/informe      Jinja2 → HTML → PDF          │
                                                         │ app/notificaciones outbox + Resend            │
                                                         └───────────────┬──────────────────────────────┘
-                                                                        │ Postgres 16 + pgvector (Supabase sa-east-1)
+                                                                        │ Postgres 16 + pgvector (Render, virginia)
 ```
 
 Atributos que mandan: privacidad (Ley 1581), conversión (LCP, ≤10 min), mantenibilidad del modelo (YAML), costo bajo.
@@ -157,7 +157,7 @@ CREATE TABLE solicitudes_titular (id uuid PK, correo citext NULL, correo_hash te
   resuelto timestamptz, resuelto_por text);
 ```
 
-`migrar.py` crea la tabla `migraciones (version text PK, aplicada timestamptz)` si no existe y aplica en orden los `.sql` no registrados. `000_base.sql` reemplaza a `esquema.sql` como base de ALIX y crea las extensiones `vector`, `pgcrypto` y `citext`. `docker-compose.yml` deja de montar `esquema.sql`, de modo que Docker y Supabase se crean igual. En Supabase se usa modo sesión o `prepare_threshold=None` (T07b).
+`migrar.py` crea la tabla `migraciones (version text PK, aplicada timestamptz)` si no existe y aplica en orden los `.sql` no registrados. `000_base.sql` reemplaza a `esquema.sql` como base de ALIX y crea las extensiones `vector`, `pgcrypto` y `citext`. `docker-compose.yml` deja de montar `esquema.sql`, de modo que Docker y Render se crean igual. En Render se usa la conexión interna con `PGSSLMODE=require` y `migrar` corre como comando de pre-deploy (T07b).
 
 Enlaces firmados (`seguridad/enlaces.py`): HMAC con `ENLACES_SECRETO` sobre propósito, id y expiración. El GET solo muestra la página; el cambio de estado va en un POST desde un botón explícito y repetirlo no tiene efecto adicional. Al marcar `correo_verificado`, se actualiza el `lead_score` de los diagnósticos de ese prospecto (§5). La expiración se configura por propósito: [SUPUESTO] 30 días los botones de los correos, 7 días la confirmación de una solicitud hecha en `POST /publico/derechos`. El límite de diagnósticos por correo se configura en `config.py` (3 cada 24 h).
 
@@ -197,7 +197,7 @@ Supresión (`POST /admin/derechos/{id}/resolver`), en una transacción: borrar s
 - Datos personales solo en `prospectos`, `autorizaciones`, `registros_diagnostico` y `solicitudes_titular`. `ctx_dolor` no entra por el flujo público. Los logs registran `diagnostico_id`, nunca correo, nombre ni el token de un enlace firmado (filtro de logging probado en T20).
 - Secretos solo en variables de entorno: `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `TURNSTILE_SECRET`, `CAL_WEBHOOK_SECRET`, `ADMIN_CORREO`, `ADMIN_HASH`, `SESION_SECRETO`, `ENLACES_SECRETO`, `CORREO_HASH_SECRETO`, `DATABASE_URL`.
 - CORS solo para `https://www.jherz.tech` (la canónica), `https://jherz.tech` y el dominio de preview en desarrollo.
-- Cifrado en reposo y TLS: lo da Supabase; verificar en su panel y documentarlo.
+- Cifrado en reposo: lo da Render Postgres (AES-256, incluidos los respaldos). TLS: `PGSSLMODE=require` en la conexión interna, sin acceso externo.
 - Transferencia internacional: si la BD o el proveedor de correo están fuera de Colombia, la política debe declararlo. [VERIFICAR con quien redacte la política, D8]
 
 ## 12. Hallazgos del código existente que afectan este plan
@@ -223,4 +223,4 @@ Supresión (`POST /admin/derechos/{id}/resolver`), en una transacción: borrar s
 | Política de datos sin aprobar | Bloquea el paso a producción (D8), no el desarrollo |
 | Informe enviado a un correo ajeno | Snapshot sin sobrescribir, 3 por correo en 24 h, aviso "si no lo solicitaste", botón "No lo solicité / eliminar mis datos", un solo recordatorio; contenido y ofertas solo con correo verificado |
 | Doble envío si el worker cae a mitad | Reserva de 10 min, trabajo fuera de la transacción, clave de idempotencia del proveedor |
-| Migración que solo funciona en Docker | Misma base por `migrar.py` en todos los entornos; T07b contra Supabase de desarrollo |
+| Migración que solo funciona en Docker | Misma base por `migrar.py` en todos los entornos; T07b contra Render Postgres |
