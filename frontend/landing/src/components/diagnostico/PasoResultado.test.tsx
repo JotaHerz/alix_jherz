@@ -74,13 +74,14 @@ describe("bloqueantes", () => {
 });
 
 describe("agenda", () => {
-  it("el botón lleva los datos prellenados y abre aparte", () => {
+  it("el botón asocia el diagnóstico sin datos personales en la URL y abre aparte", () => {
     montar();
     const enlace = screen.getByRole("link", { name: "Agendar sesión de devolución" });
-    const url = new URL(enlace.getAttribute("href")!);
-    expect(url.searchParams.get("name")).toBe("Ana Ruiz");
-    expect(url.searchParams.get("email")).toBe("ana@empresa.co");
+    const href = enlace.getAttribute("href")!;
+    const url = new URL(href);
+    expect([...url.searchParams.keys()]).toEqual(["metadata[diagnostico_id]"]);
     expect(url.searchParams.get("metadata[diagnostico_id]")).toBe("d-1");
+    expect(decodeURIComponent(href)).not.toMatch(/Ana|empresa\.co/);
     expect(enlace.getAttribute("target")).toBe("_blank");
     expect(enlace.getAttribute("rel")).toContain("noreferrer");
   });

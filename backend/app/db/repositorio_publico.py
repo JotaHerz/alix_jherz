@@ -15,6 +15,7 @@ from app.config import config
 from app.diagnostico.lead_score import lead_score_actual
 from app.diagnostico.motor import Diagnostico
 from app.notificaciones.correo import MOTIVO_NO_ENTREGADO, DatosEnvio, DatosSolicitud
+from app.seguridad.enlaces import VIGENCIA_CONFIRMACION_DIAS
 
 CAMPOS_INTERNOS = ("lead_score_inicial", "peso_correo_verificado")
 TRABAJOS_DEL_REGISTRO = ("enviar_informe", "notificar_admin")
@@ -171,7 +172,9 @@ class RepositorioPublico:
                 "p.contenido_confirmado, p.envios_detenidos, r.nombre, r.organizacion, r.cargo, r.ciudad, r.telefono, "
                 "(SELECT a.aceptada FROM autorizaciones a WHERE a.prospecto_id = p.id AND a.finalidad = 'contenido' "
                 " ORDER BY a.fecha DESC LIMIT 1) AS acepta_contenido, "
-                "NOT EXISTS (SELECT 1 FROM diagnosticos o WHERE o.prospecto_id = d.prospecto_id AND o.creado > d.creado) AS mas_reciente "
+                "NOT EXISTS (SELECT 1 FROM diagnosticos o WHERE o.prospecto_id = d.prospecto_id AND o.creado > d.creado) AS mas_reciente, "
+                "EXISTS (SELECT 1 FROM solicitudes_titular s WHERE s.correo = p.correo AND s.tipo = 'supresion' "
+                " AND s.estado = 'pendiente' AND s.confirmada IS NOT NULL) AS supresion_pendiente "
                 "FROM diagnosticos d LEFT JOIN prospectos p ON p.id = d.prospecto_id "
                 "LEFT JOIN registros_diagnostico r ON r.diagnostico_id = d.id WHERE d.id = %s", (diagnostico_id,)).fetchone()
         if fila is None:
@@ -182,12 +185,15 @@ class RepositorioPublico:
             lead_score_inicial=fila["lead_score_inicial"], estado_agenda=fila["estado_agenda"], creado=fila["creado"],
             resultado=fila["resultado"], acepta_contenido=bool(fila["acepta_contenido"]),
             contenido_confirmado=fila["contenido_confirmado"] is not None, envios_detenidos=fila["envios_detenidos"] is not None,
-            mas_reciente=fila["mas_reciente"])
+            mas_reciente=fila["mas_reciente"], supresion_pendiente=fila["supresion_pendiente"])
 
     def marcar_enviado(self, trabajo: dict, referencia: str) -> None:
         with self._conexion() as con:
-            con.execute("UPDATE trabajos SET estado = 'enviado', enviado = now(), proveedor_ref = %s, reservado_hasta = NULL "
-                        "WHERE id = %s", (referencia, trabajo["id"]))
+            # El envío va fuera de la transacción: si entretanto se suprimió al titular, su id en el proveedor no se guarda.
+            con.execute("UPDATE trabajos t SET estado = 'enviado', enviado = now(), reservado_hasta = NULL, proveedor_ref = CASE WHEN "
+                        "EXISTS (SELECT 1 FROM diagnosticos d WHERE d.id::text = t.payload->>'diagnostico_id' AND d.prospecto_id IS NOT NULL) "
+                        "OR EXISTS (SELECT 1 FROM solicitudes_titular s WHERE s.id::text = t.payload->>'solicitud_id' AND s.correo IS NOT NULL) "
+                        "THEN %s::text END WHERE t.id = %s", (referencia, trabajo["id"]))
             if trabajo["tipo"] == "enviar_informe":      # solo desde pendiente: el rebote pudo llegar primero
                 cambio = con.execute("UPDATE diagnosticos SET estado_informe = 'enviado' WHERE id = %s AND estado_informe = 'pendiente' "
                                      "RETURNING id", (trabajo["payload"]["diagnostico_id"],)).fetchone()
@@ -235,17 +241,15 @@ class RepositorioPublico:
                         "WHERE id = (SELECT prospecto_id FROM diagnosticos WHERE id = %s)", (diagnostico_id,))
 
     # --- Agenda (REQ-6.1-6.4) ---------------------------------------------------------------------------
-    def confirmar_agenda(self, diagnostico_id: str) -> dict | None:
-        """"Confirmar y agendar": prueba el buzón, así que verifica. Agendar de verdad lo avisa el webhook. None: ya no hay titular."""
+    def confirmar_agenda(self, diagnostico_id: str) -> bool:
+        """"Confirmar y agendar": prueba el buzón, así que verifica. Agendar de verdad lo avisa el webhook. False: ya no hay titular."""
         with self._conexion() as con:
-            titular = con.execute(
-                "SELECT p.id, p.correo, r.nombre FROM prospectos p JOIN diagnosticos d ON d.prospecto_id = p.id "
-                "JOIN registros_diagnostico r ON r.diagnostico_id = d.id WHERE d.id = %s FOR UPDATE OF p",
-                (diagnostico_id,)).fetchone()
+            titular = con.execute("SELECT p.id FROM prospectos p JOIN diagnosticos d ON d.prospecto_id = p.id "
+                                  "WHERE d.id = %s FOR UPDATE OF p", (diagnostico_id,)).fetchone()
             if titular is None:
-                return None
+                return False
             self._marcar_verificado(con, titular["id"])
-            return {"nombre": titular["nombre"], "correo": titular["correo"]}
+            return True
 
     def _guardar_cita(self, con: psycopg.Connection, diagnostico_id, uid: str, inicio) -> None:
         """Un webhook repetido o tardío no duplica la cita ni revive una que ya cambió de estado."""
@@ -324,6 +328,18 @@ class RepositorioPublico:
             solicitud = con.execute("INSERT INTO solicitudes_titular (correo, tipo, detalle) VALUES (%s, %s, %s) RETURNING id",
                                     (correo, tipo, detalle)).fetchone()
             self._encolar_solicitud(con, "confirmar_derechos", solicitud["id"])
+
+    def purgar_solicitudes_sin_confirmar(self, ahora: datetime) -> int:
+        """Sin confirmar, el enlace ya venció y nadie las puede atender: el correo y el texto libre no tienen por qué quedarse.
+
+        Nunca se verificó el buzón, así que lo escrito pudo ser de un tercero. Un día de margen sobre la vigencia del enlace.
+        """
+        vencidas = "FROM solicitudes_titular WHERE confirmada IS NULL AND creado < %s - make_interval(days => %s)"
+        parametros = (ahora, VIGENCIA_CONFIRMACION_DIAS + 1)
+        with self._conexion() as con:
+            # Sin la fila, una supresión posterior ya no encontraría el id del correo de confirmación en el proveedor.
+            con.execute(f"UPDATE trabajos SET proveedor_ref = NULL WHERE payload->>'solicitud_id' IN (SELECT id::text {vencidas})", parametros)
+            return con.execute(f"DELETE {vencidas}", parametros).rowcount
 
     def datos_solicitud(self, solicitud_id: str) -> DatosSolicitud | None:
         with self._conexion() as con:

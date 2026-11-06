@@ -53,7 +53,8 @@ class Configuracion(BaseSettings):
     enlaces_secreto: str = ""                            # sin secreto no se firman enlaces
     alix_correo_remitente: str = "JHERZ.TECH <diagnostico@jherz.tech>"   # D4
     alix_url_publica: str = "https://api.jherz.tech"     # base de los enlaces firmados
-    alix_worker_activo: bool = False                     # True en producción; apagado, nada se envía
+    alix_url_landing: str = "https://www.jherz.tech"     # base de la política y del canal de derechos en los correos
+    alix_worker_activo: bool = False                    # True en producción; apagado, nada se envía
 
     @field_validator("alix_cors_origenes")
     @classmethod

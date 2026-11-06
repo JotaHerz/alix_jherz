@@ -61,6 +61,36 @@ def hash_correo(correo: str) -> str:
     return hmac.new(config.correo_hash_secreto.encode(), correo.strip().lower().encode(), hashlib.sha256).hexdigest()
 
 
+def _citas_vigentes(con: psycopg.Connection, correo: str) -> list[dict]:
+    """Sin fecha cuenta como vigente: el webhook la traía ilegible y no se sabe si ya pasó."""
+    return con.execute(
+        "SELECT c.proveedor_ref, c.inicio FROM citas c JOIN diagnosticos d ON d.id = c.diagnostico_id "
+        "JOIN prospectos p ON p.id = d.prospecto_id WHERE p.correo = %s AND c.estado = 'confirmada' "
+        "AND (c.inicio IS NULL OR c.inicio > now()) ORDER BY c.inicio", (correo,)).fetchall()
+
+
+def _organizaciones_con_plan(con: psycopg.Connection, correo: str) -> list[str]:
+    filas = con.execute("SELECT o.id FROM organizaciones o JOIN diagnosticos d ON d.organizacion_id = o.id "
+                        "JOIN prospectos p ON p.id = d.prospecto_id WHERE p.correo = %s AND o.plan IS NOT NULL", (correo,)).fetchall()
+    return [str(f["id"]) for f in filas]
+
+
+def _cortar_vinculos_con_proveedores(con: psycopg.Connection, prospecto_id, correo: str) -> list[dict]:
+    """Con el uid de Cal.com o el id de Resend, el diagnóstico sin titular se podría volver a unir a una persona.
+
+    Devuelve las citas futuras: siguen en Cal.com, y alguien debe cancelarlas allí.
+    """
+    condicion = "SELECT id FROM diagnosticos WHERE prospecto_id = %s"
+    con.execute(f"{condicion} FOR UPDATE", (prospecto_id,))       # un webhook simultáneo no debe dejar una cita sin titular
+    por_cancelar = _citas_vigentes(con, correo)
+    con.execute(f"DELETE FROM citas WHERE diagnostico_id IN ({condicion})", (prospecto_id,))
+    con.execute(f"UPDATE trabajos SET proveedor_ref = NULL WHERE payload->>'diagnostico_id' IN (SELECT id::text FROM ({condicion}) d)",
+                (prospecto_id,))
+    con.execute("UPDATE trabajos SET proveedor_ref = NULL WHERE payload->>'solicitud_id' IN "
+                "(SELECT id::text FROM solicitudes_titular WHERE correo = %s)", (correo,))
+    return por_cancelar
+
+
 def _borrar_titular(con: psycopg.Connection, correo: str) -> dict:
     """Borra todo lo del titular en la transacción de quien llama (plan §8). [VALIDAR LEGAL D8]
 
@@ -70,7 +100,8 @@ def _borrar_titular(con: psycopg.Connection, correo: str) -> dict:
     """
     prospecto = con.execute("SELECT id FROM prospectos WHERE correo = %s FOR UPDATE", (correo,)).fetchone()
     if prospecto is None:
-        return {"organizaciones_eliminadas": [], "organizaciones_conservadas": []}
+        return {"organizaciones_eliminadas": [], "organizaciones_conservadas": [], "citas_por_cancelar": []}
+    citas_por_cancelar = _cortar_vinculos_con_proveedores(con, prospecto["id"], correo)
     con.execute("DELETE FROM registros_diagnostico WHERE diagnostico_id IN (SELECT id FROM diagnosticos WHERE prospecto_id = %s)",
                 (prospecto["id"],))
     organizaciones = con.execute(
@@ -83,7 +114,8 @@ def _borrar_titular(con: psycopg.Connection, correo: str) -> dict:
     con.execute("UPDATE diagnosticos SET hash_cuerpo = NULL WHERE prospecto_id = %s", (prospecto["id"],))
     con.execute("DELETE FROM prospectos WHERE id = %s", (prospecto["id"],))
     return {"organizaciones_eliminadas": eliminadas,
-            "organizaciones_conservadas": [str(o["id"]) for o in organizaciones if o["plan"] is not None]}
+            "organizaciones_conservadas": [str(o["id"]) for o in organizaciones if o["plan"] is not None],
+            "citas_por_cancelar": citas_por_cancelar}
 
 
 @dataclass(frozen=True)
@@ -139,9 +171,16 @@ class RepositorioAdmin:
     def solicitudes(self) -> list[dict]:
         """Solo las confirmadas: lo demás no ha pasado la verificación del titular (REQ-8.1). Primero las pendientes."""
         with self._conexion() as con:
-            return con.execute("SELECT id, correo, tipo, detalle, estado, creado, confirmada, resuelto, resuelto_por "
-                               "FROM solicitudes_titular WHERE confirmada IS NOT NULL "
-                               "ORDER BY estado = 'pendiente' DESC, creado DESC LIMIT 200").fetchall()
+            filas = con.execute("SELECT id, correo, tipo, detalle, estado, creado, confirmada, resuelto, resuelto_por "
+                                "FROM solicitudes_titular WHERE confirmada IS NOT NULL "
+                                "ORDER BY estado = 'pendiente' DESC, creado DESC LIMIT 200").fetchall()
+            return [self._con_lo_que_quedara_por_revisar(con, f) for f in filas]
+
+    def _con_lo_que_quedara_por_revisar(self, con: psycopg.Connection, fila: dict) -> dict:
+        """Se muestra antes de aprobar: después se borra, y un doble clic o una recarga perderían el aviso de la respuesta."""
+        pendiente = fila["tipo"] == "supresion" and fila["estado"] == "pendiente" and fila["correo"]
+        return {**fila, "citas_por_cancelar": _citas_vigentes(con, fila["correo"]) if pendiente else [],
+                "organizaciones_con_plan": _organizaciones_con_plan(con, fila["correo"]) if pendiente else []}
 
     def resolver(self, solicitud_id: str, resuelto_por: str) -> dict:
         """Todo o nada. Una supresión cierra además las demás solicitudes del titular, que también llevan su correo."""
@@ -157,7 +196,7 @@ class RepositorioAdmin:
             if s["tipo"] != "supresion":
                 con.execute("UPDATE solicitudes_titular SET estado = 'atendida', resuelto = now(), resuelto_por = %s WHERE id = %s",
                             (resuelto_por, solicitud_id))
-                return {"estado": "atendida", "organizaciones_eliminadas": [], "organizaciones_conservadas": []}
+                return {"estado": "atendida", "organizaciones_eliminadas": [], "organizaciones_conservadas": [], "citas_por_cancelar": []}
             huella = hash_correo(s["correo"])        # antes de borrar: sin secreto no se toca nada
             resultado = _borrar_titular(con, s["correo"])
             con.execute("UPDATE solicitudes_titular SET correo = NULL, detalle = NULL, correo_hash = %s, estado = 'atendida', "
@@ -179,6 +218,8 @@ class RepositorioAdmin:
             organizacion_id = con.execute("INSERT INTO organizaciones (nombre, sector) VALUES (%s, %s) RETURNING id",
                                           (d["nombre"], d["sector"])).fetchone()["id"]    # sin plan (CLAUDE.md, regla 7)
             for pregunta_id, valor in d["respuestas"].items():
+                if valor is None or valor == "":     # opcional sin responder: guardarla corrompería la lectura de la consola
+                    continue
                 # El origen es el diagnóstico, no el nombre de quien respondió: así no se copia un dato personal.
                 con.execute("INSERT INTO respuestas_encuesta (organizacion_id, pregunta_id, valor, respondido_por) "
                             "VALUES (%s, %s, %s, %s)",

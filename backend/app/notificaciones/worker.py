@@ -12,6 +12,7 @@ from app.notificaciones.outbox import COLOMBIA, procesar_siguiente
 INTERVALO_SEGUNDOS = 20.0
 TIEMPO_PARA_DETENER_SEGUNDOS = 30.0
 NOMBRE_HILO = "alix-worker"
+LARGO_MINIMO_SECRETO = 32
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +67,14 @@ class Worker:
             self._parar.wait(self._intervalo)
 
 
+def tarea_diaria(repo: RepositorioPublico) -> Callable[[datetime], None]:
+    """Ambas son idempotentes, como exige `TareaDiaria`."""
+    def tarea(ahora: datetime) -> None:
+        repo.encolar_recordatorios(ahora)
+        repo.purgar_solicitudes_sin_confirmar(ahora)
+    return tarea
+
+
 def crear_worker() -> Worker:
     """Falla al arrancar si falta configuración: es peor descubrirlo con los informes ya marcados como no entregados."""
     requeridos = {"RESEND_API_KEY": config.resend_api_key, "ADMIN_CORREO": config.admin_correo,
@@ -73,9 +82,11 @@ def crear_worker() -> Worker:
     faltantes = [nombre for nombre, valor in requeridos.items() if not valor]
     if faltantes:
         raise RuntimeError(f"ALIX_WORKER_ACTIVO exige: {', '.join(faltantes)}")
+    if len(config.enlaces_secreto) < LARGO_MINIMO_SECRETO:     # con un secreto débil, un enlace propio permite adivinarlo sin conexión
+        raise RuntimeError(f"ENLACES_SECRETO debe tener al menos {LARGO_MINIMO_SECRETO} caracteres.")
     repo = RepositorioPublico()
     proveedor = ProveedorResend(config.resend_api_key)
-    diaria = TareaDiaria(repo.encolar_recordatorios)
+    diaria = TareaDiaria(tarea_diaria(repo))
 
     def ciclo() -> bool:
         diaria.correr_si_toca()

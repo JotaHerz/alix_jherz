@@ -35,6 +35,11 @@
     {% endfor %}
   </td></tr>
   {% endif %}
+  {% if url_derechos %}
+  <tr><td style="padding:0 28px 18px;font-size:12.5px;line-height:1.5;color:#5b6673;">
+    <p style="margin:0;">Sus datos: <a href="{{ url_derechos }}" style="color:#0b5563;">consultar, actualizar o eliminar</a> · <a href="{{ url_politica }}" style="color:#0b5563;">política de tratamiento de datos</a></p>
+  </td></tr>
+  {% endif %}
   <tr><td style="padding:14px 28px;background:#f8fafb;font-size:12px;color:#7a8591;">JHERZ.TECH · Datos que deciden. Tecnología que transforma</td></tr>
 </table>
 </td></tr>

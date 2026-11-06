@@ -48,6 +48,8 @@ MENSAJES_POR_CAMPO = {
     "consentimiento.acepta_informe_contacto": AUTORIZACION_NECESARIA,
 }
 _CORREO = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+_ENLACE = re.compile(r"://|\bwww\.", re.IGNORECASE)
+MENSAJE_SIN_ENLACES = "Escriba este dato sin enlaces ni direcciones web."
 
 _limitador = LimitadorPorIP(config.alix_limite_ip_max, config.alix_limite_ip_ventana_segundos)
 _limitador_eventos = LimitadorPorIP(config.alix_limite_eventos_max, config.alix_limite_ip_ventana_segundos)
@@ -58,6 +60,16 @@ def _sin_caracteres_de_control(valor: str) -> str:
     """Postgres no acepta el carácter nulo y los saltos de línea no tienen lugar en estos campos."""
     if any(unicodedata.category(c) == "Cc" for c in valor):
         raise PydanticCustomError("texto", "Este dato tiene caracteres no válidos.")
+    return valor
+
+
+def _sin_enlaces(valor: str) -> str:
+    """No están verificados: la organización va en el PDF al titular y todos van al correo del administrador.
+
+    Solo enlaces explícitos: buscar dominios sueltos rechazaba datos reales como "DR.JUAN" o "STA.MARTA". El nombre ya no llega al titular.
+    """
+    if _ENLACE.search(unicodedata.normalize("NFKC", valor)):
+        raise PydanticCustomError("texto", MENSAJE_SIN_ENLACES)
     return valor
 
 
@@ -84,10 +96,10 @@ class _Estricto(BaseModel):
 
 class Registro(_Estricto):
     correo: Annotated[_texto(254), AfterValidator(_correo_valido)]
-    nombre: _texto(200)
-    organizacion: _texto(200)
-    cargo: _texto(200)
-    ciudad: _texto(200)
+    nombre: Annotated[_texto(200), AfterValidator(_sin_enlaces)]
+    organizacion: Annotated[_texto(200), AfterValidator(_sin_enlaces)]
+    cargo: Annotated[_texto(200), AfterValidator(_sin_enlaces)]
+    ciudad: Annotated[_texto(200), AfterValidator(_sin_enlaces)]
     telefono: _texto(30) | None = None
 
 
@@ -286,7 +298,7 @@ def _pagina(html: str, codigo: int = 200) -> HTMLResponse:
 
 def _enlace_rechazado() -> HTMLResponse:
     return _pagina(pagina_enlace("Este enlace no es válido", "Puede que haya vencido o que esté incompleto. "
-                                 "Revise el enlace del correo o escríbanos si necesita ayuda."), 400)
+                                 "Revise el enlace del correo o use las opciones de abajo."), 400)
 
 
 def _diagnostico_de_rebote(evento: object) -> str | None:
@@ -312,9 +324,12 @@ def _ver_enlace(token: str, proposito: str, titulo: str, texto: str, boton: str)
     return _pagina(pagina_enlace(titulo, texto, boton=boton))
 
 
-def _url_agenda_prellenada(base: str, titular: dict, diagnostico_id: str) -> str:
-    """REQ-6.1. Los metadatos vuelven en el webhook y asocian la cita [VERIFICAR en T21]. Nombre y correo salen hacia Cal.com: declararlo en la política (D8)."""
-    consulta = urlencode({"name": titular["nombre"], "email": titular["correo"], "metadata[diagnostico_id]": diagnostico_id})
+def _url_agenda(base: str, diagnostico_id: str) -> str:
+    """REQ-6.1. Sin nombre ni correo: quedarían en el historial del navegador y en los registros de Cal.com, y la persona los escribe allá.
+
+    Los metadatos vuelven en el webhook y asocian la cita [VERIFICAR en T21].
+    """
+    consulta = urlencode({"metadata[diagnostico_id]": diagnostico_id})
     return f"{base}{'&' if urlsplit(base).query else '?'}{consulta}"
 
 
@@ -385,12 +400,11 @@ def agendar(token: str, repo: RepositorioPublico = Depends(obtener_repositorio))
         diagnostico_id = verificar_enlace(token, "agendar")
     except EnlaceInvalido:
         return _enlace_rechazado()
-    titular = repo.confirmar_agenda(diagnostico_id)
-    if titular is None:
+    if not repo.confirmar_agenda(diagnostico_id):
         return _pagina(pagina_enlace("Este diagnóstico ya no está disponible", "Si necesita ayuda, escríbanos."))
     if not config.alix_url_agenda:
         return _pagina(pagina_enlace("Correo confirmado", "Gracias. Le escribiremos para coordinar la sesión."))
-    return RedirectResponse(_url_agenda_prellenada(config.alix_url_agenda, titular, diagnostico_id), status_code=303,
+    return RedirectResponse(_url_agenda(config.alix_url_agenda, diagnostico_id), status_code=303,
                             headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 

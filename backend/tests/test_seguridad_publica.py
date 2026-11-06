@@ -15,7 +15,7 @@ from app.seguridad.turnstile import TurnstileNoDisponible, verificar
     (["1.1.1.1", "203.0.113.7"], 1, "203.0.113.7"),                # cabeceras duplicadas: manda la última
     (["1.1.1.1, 203.0.113.7, 10.0.0.1"], 2, "203.0.113.7"),
     (["  203.0.113.7  "], 1, "203.0.113.7"),
-    (["2001:DB8:0:0::1"], 1, "2001:db8::1"),                       # forma canónica: no se evade cambiando la escritura
+    (["2001:DB8:0:0::1"], 1, "2001:db8::/64"),                     # forma canónica, por red /64: no se evade cambiando la escritura ni la dirección
 ])
 def test_toma_la_posicion_configurada_contando_desde_la_derecha(cabeceras, saltos, esperada):
     assert ip_cliente(cabeceras, saltos, "10.9.9.9") == esperada

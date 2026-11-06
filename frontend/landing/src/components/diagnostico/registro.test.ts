@@ -115,14 +115,13 @@ describe("enviarDiagnostico", () => {
 });
 
 describe("urlAgenda", () => {
-  it("prellena y codifica nombre, correo y diagnóstico", () => {
-    const url = new URL(urlAgenda("https://cal.com/jherz/devolucion", { ...DATOS, nombre: "Ana & Cía" }, "d-1"));
-    expect(url.searchParams.get("name")).toBe("Ana & Cía");
-    expect(url.searchParams.get("email")).toBe("ana@empresa.co");
+  it("lleva solo el diagnóstico: ningún dato personal en la URL", () => {
+    const url = new URL(urlAgenda("https://cal.com/jherz/devolucion", "d-1"));
+    expect([...url.searchParams.keys()]).toEqual(["metadata[diagnostico_id]"]);
     expect(url.searchParams.get("metadata[diagnostico_id]")).toBe("d-1");
   });
 
   it("conserva los parámetros de la URL configurada", () => {
-    expect(new URL(urlAgenda("https://cal.com/x?duration=30", DATOS, "d")).searchParams.get("duration")).toBe("30");
+    expect(new URL(urlAgenda("https://cal.com/x?duration=30", "d")).searchParams.get("duration")).toBe("30");
   });
 });

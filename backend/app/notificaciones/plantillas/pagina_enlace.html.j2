@@ -13,6 +13,8 @@
   p { margin: 0 0 20px; }
   button { padding: 12px 22px; border: 0; background: #02060d; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   button:focus-visible { outline: 3px solid #0b7285; outline-offset: 2px; }
+  .pie { margin-top: 32px; font-size: 14px; color: #4a5563; }
+  .pie a { color: #0b5f6e; }
 </style>
 </head>
 <body>
@@ -23,6 +25,7 @@
   {% if boton %}
   <form method="post"><button type="submit">{{ boton }}</button></form>
   {% endif %}
+  <p class="pie">¿Necesita ayuda? Escriba a <a href="mailto:soluciones@jherz.tech">soluciones@jherz.tech</a>. <a href="{{ url_politica }}">Política de tratamiento de datos</a> · <a href="{{ url_derechos }}">Consultar, actualizar o eliminar mis datos</a></p>
 </main>
 </body>
 </html>

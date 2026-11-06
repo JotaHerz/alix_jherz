@@ -202,7 +202,8 @@ def test_informe_lleva_el_pdf_adjunto_y_no_un_informe_en_linea():
 
 def test_informe_lleva_los_botones_firmados():
     enlaces = _enlaces(correo_informe(_datos(), PDF))
-    assert set(enlaces) == {"Agendar", "No lo solicité / eliminar mis datos"}
+    assert set(enlaces) == {"Agendar", "No lo solicité / eliminar mis datos", "consultar, actualizar o eliminar",
+                            "política de tratamiento de datos"}      # REQ-8.1: el canal va en cada correo
     token = enlaces["Agendar"].rsplit("/", 1)[1]
     assert enlaces["Agendar"].startswith("https://api.ejemplo.co/publico/agendar/")
     assert verificar(token, "agendar", AHORA) == ID
@@ -251,8 +252,9 @@ def test_el_recordatorio_trae_detener_envios_y_agendar():
     assert enlaces["Detener estos envíos"].startswith("https://api.ejemplo.co/publico/envios/detener/")
 
 
-def test_el_nombre_se_escapa():
-    mensaje = correo_informe(_datos(nombre="<script>alert(1)</script>"), PDF)
+def test_el_nombre_se_escapa_en_el_unico_correo_que_lo_lleva():
+    """T20: el correo al titular ya no lleva el nombre; el del administrador sí."""
+    mensaje = correo_admin(_datos(nombre="<script>alert(1)</script>"))
     assert "<script>" not in mensaje.html and "&lt;script&gt;" in mensaje.html
 
 

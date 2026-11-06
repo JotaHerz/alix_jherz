@@ -6,13 +6,20 @@ from collections import deque
 from collections.abc import Callable
 
 IP_DESCONOCIDA = "desconocida"
+PREFIJO_IPV6 = 64
 
 
 def _ip_canonica(valor: str) -> str | None:
+    """Una red IPv6 /64 suele ser de un solo cliente: contar cada dirección daría contadores ilimitados."""
     try:
-        return str(ipaddress.ip_address(valor))
+        ip = ipaddress.ip_address(valor)
     except ValueError:
         return None
+    if ip.version == 4:
+        return str(ip)
+    if ip.ipv4_mapped:
+        return str(ip.ipv4_mapped)
+    return str(ipaddress.ip_network(f"{ip}/{PREFIJO_IPV6}", strict=False))
 
 
 def ip_cliente(cabeceras_xff: list[str], saltos: int, ip_conexion: str | None) -> str:
@@ -22,7 +29,7 @@ def ip_cliente(cabeceras_xff: list[str], saltos: int, ip_conexion: str | None) -
     """
     valores = [v.strip() for cabecera in cabeceras_xff for v in cabecera.split(",")]
     canonica = _ip_canonica(valores[-saltos]) if len(valores) >= saltos else None
-    return canonica or ip_conexion or IP_DESCONOCIDA
+    return canonica or (_ip_canonica(ip_conexion) or ip_conexion if ip_conexion else IP_DESCONOCIDA)
 
 
 class LimitadorPorIP:

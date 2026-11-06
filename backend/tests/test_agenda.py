@@ -22,7 +22,7 @@ SECRETO = "secreto-de-cal"
 class RepoFalso:
     def __init__(self):
         self.llamadas: list[tuple] = []
-        self.titular: dict | None = {"nombre": "Ana Ruiz & Cía", "correo": "ana+x@empresa.co"}
+        self.titular = True
 
     def confirmar_agenda(self, diagnostico_id):
         self.llamadas.append(("confirmar", diagnostico_id))
@@ -90,12 +90,12 @@ def test_enlace_alterado_vencido_o_de_otro_proposito_se_rechaza(cliente, repo, m
     assert repo.llamadas == []
 
 
-def test_el_post_confirma_y_redirige_con_los_datos_prellenados_y_codificados(cliente, repo):
+def test_el_post_confirma_y_redirige_solo_con_el_diagnostico_sin_datos_personales(cliente, repo):
     respuesta = cliente.post(f"/publico/agendar/{_token()}")
     assert respuesta.status_code == 303 and repo.llamadas == [("confirmar", ID)]
     url = urlsplit(respuesta.headers["location"])
     assert f"{url.scheme}://{url.netloc}{url.path}" == "https://cal.com/jherz/devolucion"
-    assert parse_qs(url.query) == {"name": ["Ana Ruiz & Cía"], "email": ["ana+x@empresa.co"], "metadata[diagnostico_id]": [ID]}
+    assert parse_qs(url.query) == {"metadata[diagnostico_id]": [ID]}
 
 
 def test_la_redireccion_no_se_guarda_ni_filtra_el_token(cliente):

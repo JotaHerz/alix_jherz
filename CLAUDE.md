@@ -81,6 +81,7 @@ python -m app.db.migrar                 # migraciones SQL pendientes
 pytest -m db                            # pruebas contra Postgres, en bases temporales (`pytest` solo las omite)
 cd frontend/landing && npm run dev      # landing en http://localhost:4321 (desde T15)
 npm test                                # Vitest · npx playwright test → E2E
+npm run test:flujo                      # E2E completo contra API y Postgres reales, con correo falso (necesita Docker; DATABASE_URL con :5433 en este equipo)
 ```
 
 En Windows usa `python` (no `python3`) y un entorno en `backend/.venv`. Las pruebas de PDF

@@ -164,11 +164,16 @@ def entrar(request: Request, crudo: bytes = Depends(leer_cuerpo),
     conexion = request.client.host if request.client else None
     if not limitador.permitir(ip_cliente(request.headers.getlist("x-forwarded-for"), config.alix_ip_saltos_proxy, conexion)):
         return _pagina_login(429, "Demasiados intentos. Intente más tarde.", {"Retry-After": str(limitador.ventana_segundos)})
-    contrasena = parse_qs(crudo.decode("utf-8", "replace"), max_num_fields=5).get("contrasena", [""])[0]
+    try:
+        contrasena = parse_qs(crudo.decode("utf-8", "replace"), max_num_fields=5).get("contrasena", [""])[0]
+    except ValueError:       # más campos de los que tiene el formulario
+        return _pagina_login(401, "La contraseña no es correcta.")
     try:
         correcta = sesion_admin.contrasena_valida(contrasena)
     except sesion_admin.ConfiguracionInvalida:
         return _pagina_login(503, "El acceso no está configurado.")
+    except sesion_admin.VerificacionOcupada:
+        return _pagina_login(503, "Hay demasiados intentos en este momento. Intente de nuevo en unos segundos.", {"Retry-After": "5"})
     if not correcta:
         return _pagina_login(401, "La contraseña no es correcta.")
     respuesta = RedirectResponse("/admin/", status_code=303)
@@ -253,7 +258,7 @@ def listar_derechos(repo: RepositorioAdmin = Depends(obtener_repositorio)) -> di
 
 @protegido.get("/derechos/ver", response_class=HTMLResponse)
 def ver_derechos(repo: RepositorioAdmin = Depends(obtener_repositorio)) -> HTMLResponse:
-    return _pagina("admin_derechos.html.j2", solicitudes=repo.solicitudes())
+    return _pagina("admin_derechos.html.j2", solicitudes=repo.solicitudes(), por_revisar=None, zona=COLOMBIA)
 
 
 @protegido.post("/derechos/{solicitud_id}/resolver", response_model=None)
@@ -269,9 +274,12 @@ def resolver_derechos(solicitud_id: uuid.UUID, request: Request,
         raise HTTPException(409, "El titular aún no confirma esta solicitud.") from None
     except SecretoFaltante:
         raise HTTPException(503, "Falta CORREO_HASH_SECRETO: no se borró nada.") from None
-    if _quiere_html(request):
-        return RedirectResponse("/admin/derechos/ver", status_code=303)
-    return resultado
+    if not _quiere_html(request):
+        return resultado
+    # Lo que queda por revisar solo se conoce ahora: los datos ya se borraron y redirigir lo perdería.
+    if resultado.get("organizaciones_conservadas") or resultado.get("citas_por_cancelar"):
+        return _pagina("admin_derechos.html.j2", solicitudes=repo.solicitudes(), por_revisar=resultado, zona=COLOMBIA)
+    return RedirectResponse("/admin/derechos/ver", status_code=303)
 
 
 router.include_router(protegido)

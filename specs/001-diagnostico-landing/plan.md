@@ -177,7 +177,7 @@ Supresión (`POST /admin/derechos/{id}/resolver`), en una transacción: borrar s
 - Radar en SVG propio (8 ejes), sin librería de gráficos.
 - Validación de campos en cliente idéntica a la del servidor (correo, longitudes); el servidor es la autoridad.
 - Eventos de embudo con `navigator.sendBeacon` y un `Blob` de tipo `text/plain`: con JSON, el envío entre orígenes pide un preflight con credenciales que la API no permite.
-- Agenda: botón de la pantalla de resultado que abre Cal.com con `name`, `email` y `metadata[diagnostico_id]` prellenados; no verifica el correo. El botón del correo pasa por `/publico/agendar/{token}`.
+- Agenda: botón de la pantalla de resultado que abre Cal.com solo con `metadata[diagnostico_id]`; nombre y correo los escribe la persona allá, para que no queden en la URL (decisión de Jacob, T20). No verifica el correo. El botón del correo pasa por `/publico/agendar/{token}`.
 
 ## 10. Estrategia de pruebas
 

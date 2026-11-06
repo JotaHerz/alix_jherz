@@ -20,10 +20,17 @@ LARGO_MINIMO_SECRETO = 32
 _verificador = PasswordHasher()
 _revocadas: dict[str, int] = {}      # id de la sesión → vencimiento, para poder olvidarla cuando ya no valga
 _candado = threading.Lock()
+MAX_VERIFICACIONES_SIMULTANEAS = 2
+ESPERA_VERIFICACION_SEGUNDOS = 2.0
+_verificaciones = threading.BoundedSemaphore(MAX_VERIFICACIONES_SIMULTANEAS)
 
 
 class ConfiguracionInvalida(Exception):
     """El hash guardado no es un hash argon2. Lleva a un 503, no a un "contraseña incorrecta" que despiste."""
+
+
+class VerificacionOcupada(Exception):
+    """Hay demasiados intentos de inicio de sesión al mismo tiempo. Lleva a un 503 con Retry-After."""
 
 
 def configurada() -> bool:
@@ -31,12 +38,20 @@ def configurada() -> bool:
 
 
 def contrasena_valida(contrasena: str) -> bool:
+    """Con tope: cada verificación reserva unos 64 MiB, y el límite por IP no impide que muchas IP entren a la vez.
+
+    La espera también tiene tope: estos hilos son los mismos que atienden el registro público y el health check.
+    """
+    if not _verificaciones.acquire(timeout=ESPERA_VERIFICACION_SEGUNDOS):
+        raise VerificacionOcupada
     try:
         return _verificador.verify(config.admin_hash, contrasena)
     except InvalidHashError as error:
         raise ConfiguracionInvalida from error
     except VerificationError:
         return False
+    finally:
+        _verificaciones.release()
 
 
 def _ahora(ahora: datetime | None) -> int:

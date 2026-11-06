@@ -1,0 +1,18 @@
+---
+import Base from "../layouts/Base.astro";
+import { FormularioDerechos } from "../components/derechos/FormularioDerechos";
+
+// REQ-8.1: el canal que se indica en la política y en cada correo. No depende de los enlaces firmados, que vencen.
+const api = import.meta.env.PUBLIC_ALIX_API ?? "https://api.jherz.tech";
+---
+<Base titulo="JHERZ.TECH | Sus datos personales" descripcion="Consulte, actualice o pida la eliminación de sus datos personales." indexable={false}>
+  <section class="contenedor derechos">
+    <p class="etiqueta">Datos personales</p>
+    <h1>Consultar, actualizar o eliminar sus datos</h1>
+    <p>Escriba el correo con el que hizo su diagnóstico. Le enviaremos a ese correo un enlace para confirmar la solicitud; sin esa confirmación no la atendemos. Conozca más en la <a href="/politica-datos">política de tratamiento de datos</a>.</p>
+    <FormularioDerechos client:only="react" {api}>
+      <p slot="fallback">Cargando el formulario…</p>
+    </FormularioDerechos>
+    <noscript><p>Para usar este formulario necesita activar JavaScript. También puede escribir a <a href="mailto:soluciones@jherz.tech">soluciones@jherz.tech</a>.</p></noscript>
+  </section>
+</Base>

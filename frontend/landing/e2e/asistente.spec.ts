@@ -1,5 +1,6 @@
 // T16: el asistente en un navegador real, con la API simulada. El flujo contra la API real se comprueba aparte.
 import { expect, type Page, test } from "@playwright/test";
+import { sinViolacionesSerias } from "./axe";
 
 const ENCUESTA = {
   version: 7,
@@ -146,6 +147,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 1366, height: 768 
     await expect(page.getByLabel("Autorizo la finalidad uno.")).not.toBeChecked();
     await expect(page.getByLabel("Autorizo la finalidad dos.")).not.toBeChecked();
     await llenarRegistro(page);
+    await sinViolacionesSerias(page);
     if (process.env.ALIX_CAPTURAS) await page.screenshot({ path: `${process.env.ALIX_CAPTURAS}/registro-${viewport.width}.png`, fullPage: true });
     await page.getByRole("button", { name: "Ver mi resultado" }).dblclick();
 
@@ -153,6 +155,7 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 1366, height: 768 
     expect(envios).toBe(1);
     await expect(page.locator("[data-eje]")).toHaveCount(8);
     await expect(page.getByRole("link", { name: "Agendar sesión de devolución" })).toBeVisible();
+    await sinViolacionesSerias(page);
     const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(sobra).toBeLessThanOrEqual(0);
     if (process.env.ALIX_CAPTURAS) await page.screenshot({ path: `${process.env.ALIX_CAPTURAS}/resultado-${viewport.width}.png`, fullPage: true });

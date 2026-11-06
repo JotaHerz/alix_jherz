@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "test": "vitest run && astro check && playwright test",
     "test:e2e": "playwright test",
+    "test:flujo": "playwright test -c playwright.flujo.config.ts",
     "test:unit": "vitest run"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.10.2",
     "@playwright/test": "^1.65.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.8",

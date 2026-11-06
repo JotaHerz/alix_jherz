@@ -38,8 +38,7 @@ AHORA = datetime.now(timezone.utc)
 def test_confirmar_verifica_y_suma_el_peso_sin_cambiar_el_inicial(repo, url):
     diagnostico = _diagnostico(repo, url)
     _ejecutar(url, "UPDATE diagnosticos SET lead_score_inicial = 50, lead_score = 50, peso_correo_verificado = 7 WHERE id = %s", diagnostico)
-    titular = repo.confirmar_agenda(diagnostico)
-    assert titular == {"nombre": "Ana Ruiz", "correo": "ana@empresa.co"}
+    assert repo.confirmar_agenda(diagnostico) is True
     assert _filas(url, "SELECT correo_verificado FROM prospectos")[0]["correo_verificado"] is not None
     fila = _filas(url, "SELECT lead_score, lead_score_inicial FROM diagnosticos WHERE id = %s", diagnostico)[0]
     assert fila == {"lead_score": 57, "lead_score_inicial": 50}
@@ -61,11 +60,11 @@ def test_confirmar_no_marca_la_sesion_como_agendada(repo, url):
     assert _estado(url, diagnostico) == "sin_agendar" and _filas(url, "SELECT id FROM citas") == []
 
 
-def test_sin_titular_devuelve_none(repo, url):
+def test_sin_titular_devuelve_false(repo, url):
     diagnostico = _diagnostico(repo, url)
     _ejecutar(url, "DELETE FROM prospectos")
-    assert repo.confirmar_agenda(diagnostico) is None
-    assert repo.confirmar_agenda(str(uuid.uuid4())) is None
+    assert repo.confirmar_agenda(diagnostico) is False
+    assert repo.confirmar_agenda(str(uuid.uuid4())) is False
 
 
 # --- Citas ---------------------------------------------------------------------------------------------

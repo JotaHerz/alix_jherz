@@ -41,7 +41,7 @@ export function PasoResultado({ api, resultado, datos }: Props) {
         {resultado.url_agenda ? (
           <a
             className="boton"
-            href={urlAgenda(resultado.url_agenda, datos, resultado.diagnostico_id)}
+            href={urlAgenda(resultado.url_agenda, resultado.diagnostico_id)}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => enviarEvento(api, "clic_agendar")}

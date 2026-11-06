@@ -8,6 +8,7 @@ from starlette.types import Receive, Scope, Send
 from app.api import admin, publico
 from app.config import config
 from app.notificaciones.worker import crear_worker
+from app.seguridad.logs import instalar_filtro
 
 
 class CORSPublico(CORSMiddleware):
@@ -33,6 +34,7 @@ async def _ciclo_de_vida(_aplicacion: FastAPI):
 
 def crear_app(habilitar_consola: bool | None = None) -> FastAPI:
     """Sin argumento usa ALIX_HABILITAR_CONSOLA; si no está definida, queda apagada."""
+    instalar_filtro()
     consola_activa = config.alix_habilitar_consola if habilitar_consola is None else habilitar_consola
     documentacion = {} if consola_activa else {"docs_url": None, "redoc_url": None, "openapi_url": None}
     aplicacion = FastAPI(title="ALIX · JHERZ.TECH", version="0.1.0", lifespan=_ciclo_de_vida, **documentacion)

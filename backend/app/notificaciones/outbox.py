@@ -22,6 +22,8 @@ logger = logging.getLogger(__name__)
 def _armar_informe(repo, datos: DatosEnvio, generar_pdf: Callable) -> Mensaje | None:
     if datos.correo is None:         # suprimido mientras esperaba en la cola
         return None
+    if datos.supresion_pendiente:    # el titular pidió borrar sus datos (REQ-8.1), aunque alguien vuelva a escribir su correo
+        return None
     if not datos.mas_reciente:       # mismo correo varias veces: se envía el más reciente
         repo.marcar_reemplazado(datos.diagnostico_id)
         return None

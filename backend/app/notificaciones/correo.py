@@ -74,6 +74,7 @@ class DatosEnvio:
     contenido_confirmado: bool
     envios_detenidos: bool
     mas_reciente: bool
+    supresion_pendiente: bool = False
 
 
 @dataclass(frozen=True)
@@ -125,7 +126,7 @@ def firma_webhook_valida(cuerpo: bytes, id_mensaje: str | None, marca: str | Non
     try:
         clave = base64.b64decode(secreto.removeprefix(PREFIJO_SECRETO), validate=True)
         vencida = abs((time.time() if ahora is None else ahora) - int(marca)) > TOLERANCIA_WEBHOOK_SEGUNDOS
-    except (ValueError, binascii.Error):
+    except (ValueError, OverflowError, binascii.Error):
         return False
     if vencida or not clave:
         return False
@@ -148,9 +149,19 @@ def _etiquetas(tipo: str, datos: DatosEnvio) -> dict:
     return {"tipo": tipo, "diagnostico_id": datos.diagnostico_id}
 
 
+def _canal_derechos() -> dict:
+    """REQ-8.1: el canal se indica en cada correo al titular, y no vence como los enlaces firmados."""
+    return {"url_derechos": f"{config.alix_url_landing}/derechos", "url_politica": f"{config.alix_url_landing}/politica-datos"}
+
+
+def _sin_canal() -> dict:
+    return {"url_derechos": None, "url_politica": None}
+
+
 def _html_titular(datos: DatosEnvio, titulo: str, parrafos: list[str], botones: list[dict], detener: bool = False) -> str:
     return _plantillas.get_template("correo.html.j2").render(
-        titulo=titulo, saludo=f"Hola, {datos.nombre}:", parrafos=parrafos, botones=botones, filas=[],
+        # Sin el nombre: no está verificado, y un tercero que escriba este correo podría poner ahí cualquier texto (C27, R1).
+        titulo=titulo, saludo="Hola:", parrafos=parrafos, botones=botones, filas=[], **_canal_derechos(),
         aviso="Si no lo solicitó, es posible que alguien haya escrito su correo por error. Puede ignorar este mensaje o usar este enlace:",
         enlaces_pie=[{"texto": TEXTO_ELIMINAR, "url": _enlace("derechos/eliminar", "eliminar", datos)}]
         + ([{"texto": "Detener estos envíos", "url": _enlace("envios/detener", "detener", datos)}] if detener else []))
@@ -201,10 +212,11 @@ def correo_admin(datos: DatosEnvio, motivo: str | None = None) -> Mensaje:
     no_entregado = motivo == MOTIVO_NO_ENTREGADO
     titulo = "El informe no se entregó" if no_entregado else "Nuevo diagnóstico registrado"
     html = _plantillas.get_template("correo.html.j2").render(
-        titulo=titulo, saludo=None, botones=[], aviso=None, enlaces_pie=[],
-        parrafos=["Se agotaron los reintentos o el correo rebotó. Conviene contactar a esta persona por otro medio."] if no_entregado else [],
-        filas=[("Nombre", datos.nombre), ("Organización", datos.organizacion), ("Cargo", datos.cargo), ("Ciudad", datos.ciudad),
-               ("Correo", datos.correo), ("Teléfono", datos.telefono or "No indicado"), ("Sector", _etiqueta_sector(datos.sector)),
+        titulo=titulo, saludo=None, botones=[], aviso=None, enlaces_pie=[], **_sin_canal(),
+        parrafos=[f"Se agotaron los reintentos o el correo rebotó. Conviene contactar a esta persona por otro medio: sus datos están en {config.alix_url_publica}/admin/diagnosticos/{datos.diagnostico_id}/ver"]
+        if no_entregado else [f"El detalle y los datos de contacto están en {config.alix_url_publica}/admin/diagnosticos/{datos.diagnostico_id}/ver"],
+        # Solo lo que pide REQ-7.2: estas copias quedan en el buzón y en Resend, fuera del alcance de una supresión.
+        filas=[("Nombre", datos.nombre), ("Organización", datos.organizacion), ("Sector", _etiqueta_sector(datos.sector)),
                ("Índice", datos.indice), ("Lead score inicial", datos.lead_score_inicial),
                ("Plan recomendado", _plan_recomendado(datos.resultado)),
                ("Agenda", datos.estado_agenda.replace("_", " ").capitalize()),
@@ -224,7 +236,7 @@ def correo_confirmar_derechos(datos: DatosSolicitud) -> Mensaje:
         enlaces_pie.append({"texto": TEXTO_ELIMINAR, "url": _enlace_de_solicitud(
             "derechos/eliminar", "eliminar", datos.diagnostico_id, datos, VIGENCIA_CORREOS_DIAS)})
     html = _plantillas.get_template("correo.html.j2").render(
-        titulo="Confirme su solicitud", saludo="Hola:", filas=[], enlaces_pie=enlaces_pie,
+        titulo="Confirme su solicitud", saludo="Hola:", filas=[], enlaces_pie=enlaces_pie, **_canal_derechos(),
         parrafos=[f"Recibimos una solicitud de {ETIQUETAS_TIPO_SOLICITUD[datos.tipo].lower()} de sus datos personales.",
                   f"Para atenderla necesitamos que la confirme. Este enlace vence en {VIGENCIA_CONFIRMACION_DIAS} días."],
         botones=[{"texto": "Confirmar la solicitud", "url": _enlace_de_solicitud(
@@ -237,13 +249,13 @@ def correo_confirmar_derechos(datos: DatosSolicitud) -> Mensaje:
 def correo_admin_derechos(datos: DatosSolicitud) -> Mensaje:
     tipo = ETIQUETAS_TIPO_SOLICITUD[datos.tipo]
     html = _plantillas.get_template("correo.html.j2").render(
-        titulo="Solicitud de derechos confirmada", saludo=None, botones=[], aviso=None, enlaces_pie=[],
-        parrafos=["El titular la confirmó. Se resuelve en /admin/derechos/ver."],
-        filas=[("Tipo", tipo), ("Correo", datos.correo), ("Detalle", datos.detalle or "Sin detalle"), ("Solicitud", datos.solicitud_id)])
+        titulo="Solicitud de derechos confirmada", saludo=None, botones=[], aviso=None, enlaces_pie=[], **_sin_canal(),
+        parrafos=[f"El titular la confirmó. El correo y el detalle se consultan, y la solicitud se resuelve, en {config.alix_url_publica}/admin/derechos/ver"],
+        filas=[("Tipo", tipo), ("Solicitud", datos.solicitud_id)])
     return Mensaje(para=config.admin_correo, asunto=f"Solicitud de derechos: {tipo}", html=html,
                    etiquetas={"tipo": "notificar_derechos", "solicitud_id": datos.solicitud_id})
 
 
 def pagina_enlace(titulo: str, texto: str, boton: str | None = None) -> str:
     """Página de un enlace firmado. Con `boton`, muestra el formulario POST que hace el cambio."""
-    return _plantillas.get_template("pagina_enlace.html.j2").render(titulo=titulo, texto=texto, boton=boton)
+    return _plantillas.get_template("pagina_enlace.html.j2").render(titulo=titulo, texto=texto, boton=boton, **_canal_derechos())

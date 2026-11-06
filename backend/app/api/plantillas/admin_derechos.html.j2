@@ -1,12 +1,26 @@
 {% extends "admin_base.html.j2" %}
 {% block titulo %}Solicitudes de derechos{% endblock %}
+{% macro cita(c) %}{{ c.proveedor_ref }} ({{ c.inicio.astimezone(zona).strftime("%Y-%m-%d %H:%M COT") if c.inicio else "sin fecha" }}){% endmacro %}
 {% block contenido %}
 <h1>Solicitudes de derechos</h1>
-<p class="aviso">Aprobar una supresión borra los datos del titular y no se puede deshacer. Si una de sus organizaciones ya eligió plan, se conserva y conviene revisarla aparte.</p>
+{% if por_revisar %}
+<div class="aviso">
+  <p>La supresión quedó hecha. Esto no se puede deshacer y este aviso no se repite: anote lo siguiente.</p>
+  <ul>
+    {% for o in por_revisar.organizaciones_conservadas %}
+    <li>Organización con plan que se conservó y conviene revisar: {{ o }}</li>
+    {% endfor %}
+    {% for c in por_revisar.citas_por_cancelar %}
+    <li>Cita que debe cancelar en Cal.com: {{ cita(c) }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+<p class="aviso">Aprobar una supresión borra los datos del titular y no se puede deshacer. Si una de sus organizaciones ya eligió plan, se conserva y conviene revisarla aparte. Anote antes lo que aparezca en "Antes de aprobar": después ya no se podrá consultar.</p>
 {% if solicitudes %}
 <div class="tabla">
 <table>
-  <thead><tr><th>Fecha</th><th>Tipo</th><th>Correo</th><th>Detalle</th><th>Estado</th><th></th></tr></thead>
+  <thead><tr><th>Fecha</th><th>Tipo</th><th>Correo</th><th>Detalle</th><th>Antes de aprobar</th><th>Estado</th><th></th></tr></thead>
   <tbody>
   {% for s in solicitudes %}
     <tr>
@@ -14,6 +28,14 @@
       <td>{{ s.tipo }}</td>
       <td>{{ s.correo or "(suprimido)" }}</td>
       <td>{{ s.detalle or "—" }}</td>
+      <td>
+        {% for c in s.get("citas_por_cancelar") or [] %}
+        <div>Cancelar en Cal.com: {{ cita(c) }}</div>
+        {% endfor %}
+        {% for o in s.get("organizaciones_con_plan") or [] %}
+        <div>Organización con plan: {{ o }}</div>
+        {% endfor %}
+      </td>
       <td>{{ s.estado }}{% if s.resuelto_por %} · {{ s.resuelto_por }}{% endif %}</td>
       <td>
         {% if s.estado == "pendiente" %}

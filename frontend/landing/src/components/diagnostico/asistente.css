@@ -62,3 +62,14 @@
 .bloqueantes li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(7, 26, 48, 0.72); font-weight: 600; }
 .bloqueantes em { flex: none; font-style: normal; font-size: 14px; color: var(--blue-soft); }
 .llamado-agenda { margin-top: 32px; padding-top: 4px; border-top: 1px solid var(--line); }
+
+/* Formulario de derechos (REQ-8.1) */
+.derechos { padding-block: 48px; max-width: 760px; }
+.derechos h1 { margin-block: 8px 20px; }
+.derechos > p { margin-bottom: 24px; }
+.derechos-opciones { border: 0; padding: 0; margin: 0 0 24px; display: grid; gap: 10px; }
+.derechos-opciones legend { padding: 0; margin-bottom: 8px; font-weight: 600; font-size: 15px; }
+.derechos-opciones label { display: flex; align-items: center; gap: 10px; min-height: 32px; }
+.derechos-detalle { margin-bottom: 24px; }
+.derechos-detalle textarea { width: 100%; padding: 10px 14px; border: 1px solid var(--blue-soft); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink); font: inherit; resize: vertical; }
+.derechos-detalle textarea[aria-invalid="true"] { border-color: #ff8a80; }

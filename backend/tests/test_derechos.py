@@ -56,7 +56,7 @@ class AdminFalso:
         if self.error:
             raise self.error
         self.resueltas.append((solicitud_id, resuelto_por))
-        return {"estado": "atendida", "organizaciones_eliminadas": [], "organizaciones_conservadas": ["org-con-plan"]}
+        return {"estado": "atendida", "organizaciones_eliminadas": [], "organizaciones_conservadas": ["org-con-plan"], "citas_por_cancelar": []}
 
 
 @pytest.fixture(autouse=True)
@@ -196,10 +196,11 @@ def test_el_correo_de_confirmacion_es_identico_en_cada_reintento():
     assert correo_confirmar_derechos(DATOS) == correo_confirmar_derechos(DATOS)
 
 
-def test_el_correo_al_administrador_lleva_la_solicitud_escapada():
+def test_el_correo_al_administrador_remite_a_admin_sin_copiar_la_solicitud():
+    """T20: esa copia quedaría fuera del alcance de una supresión. El escapado se prueba en la vista de /admin."""
     mensaje = correo_admin_derechos(DATOS)
     assert mensaje.para == "admin@ejemplo.co" and "ana@empresa.co" not in mensaje.asunto
-    assert "ana@empresa.co" in mensaje.html and "&lt;b&gt;Quiero" in mensaje.html and "<b>Quiero" not in mensaje.html
+    assert "ana@empresa.co" not in mensaje.html and "Quiero" not in mensaje.html and SOLICITUD in mensaje.html
 
 
 class RepoOutbox:
@@ -267,9 +268,10 @@ def test_resolver_registra_quien_lo_hizo_y_avisa_lo_conservado(con_sesion, repo_
     assert respuesta.json()["organizaciones_conservadas"] == ["org-con-plan"]
 
 
-def test_resolver_desde_el_navegador_vuelve_a_la_lista(con_sesion):
+def test_resolver_desde_el_navegador_muestra_lo_conservado_en_vez_de_perderlo(con_sesion):
+    """El caso sin nada que revisar, que sí redirige, está en `test_seguridad_t20.py`."""
     respuesta = con_sesion.post(f"/admin/derechos/{SOLICITUD}/resolver", headers={"Accept": "text/html"}, follow_redirects=False)
-    assert respuesta.status_code == 303 and respuesta.headers["location"] == "/admin/derechos/ver"
+    assert respuesta.status_code == 200 and "org-con-plan" in respuesta.text
 
 
 @pytest.mark.parametrize("error, codigo", [(LookupError(), 404), (SolicitudYaResuelta(), 409), (SolicitudSinConfirmar(), 409),

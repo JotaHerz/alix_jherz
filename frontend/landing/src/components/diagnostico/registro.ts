@@ -138,11 +138,10 @@ export async function enviarDiagnostico(api: string, clave: string, cuerpo: obje
   return interpretarRechazo(datos);
 }
 
-// Prellena Cal.com y asocia la cita (REQ-6.1). Este botón no verifica el correo: el de agendar del correo sí.
-export function urlAgenda(base: string, datos: DatosRegistro, diagnosticoId: string): string {
+// Asocia la cita (REQ-6.1), sin nombre ni correo: en la URL quedarían en el historial y en los registros de Cal.com.
+// Este botón no verifica el correo: el de agendar del correo sí.
+export function urlAgenda(base: string, diagnosticoId: string): string {
   const url = new URL(base);
-  url.searchParams.set("name", datos.nombre.trim());
-  url.searchParams.set("email", datos.correo.trim());
   url.searchParams.set("metadata[diagnostico_id]", diagnosticoId);
   return url.href;
 }
