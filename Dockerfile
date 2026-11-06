@@ -8,12 +8,13 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-inter fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /srv/alix
-COPY backend/pyproject.toml backend/pyproject.toml
+# Primero las dependencias, con un paquete vacío: así un cambio de código no vuelve a descargarlas.
+COPY backend/pyproject.toml backend/requirements.lock backend/
+RUN mkdir -p backend/app && touch backend/app/__init__.py && pip install -c backend/requirements.lock -e ./backend
 COPY backend/app backend/app
 COPY metodologia metodologia
 COPY encuesta encuesta
 COPY politicas politicas
-RUN pip install -e ./backend
 WORKDIR /srv/alix/backend
 
 FROM base AS pruebas
