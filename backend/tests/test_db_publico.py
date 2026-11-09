@@ -106,10 +106,10 @@ def _registro(correo: str = "ana@empresa.co", nombre: str = "Ana Ruiz", clave: s
 
 # --- Migraciones ----------------------------------------------------------------------------
 def test_migrar_desde_vacio_crea_todo_y_es_idempotente(base_vacia):
-    assert migrar(base_vacia) == ["000_base", "001_diagnostico_publico"]
+    assert migrar(base_vacia) == ["000_base", "001_diagnostico_publico", "002_consola"]
     assert migrar(base_vacia) == []
     assert [f["version"] for f in _filas(base_vacia, "SELECT version FROM migraciones ORDER BY 1")] == [
-        "000_base", "001_diagnostico_publico"]
+        "000_base", "001_diagnostico_publico", "002_consola"]
 
 
 def test_el_comando_corre_dos_veces_desde_vacio(base_vacia):

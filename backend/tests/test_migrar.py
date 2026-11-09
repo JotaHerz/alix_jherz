@@ -22,7 +22,7 @@ def test_el_puerto_de_docker_se_puede_cambiar():
 
 
 def test_las_migraciones_son_las_esperadas():
-    assert [a.stem for a in sorted(DIR_MIGRACIONES.glob("*.sql"))] == ["000_base", "001_diagnostico_publico"]
+    assert [a.stem for a in sorted(DIR_MIGRACIONES.glob("*.sql"))] == ["000_base", "001_diagnostico_publico", "002_consola"]
 
 
 def test_la_base_crea_las_tres_extensiones():
