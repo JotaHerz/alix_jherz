@@ -7,8 +7,12 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
 
 ## Ola 0 — Base
 
-- [ ] **T00 · Repositorio y línea base** — copiar `_instalar-claude/` a `.claude/` (ver su LEEME.md); `git init`, primer commit, rama `feat/001-diagnostico-landing`; correr `pytest` y anotar el resultado; revisar `/hooks` y `/permissions`.
+- [x] **T00 · Repositorio y línea base** — copiar `_instalar-claude/` a `.claude/` (ver su LEEME.md); `git init`, primer commit, rama `feat/001-diagnostico-landing`; correr `pytest` y anotar el resultado; revisar `/hooks` y `/permissions`.
   Hecho cuando: commit inicial creado, 52 pruebas en verde anotadas aquí, hooks listados.
+  Evidencia 2026-12-01: commit inicial en `main` (81 archivos), rama `feat/001-diagnostico-landing`;
+  `python -m pytest -q` → 52 passed (Python 3.14, pandas 2.3.3: Smart App Control bloquea pandas 3.1.2).
+  Hooks: PreToolUse `proteger_rutas.py` (bloquea `.env` y `datos/`, probado) y Stop `verificar_al_terminar.py` (probado, exit 0).
+  Pendiente manual: revisar `/hooks` y `/permissions` en una sesión nueva de Claude Code.
 
 ## Ola 1 — Método y motor (puro, sin BD)
 
