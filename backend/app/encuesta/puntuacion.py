@@ -14,14 +14,70 @@ class ResultadoDimension:
     total: int
 
 
+Respuesta = int | str | list[str]
+
+
+def preguntas(encuesta: dict) -> dict[str, dict]:
+    """Todas las preguntas por id, en el orden de la encuesta."""
+    return {p["id"]: p for s in encuesta["secciones"] for p in s["preguntas"]}
+
+
 def preguntas_escala(encuesta: dict) -> list[dict]:
-    return [p for s in encuesta["secciones"] for p in s["preguntas"] if p["tipo"] == "escala"]
+    return [p for p in preguntas(encuesta).values() if p["tipo"] == "escala"]
 
 
-def faltantes(respuestas: dict[str, int | str], encuesta: dict | None = None) -> list[str]:
+def obligatoria(pregunta: dict) -> bool:
+    return pregunta.get("obligatoria", True)
+
+
+def como_lista(valor: Respuesta | None) -> list[str]:
+    """Una respuesta `multiple` como lista (acepta un valor suelto)."""
+    if valor in (None, ""):
+        return []
+    return [str(v) for v in valor] if isinstance(valor, (list, tuple)) else [str(valor)]
+
+
+def faltantes(respuestas: dict[str, Respuesta], encuesta: dict | None = None) -> list[str]:
+    """Preguntas obligatorias sin responder. Una `multiple` con mínimo 0 se responde con []."""
     encuesta = encuesta or metodologia.encuesta()
-    todas = [p["id"] for s in encuesta["secciones"] for p in s["preguntas"]]
-    return [pid for pid in todas if pid not in respuestas or respuestas[pid] in ("", None)]
+    return [pid for pid, p in preguntas(encuesta).items()
+            if obligatoria(p) and (pid not in respuestas or respuestas[pid] in ("", None))]
+
+
+def _error(p: dict, valor: Respuesta) -> str | None:
+    tipo = p["tipo"]
+    if tipo == "escala":
+        try:
+            ok = 1 <= int(valor) <= 5
+        except (TypeError, ValueError):
+            ok = False
+        return None if ok else "Debe ser un número de 1 a 5."
+    if tipo == "seleccion":
+        return None if valor in p["opciones"] else "Elija una de las opciones."
+    if tipo == "multiple":
+        elegidas = como_lista(valor)
+        if not set(elegidas) <= set(p["opciones"]) or len(set(elegidas)) != len(elegidas):
+            return "Elija solo opciones de la lista, sin repetir."
+        if not p.get("min", 0) <= len(elegidas) <= p.get("max", len(p["opciones"])):
+            return f"Elija entre {p.get('min', 0)} y {p.get('max', len(p['opciones']))} opciones."
+        return None
+    if tipo == "texto":
+        maximo = p.get("max_caracteres")
+        return f"Máximo {maximo} caracteres." if maximo and len(str(valor)) > maximo else None
+    return None
+
+
+def validar(respuestas: dict[str, Respuesta], encuesta: dict | None = None) -> dict[str, str]:
+    """Errores por pregunta (REQ-2.6). No revisa faltantes: para eso está `faltantes`."""
+    encuesta = encuesta or metodologia.encuesta()
+    por_id = preguntas(encuesta)
+    errores = {}
+    for pid, valor in respuestas.items():
+        if pid not in por_id:
+            errores[pid] = "La pregunta no existe en la encuesta."
+        elif valor not in ("", None) and (error := _error(por_id[pid], valor)):
+            errores[pid] = error
+    return errores
 
 
 def puntuar(respuestas: dict[str, int | str], encuesta: dict | None = None,

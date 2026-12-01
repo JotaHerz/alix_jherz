@@ -7,6 +7,7 @@ import yaml
 
 from app import metodologia
 from app.agente.herramientas import Ejecutor
+from app.encuesta.puntuacion import faltantes, validar
 from app.ingesta import cuotas
 from app.rutas.criticidad import desde_respuestas, plan_documental, recomendar_plan
 
@@ -150,9 +151,59 @@ def test_relevancia_ia_gobierno_por_palabras_clave(dolor, relevante):
     assert rutas["ia_gobierno"]["relevante"] is relevante
 
 
-@pytest.mark.xfail(strict=True, reason="T02: la relevancia de seleccion/multiple debe salir de rutas_por_opcion; "
-                   "hoy 'Gerencia o dirección' (ctx_rol) activa 'estrategia' por la palabra clave 'dirección'")
+# --- T02: tipos seleccion/multiple, obligatoria y relevancia por mapeo ----------------------
+def _relevantes(respuestas: dict) -> set[str]:
+    return {r["ruta"] for r in desde_respuestas(respuestas)["rutas"] if r["relevante"]}
+
+
 def test_respuestas_cerradas_no_activan_palabras_clave():
-    rutas = {r["ruta"]: r for r in desde_respuestas(CASO["encuesta"])["rutas"]}
-    assert not rutas["estrategia"]["relevante"]
-    assert rutas["ia_gobierno"]["orden"] <= 4                        # plan §1
+    # Rol "Gerencia o dirección" ya no activa estrategia por "dirección".
+    # Calculado a mano: objetivo → procesos, tecnologia; dolores → procesos, cliente;
+    # texto libre → procesos (pedido), cliente (whatsapp), datos (excel).
+    assert _relevantes(CASO["encuesta"]) == {"procesos", "tecnologia", "cliente", "datos"}
+
+
+def test_sector_servicios_no_activa_cliente():
+    resp = _respuestas(3) | {"ctx_sector": "Servicios profesionales"}
+    assert "cliente" not in _relevantes(resp)
+
+
+def test_dolores_multiples_elevan_todas_sus_rutas():
+    resp = _respuestas(3) | {"ctx_dolores": ["Reportes e indicadores", "Talento humano y nómina"]}
+    assert _relevantes(resp) == {"procesos", "tecnologia", "datos", "talento"}
+
+
+def test_sin_dolores_ni_texto_solo_cuenta_el_objetivo():
+    resp = _respuestas(3) | {"ctx_objetivo": "Decidir con datos", "ctx_dolor": ""}
+    assert _relevantes(resp) == {"datos"}
+
+
+def test_multiple_admite_un_valor_suelto():
+    resp = _respuestas(3) | {"ctx_dolores": "Atención al cliente"}
+    assert "cliente" in _relevantes(resp)
+
+
+def test_texto_opcional_no_falta_y_obligatorias_si():
+    completas = {k: v for k, v in _respuestas(3).items() if k != "ctx_dolor"}
+    assert faltantes(completas) == []
+    assert faltantes(completas | {"ctx_rol": ""}) == ["ctx_rol"]
+    sin_dolores = {k: v for k, v in completas.items() if k != "ctx_dolores"}
+    assert faltantes(sin_dolores) == ["ctx_dolores"]          # hay que responderla, aunque sea con []
+
+
+@pytest.mark.parametrize("cambio, pregunta", [
+    ({"ctx_sector": "Minería"}, "ctx_sector"),
+    ({"ctx_dolores": ["Atención al cliente", "Pedidos y ventas", "Facturación y cartera", "Gestión documental"]}, "ctx_dolores"),
+    ({"ctx_dolores": ["No existe"]}, "ctx_dolores"),
+    ({"ctx_dolor": "x" * 281}, "ctx_dolor"),
+    ({"est_1": 6}, "est_1"),
+    ({"pregunta_rara": 1}, "pregunta_rara"),
+])
+def test_validar_rechaza_respuestas_invalidas(cambio, pregunta):
+    errores = validar(_respuestas(3) | cambio)
+    assert list(errores) == [pregunta]
+
+
+def test_validar_acepta_respuestas_correctas():
+    assert validar(_respuestas(3)) == {}
+    assert validar(CASO["encuesta"]) == {}

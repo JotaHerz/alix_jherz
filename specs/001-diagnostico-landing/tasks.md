@@ -24,7 +24,9 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   `ia_gobierno` cae al 5.º lugar porque "Gerencia o dirección" activa `estrategia` por palabra clave: lo corrige T02 (plan §4 y §12).
   Pendiente de JHERZ: validar el mapeo `rutas_por_opcion`.
   Hecho cuando: 24 preguntas; pruebas de ALIX ajustadas sin bajar cobertura.
-- [ ] **T02 · Tipos `seleccion`/`multiple` y `obligatoria`** — REQ-2.4, 2.6 · `app/encuesta/puntuacion.py`, `app/rutas/criticidad.py`.
+- [x] **T02 · Tipos `seleccion`/`multiple` y `obligatoria`** — REQ-2.4, 2.6 · `app/encuesta/puntuacion.py`, `app/rutas/criticidad.py`.
+  Evidencia 2026-12-01: `python -m pytest -q` → 67 passed (13 nuevas; el `xfail` de T01b ahora es prueba normal en verde).
+  `faltantes` respeta `obligatoria`; `validar` (nuevo) da errores por pregunta; `rutas_relevantes` usa `rutas_por_opcion` y palabras clave solo en `texto`.
   Hecho cuando: `faltantes` ignora opcionales; relevancia por mapeo de opciones; pruebas nuevas de dolores múltiples y de texto opcional.
 - [ ] **T03 · Motor: índice, nivel, fortalezas, bloqueantes y versiones** — REQ-4.1, 5.1a-c, 5.5, 5.6 · `app/diagnostico/motor.py`, `versiones.py`, `metodologia/catalogo/informe.yaml`.
   Hecho cuando: casos de referencia todo-1 → 0/Inicial, todo-5 → 100/Optimizado, mixto y `empresa_ficticia_01` (se le agregan `ctx_rol`, `ctx_plazo`, `ctx_dolores` e `ia_1..3`; el índice esperado se calcula a mano y se escribe en la prueba); dos corridas producen el mismo JSON.

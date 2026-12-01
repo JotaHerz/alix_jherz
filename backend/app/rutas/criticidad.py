@@ -7,7 +7,7 @@ import copy
 import unicodedata
 
 from app import metodologia
-from app.encuesta.puntuacion import puntuar
+from app.encuesta.puntuacion import como_lista, preguntas, puntuar
 
 
 def _sin_tildes(texto: str) -> str:
@@ -21,12 +21,40 @@ def nivel(criticidad: int, umbrales: dict) -> str:
     return "baja"
 
 
-def calcular_rutas(puntuacion: dict, contexto: dict[str, str] | None = None,
-                   config_rutas: dict | None = None, rubrica: dict | None = None) -> list[dict]:
-    """puntuacion: salida de encuesta.puntuacion.puntuar. contexto: respuestas ctx_* (texto libre)."""
+def rutas_relevantes(contexto: dict, config_rutas: dict, encuesta: dict | None = None) -> set[str]:
+    """Rutas que el contexto declara relevantes.
+
+    - `seleccion`/`multiple`: las rutas de `rutas_por_opcion` de cada opción elegida.
+    - `texto`: palabras clave de `metodologia/rutas.yaml` (sin tildes, por subcadena).
+    Las respuestas cerradas no pasan por palabras clave (p. ej. "Gerencia o dirección").
+    """
+    por_id = preguntas(encuesta or metodologia.encuesta())
+    relevantes: set[str] = set()
+    textos = []
+    for pid, valor in contexto.items():
+        p = por_id.get(pid)
+        if p is None:
+            continue
+        if p["tipo"] == "texto":
+            textos.append(str(valor or ""))
+        elif p["tipo"] in ("seleccion", "multiple"):
+            mapa = p.get("rutas_por_opcion", {})
+            for opcion in como_lista(valor):
+                relevantes.update(mapa.get(opcion, []))
+    texto = _sin_tildes(" ".join(textos))
+    for clave, cfg in config_rutas["rutas"].items():
+        if any(_sin_tildes(pc) in texto for pc in cfg.get("palabras_clave", [])):
+            relevantes.add(clave)
+    return relevantes
+
+
+def calcular_rutas(puntuacion: dict, contexto: dict | None = None,
+                   config_rutas: dict | None = None, rubrica: dict | None = None,
+                   encuesta: dict | None = None) -> list[dict]:
+    """puntuacion: salida de encuesta.puntuacion.puntuar. contexto: respuestas ctx_*."""
     config_rutas = config_rutas or metodologia.rutas()
     rubrica = rubrica or metodologia.rubrica_madurez()
-    texto_ctx = _sin_tildes(" ".join(str(v) for v in (contexto or {}).values()))
+    relevantes = rutas_relevantes(contexto or {}, config_rutas, encuesta)
 
     rutas = []
     for dim in puntuacion["dimensiones"]:
@@ -34,7 +62,7 @@ def calcular_rutas(puntuacion: dict, contexto: dict[str, str] | None = None,
         cfg = config_rutas["rutas"].get(clave)
         if not cfg:
             continue
-        relevante = any(_sin_tildes(p) in texto_ctx for p in cfg.get("palabras_clave", []))
+        relevante = clave in relevantes
         brecha = (5 - dim["puntaje"]) / 4
         peso = rubrica["dimensiones"][clave].get("peso", 1.0)
         criticidad = min(100, round(brecha * peso * (1.5 if relevante else 1.0) * 100))

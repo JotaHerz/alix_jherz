@@ -77,7 +77,9 @@ Total tras T01: 7 de contexto + 17 de escala = 24 (REQ-2.2).
 
 **Formato (T01b):** `opciones` es siempre una lista de textos; el mapeo va aparte en `rutas_por_opcion: {opción: [rutas]}` (mapeo propuesto, lo valida JHERZ). `multiple` usa `min`/`max`; `texto` usa `max_caracteres`.
 
-**Relevancia por mapeo (T02):** `calcular_rutas` marca `relevante` si una opción elegida en `ctx_objetivo`/`ctx_dolores` declara la ruta (`rutas_por_opcion`) **o** si una respuesta de tipo `texto` (`ctx_dolor`) contiene palabras clave. Las respuestas cerradas **no** pasan por palabras clave: hoy "Gerencia o dirección" activa `estrategia` por "dirección" (prueba `xfail` estricta `test_respuestas_cerradas_no_activan_palabras_clave`). Pruebas de ALIX que dependen de 14 preguntas o 7 dimensiones se actualizan en la misma tarea.
+**Relevancia por mapeo (hecho 2026-12-01, T02, `rutas_relevantes`):** `calcular_rutas` marca `relevante` si una opción elegida en `ctx_objetivo`/`ctx_dolores` declara la ruta (`rutas_por_opcion`) **o** si una respuesta de tipo `texto` (`ctx_dolor`) contiene palabras clave. Las respuestas cerradas **no** pasan por palabras clave: hoy "Gerencia o dirección" activa `estrategia` por "dirección"; ya no ocurre. `validar()` en `puntuacion.py` devuelve errores por pregunta (opción inexistente, más de `max`, texto largo, escala fuera de 1–5) para que T08 responda 422.
+
+**Efecto en `empresa_ficticia_01`:** con el objetivo cerrado "Reducir costos operativos" (→ procesos, tecnologia), las rutas relevantes son procesos, tecnologia, cliente y datos; `ia_gobierno` (92) queda 5.ª, no entre las 4 primeras como en la v2 (§1). Índice y 7 rutas críticas no cambian. Pruebas de ALIX que dependen de 14 preguntas o 7 dimensiones se actualizan en la misma tarea.
 
 ## 5. Motor del diagnóstico (`app/diagnostico/`, puro y determinístico)
 
@@ -189,9 +191,9 @@ Worker (hilo en el mismo contenedor, cada 20 s, `SELECT … FOR UPDATE SKIP LOCK
 | Crítico (si se expone) | `app/main.py` | Ninguna ruta tiene autenticación; `/conversar` gasta tokens de cualquier organización conocida | T07: apagar consola en prod |
 | Alto | `app/agente/alix.py` + `repositorio.historial(limite=40)` | El corte por número de mensajes puede dejar un `tool_result` sin su `tool_use`; la API de Mensajes rechaza ese historial | Fuera de esta feature; registrar en hoja de ruta (feature 002) |
 | Medio | `rag/recuperador.py` | Índice HNSW + filtro `organizacion_id` puede devolver menos de `k` resultados | Feature 002; evaluar `hnsw.iterative_scan` de pgvector |
-| Medio | `encuesta/puntuacion.py` | `faltantes` exige todas las preguntas, incluidas las de texto | T02: soporte `obligatoria` |
-| Medio | `rutas/criticidad.py` | Las palabras clave se buscan en todas las respuestas `ctx_*`, incluidas las cerradas (rol, sector) | T02: relevancia por `rutas_por_opcion` |
-| Bajo | `main.py` `RespuestasEncuesta` | `dict[str, str \| int]` no acepta listas (`ctx_dolores`) | T02/T08 |
+| ~~Medio~~ | `encuesta/puntuacion.py` | `faltantes` exige todas las preguntas, incluidas las de texto | Resuelto en T02 |
+| ~~Medio~~ | `rutas/criticidad.py` | Las palabras clave se buscan en todas las respuestas `ctx_*`, incluidas las cerradas (rol, sector) | Resuelto en T02 |
+| Bajo | `main.py` `RespuestasEncuesta` + `repositorio.guardar_respuestas` | La consola no acepta listas (`ctx_dolores`) y guarda `str(valor)`, así que una lista volvería como texto y no activaría rutas | T08 (API pública con su propio almacenamiento) y feature 002 (consola) |
 
 ## 13. Riesgos
 
