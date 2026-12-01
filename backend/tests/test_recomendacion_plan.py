@@ -15,8 +15,9 @@ CASO = yaml.safe_load((Path(__file__).parents[2] / "evals/casos/empresa_ficticia
 
 
 def _respuestas(valor: int, tamano: str = "11-50", dolor: str = "nada en particular") -> dict:
-    return {**{pid: valor for pid in ESCALA}, "ctx_sector": "Comercio", "ctx_tamano": tamano,
-            "ctx_objetivo": "crecer", "ctx_dolor": dolor}
+    return {**{pid: valor for pid in ESCALA}, "ctx_sector": "Comercio y distribución", "ctx_tamano": tamano,
+            "ctx_rol": "Gerencia o dirección", "ctx_objetivo": "Reducir costos operativos",
+            "ctx_dolores": [], "ctx_dolor": dolor, "ctx_plazo": "Sin definir"}
 
 
 def test_empresa_madura_y_pequena_recibe_plan_esencial():
@@ -87,12 +88,49 @@ def test_alix_ve_la_recomendacion_antes_del_plan():
 
 
 # --- Dimensión IA y gobierno de datos (spec 001, D1) ----------------------------------
-def test_encuesta_v2_incluye_ia_y_gobierno():
+def _preguntas(enc: dict) -> dict[str, dict]:
+    return {p["id"]: p for s in enc["secciones"] for p in s["preguntas"]}
+
+
+def test_encuesta_v3_contexto_cerrado():
     enc = metodologia.encuesta()
-    ia = [p for s in enc["secciones"] for p in s["preguntas"] if p.get("dimension") == "ia_gobierno"]
-    assert enc["version"] == 2 and len(ia) == 3
+    preguntas = _preguntas(enc)
+    escala = [p for p in preguntas.values() if p["tipo"] == "escala"]
+    ia = [p for p in escala if p["dimension"] == "ia_gobierno"]
+    assert enc["version"] == 3 and len(preguntas) == 24 and len(escala) == 17 and len(ia) == 3
+    assert list(preguntas)[:3] == ["ctx_sector", "ctx_tamano", "ctx_rol"]          # REQ-2.1
+    assert "Otro" in preguntas["ctx_sector"]["opciones"]
+    for pid in ("ctx_sector", "ctx_tamano", "ctx_rol", "ctx_objetivo", "ctx_plazo"):
+        assert preguntas[pid]["tipo"] == "seleccion" and preguntas[pid].get("obligatoria", True)
+    dolores = preguntas["ctx_dolores"]
+    assert dolores["tipo"] == "multiple" and dolores["min"] == 0 and dolores["max"] == 3     # REQ-2.4
+    libre = preguntas["ctx_dolor"]
+    assert libre["tipo"] == "texto" and libre["obligatoria"] is False and libre["max_caracteres"] == 280
     assert "ia_gobierno" in metodologia.rubrica_madurez()["dimensiones"]
     assert "ia_gobierno" in metodologia.rutas()["rutas"]
+
+
+def test_rutas_por_opcion_son_validas():
+    rutas = set(metodologia.rutas()["rutas"])
+    preguntas = _preguntas(metodologia.encuesta())
+    for pid in ("ctx_objetivo", "ctx_dolores"):
+        p = preguntas[pid]
+        assert set(p["rutas_por_opcion"]) == set(p["opciones"]), pid    # toda opción declara rutas
+        for opcion, declaradas in p["rutas_por_opcion"].items():
+            assert declaradas and set(declaradas) <= rutas, (pid, opcion)
+    for p in preguntas.values():
+        if p["tipo"] != "escala":
+            assert all(isinstance(o, str) for o in p.get("opciones", [])), p["id"]
+
+
+def test_caso_de_evaluacion_usa_opciones_de_la_encuesta():
+    preguntas = _preguntas(metodologia.encuesta())
+    for pid, valor in CASO["encuesta"].items():
+        tipo = preguntas[pid]["tipo"]
+        if tipo == "seleccion":
+            assert valor in preguntas[pid]["opciones"], pid
+        elif tipo == "multiple":
+            assert set(valor) <= set(preguntas[pid]["opciones"]), pid
 
 
 def test_ia_gobierno_baja_es_ruta_critica():
@@ -110,3 +148,11 @@ def test_ia_gobierno_baja_es_ruta_critica():
 def test_relevancia_ia_gobierno_por_palabras_clave(dolor, relevante):
     rutas = {r["ruta"]: r for r in desde_respuestas(_respuestas(3, dolor=dolor))["rutas"]}
     assert rutas["ia_gobierno"]["relevante"] is relevante
+
+
+@pytest.mark.xfail(strict=True, reason="T02: la relevancia de seleccion/multiple debe salir de rutas_por_opcion; "
+                   "hoy 'Gerencia o dirección' (ctx_rol) activa 'estrategia' por la palabra clave 'dirección'")
+def test_respuestas_cerradas_no_activan_palabras_clave():
+    rutas = {r["ruta"]: r for r in desde_respuestas(CASO["encuesta"])["rutas"]}
+    assert not rutas["estrategia"]["relevante"]
+    assert rutas["ia_gobierno"]["orden"] <= 4                        # plan §1

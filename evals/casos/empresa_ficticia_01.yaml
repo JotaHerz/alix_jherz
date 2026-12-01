@@ -8,8 +8,13 @@ documentos:
   - empresa_ficticia_01/pedidos_2025.xlsx             # por crear
 
 encuesta:
-  ctx_objetivo: Reducir errores en pedidos y despachar más rápido
+  ctx_sector: Comercio y distribución
+  ctx_tamano: 51-200
+  ctx_rol: Gerencia o dirección
+  ctx_objetivo: Reducir costos operativos
+  ctx_dolores: [Pedidos y ventas]
   ctx_dolor: Los pedidos llegan por WhatsApp y se digitan a mano en Excel
+  ctx_plazo: 0–3 meses
   est_1: 2
   est_2: 2
   pro_1: 2

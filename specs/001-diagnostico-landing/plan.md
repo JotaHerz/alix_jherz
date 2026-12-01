@@ -60,7 +60,7 @@ alix/
 
 **Hecho (2026-11-03, D1):** encuesta `version: 2` con la sección "IA y gobierno de datos" (`ia_1..ia_3`), rúbrica `version: 2` con `ia_gobierno` y ruta `ia_gobierno` en `rutas.yaml` (palabras clave sin la cadena suelta "ia", porque la coincidencia es por subcadena). 5 pruebas nuevas.
 
-**Pendiente (T01):** encuesta `version: 3` con el contexto cerrado. Agrega soporte de `obligatoria` (por defecto `true`) y `tipo: seleccion | multiple`:
+**Hecho (2026-12-01, T01b):** encuesta `version: 3` con el contexto cerrado. Tipos `seleccion | multiple | texto` y `obligatoria` (por defecto `true`); el soporte en código es T02:
 
 | id | Tipo | Cambio |
 |---|---|---|
@@ -75,7 +75,9 @@ alix/
 
 Total tras T01: 7 de contexto + 17 de escala = 24 (REQ-2.2).
 
-**Relevancia por mapeo:** `calcular_rutas` marca `relevante` si una opción elegida en `ctx_objetivo`/`ctx_dolores` declara la ruta **o** si el texto contiene palabras clave (comportamiento actual). Pruebas de ALIX que dependen de 14 preguntas o 7 dimensiones se actualizan en la misma tarea.
+**Formato (T01b):** `opciones` es siempre una lista de textos; el mapeo va aparte en `rutas_por_opcion: {opción: [rutas]}` (mapeo propuesto, lo valida JHERZ). `multiple` usa `min`/`max`; `texto` usa `max_caracteres`.
+
+**Relevancia por mapeo (T02):** `calcular_rutas` marca `relevante` si una opción elegida en `ctx_objetivo`/`ctx_dolores` declara la ruta (`rutas_por_opcion`) **o** si una respuesta de tipo `texto` (`ctx_dolor`) contiene palabras clave. Las respuestas cerradas **no** pasan por palabras clave: hoy "Gerencia o dirección" activa `estrategia` por "dirección" (prueba `xfail` estricta `test_respuestas_cerradas_no_activan_palabras_clave`). Pruebas de ALIX que dependen de 14 preguntas o 7 dimensiones se actualizan en la misma tarea.
 
 ## 5. Motor del diagnóstico (`app/diagnostico/`, puro y determinístico)
 
@@ -188,6 +190,8 @@ Worker (hilo en el mismo contenedor, cada 20 s, `SELECT … FOR UPDATE SKIP LOCK
 | Alto | `app/agente/alix.py` + `repositorio.historial(limite=40)` | El corte por número de mensajes puede dejar un `tool_result` sin su `tool_use`; la API de Mensajes rechaza ese historial | Fuera de esta feature; registrar en hoja de ruta (feature 002) |
 | Medio | `rag/recuperador.py` | Índice HNSW + filtro `organizacion_id` puede devolver menos de `k` resultados | Feature 002; evaluar `hnsw.iterative_scan` de pgvector |
 | Medio | `encuesta/puntuacion.py` | `faltantes` exige todas las preguntas, incluidas las de texto | T02: soporte `obligatoria` |
+| Medio | `rutas/criticidad.py` | Las palabras clave se buscan en todas las respuestas `ctx_*`, incluidas las cerradas (rol, sector) | T02: relevancia por `rutas_por_opcion` |
+| Bajo | `main.py` `RespuestasEncuesta` | `dict[str, str \| int]` no acepta listas (`ctx_dolores`) | T02/T08 |
 
 ## 13. Riesgos
 

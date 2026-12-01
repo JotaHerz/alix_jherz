@@ -1,17 +1,74 @@
 # Encuesta de contexto y madurez digital de ALIX.
-# Las preguntas tipo "escala" puntúan 1–5 en su dimensión.
-# Las preguntas tipo "contexto" no puntúan; ALIX las usa para entender la organización.
+# Tipos de pregunta:
+#   escala     puntúa 1–5 en su dimensión (ver metodologia/rubricas/madurez.yaml).
+#   seleccion  una opción de `opciones`. No puntúa.
+#   multiple   entre `min` y `max` opciones de `opciones`. No puntúa.
+#   texto      texto libre de hasta `max_caracteres`. No puntúa; ALIX busca palabras clave.
+# `obligatoria` vale true si no se indica.
+# `rutas_por_opcion` declara qué rutas de criticidad (metodologia/rutas.yaml) eleva cada
+# opción elegida (spec 001, REQ-2.4). Mapeo propuesto: lo valida JHERZ.
 
-version: 2                     # v2 (2026-11-03): dimensión ia_gobierno (spec 001, D1)
+version: 3                     # v3 (2026-12-01): contexto cerrado (spec 001, T01b) · v2: ia_gobierno (D1)
 titulo: Diagnóstico de madurez digital · JHERZ.TECH
 
 secciones:
   - titulo: Contexto de la organización
     preguntas:
-      - {id: ctx_sector, tipo: contexto, texto: "¿A qué sector pertenece la organización?"}
-      - {id: ctx_tamano, tipo: contexto, texto: "¿Cuántas personas trabajan en la organización?", opciones: ["1-10", "11-50", "51-200", "201-1000", "Más de 1000"]}
-      - {id: ctx_objetivo, tipo: contexto, texto: "¿Qué resultado principal espera lograr con la transformación digital en los próximos 12 meses?"}
-      - {id: ctx_dolor, tipo: contexto, texto: "¿Qué proceso o tarea consume hoy más tiempo o genera más errores?"}
+      - id: ctx_sector
+        tipo: seleccion
+        texto: "¿A qué sector pertenece la organización?"
+        opciones: [Salud, Comercio y distribución, Manufactura, Servicios profesionales, Educación,
+                   Financiero y seguros, Sector público, Agro, Tecnología, Otro]
+
+      - id: ctx_tamano
+        tipo: seleccion
+        texto: "¿Cuántas personas trabajan en la organización?"
+        opciones: ["1-10", "11-50", "51-200", "201-1000", "Más de 1000"]
+
+      - id: ctx_rol
+        tipo: seleccion
+        texto: "¿Cuál es su rol en la organización?"
+        opciones: [Gerencia o dirección, Líder de área, Tecnología, Operaciones, Otro]
+
+      - id: ctx_objetivo
+        tipo: seleccion
+        texto: "¿Qué resultado principal espera lograr con la transformación digital en los próximos 12 meses?"
+        opciones: [Reducir costos operativos, Crecer en ventas, Mejorar la experiencia del cliente,
+                   Decidir con datos, Cumplimiento y control de riesgos]
+        rutas_por_opcion:
+          Reducir costos operativos: [procesos, tecnologia]
+          Crecer en ventas: [cliente, estrategia]
+          Mejorar la experiencia del cliente: [cliente]
+          Decidir con datos: [datos]
+          Cumplimiento y control de riesgos: [ia_gobierno, procesos]
+
+      - id: ctx_dolores
+        tipo: multiple
+        min: 0
+        max: 3
+        texto: "¿Qué procesos consumen hoy más tiempo o generan más errores? (elija hasta 3)"
+        opciones: [Atención al cliente, Pedidos y ventas, Facturación y cartera, Reportes e indicadores,
+                   Gestión documental, Inventario y compras, Talento humano y nómina, Agendamiento y citas]
+        rutas_por_opcion:
+          Atención al cliente: [cliente]
+          Pedidos y ventas: [procesos, cliente]
+          Facturación y cartera: [procesos]
+          Reportes e indicadores: [datos]
+          Gestión documental: [procesos, tecnologia]
+          Inventario y compras: [procesos, datos]
+          Talento humano y nómina: [talento, procesos]
+          Agendamiento y citas: [cliente, procesos]
+
+      - id: ctx_dolor
+        tipo: texto
+        obligatoria: false
+        max_caracteres: 280
+        texto: "Si quiere, cuéntenos en una frase cuál es la tarea que más le preocupa."
+
+      - id: ctx_plazo
+        tipo: seleccion
+        texto: "¿En qué plazo le gustaría empezar?"
+        opciones: [0–3 meses, 3–6 meses, 6–12 meses, Sin definir]
 
   - titulo: Estrategia y liderazgo
     preguntas:

@@ -18,7 +18,11 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
 
 - [x] **T01a · Dimensión IA y gobierno de datos** (D1) — encuesta v2, rúbrica v2, ruta `ia_gobierno`, caso de evaluación con `ia_1..3`, `docs/proceso-carga-y-rutas.md` actualizado.
   Evidencia 2026-11-03: `python -m pytest -q` → 52 passed (5 nuevas en `test_recomendacion_plan.py`).
-- [ ] **T01b · Encuesta v3: contexto cerrado** — REQ-2.1, 2.2, 2.4 · `encuesta/madurez_digital.yaml` según plan §4 (sector, rol, objetivo, dolores, plazo).
+- [x] **T01b · Encuesta v3: contexto cerrado** — REQ-2.1, 2.2, 2.4 · `encuesta/madurez_digital.yaml` según plan §4 (sector, rol, objetivo, dolores, plazo).
+  Evidencia 2026-12-01: `python -m pytest -q` → 54 passed, 1 xfailed (3 pruebas nuevas; el `xfail` estricto queda para T02).
+  Encuesta v3: 24 preguntas (7 de contexto + 17 de escala); `GET /encuesta` → version 3. Caso `empresa_ficticia_01`: índice 1,85 (21/100), 7 rutas críticas, plan Profesional;
+  `ia_gobierno` cae al 5.º lugar porque "Gerencia o dirección" activa `estrategia` por palabra clave: lo corrige T02 (plan §4 y §12).
+  Pendiente de JHERZ: validar el mapeo `rutas_por_opcion`.
   Hecho cuando: 24 preguntas; pruebas de ALIX ajustadas sin bajar cobertura.
 - [ ] **T02 · Tipos `seleccion`/`multiple` y `obligatoria`** — REQ-2.4, 2.6 · `app/encuesta/puntuacion.py`, `app/rutas/criticidad.py`.
   Hecho cuando: `faltantes` ignora opcionales; relevancia por mapeo de opciones; pruebas nuevas de dolores múltiples y de texto opcional.
