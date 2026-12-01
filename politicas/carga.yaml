@@ -1,0 +1,98 @@
+# Políticas de carga y de consumo de tokens de ALIX, por plan comercial.
+#
+# Flujo: la organización se crea SIN plan → responde la encuesta → ALIX calcula las
+# rutas de criticidad y RECOMIENDA un plan → la organización elige → se genera el plan
+# documental con los cupos del plan elegido.
+#
+# La política efectiva es "comun" + la del plan (el plan sobrescribe). Mientras no hay
+# plan se aplica "previo_al_plan". Ajusta nombres y cifras a la oferta de JHERZ.TECH.
+
+previo_al_plan:
+  # Antes de elegir plan: no se cargan documentos; ALIX solo explica el resultado de la
+  # encuesta y ayuda a elegir el plan, con un presupuesto pequeño de conversación.
+  carga:
+    formatos_permitidos: []
+    max_mb_por_archivo: 0
+    max_paginas_pdf: 0
+    max_archivos_total: 0
+    max_archivos_libres: 0
+  markdown:
+    max_tokens_documento: 0
+  analisis:
+    max_tokens_por_busqueda: 0
+    max_tokens_mes: 300000
+  cupo_por_nivel: {critica: 0, alta: 0, media: 0, baja: 0}
+
+recomendacion:
+  # Se recomienda el plan más pequeño que cubra al menos este % de los documentos
+  # necesarios: base + prioridad 1 y 2 de rutas críticas y altas + prioridad 1 de rutas medias.
+  cobertura_minima_pct: 80
+  orden: [esencial, profesional, empresarial]
+  # Según el tamaño declarado en la encuesta (ctx_tamano), plan mínimo sugerido.
+  minimo_por_tamano:
+    "1-10": esencial
+    "11-50": esencial
+    "51-200": profesional
+    "201-1000": profesional
+    "Más de 1000": empresarial
+
+comun:
+  carga:
+    rechazar_duplicados: true
+  markdown:
+    max_tokens_ficha: 1500        # ficha que ALIX lee primero (estructura + extracto)
+    filas_muestra_excel: 15       # filas visibles en el .md; el resto queda en datos_tabulares
+    max_valores_frecuentes: 5
+    caracteres_por_token: 3.5     # estimación para español
+  analisis:
+    max_tokens_por_lectura: 4000
+    alerta_consumo_pct: 80        # avisar al consultor al llegar a este % del presupuesto mensual
+
+planes:
+  esencial:
+    nombre: Esencial
+    descripcion: Diagnóstico enfocado para pequeñas empresas.
+    carga:
+      formatos_permitidos: [.pdf, .xlsx, .xls, .csv, .docx, .txt, .md]
+      max_mb_por_archivo: 10
+      max_paginas_pdf: 60
+      max_archivos_total: 8
+      max_archivos_libres: 2
+    markdown:
+      max_tokens_documento: 60000
+    analisis:
+      max_tokens_por_busqueda: 4000
+      max_tokens_mes: 2000000          # entrada + salida de conversaciones con ALIX
+    cupo_por_nivel: {critica: 2, alta: 1, media: 0, baja: 0}
+
+  profesional:
+    nombre: Profesional
+    descripcion: Diagnóstico, portafolio e implementación para medianas empresas.
+    carga:
+      formatos_permitidos: [.pdf, .xlsx, .xlsm, .xls, .csv, .docx, .pptx, .html, .htm, .txt, .md]
+      max_mb_por_archivo: 20
+      max_paginas_pdf: 150
+      max_archivos_total: 15
+      max_archivos_libres: 3
+    markdown:
+      max_tokens_documento: 120000
+    analisis:
+      max_tokens_por_busqueda: 6000
+      max_tokens_mes: 6000000
+    cupo_por_nivel: {critica: 4, alta: 3, media: 1, baja: 0}
+
+  empresarial:
+    nombre: Empresarial
+    descripcion: Transformación integral con varias áreas y medición continua.
+    carga:
+      formatos_permitidos: [.pdf, .xlsx, .xlsm, .xls, .csv, .docx, .pptx, .html, .htm, .epub, .json, .xml, .msg, .txt, .md]
+      max_mb_por_archivo: 50
+      max_paginas_pdf: 400
+      max_archivos_total: 30
+      max_archivos_libres: 5
+    markdown:
+      max_tokens_documento: 250000
+    analisis:
+      max_tokens_por_busqueda: 8000
+      max_tokens_mes: 15000000
+    cupo_por_nivel: {critica: 6, alta: 4, media: 2, baja: 1}

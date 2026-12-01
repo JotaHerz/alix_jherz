@@ -1,0 +1,77 @@
+# Tareas 001 — Diagnóstico de ALIX en la landing
+
+Reglas: una tarea por sesión de Claude Code (`/implement T0X`), prueba primero, `pytest` en verde
+antes de cerrar, sin pasar a la siguiente hasta que Jacob revise. Marca `[x]` al terminar y anota la evidencia.
+
+Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
+
+## Ola 0 — Base
+
+- [ ] **T00 · Repositorio y línea base** — copiar `_instalar-claude/` a `.claude/` (ver su LEEME.md); `git init`, primer commit, rama `feat/001-diagnostico-landing`; correr `pytest` y anotar el resultado; revisar `/hooks` y `/permissions`.
+  Hecho cuando: commit inicial creado, 52 pruebas en verde anotadas aquí, hooks listados.
+
+## Ola 1 — Método y motor (puro, sin BD)
+
+- [x] **T01a · Dimensión IA y gobierno de datos** (D1) — encuesta v2, rúbrica v2, ruta `ia_gobierno`, caso de evaluación con `ia_1..3`, `docs/proceso-carga-y-rutas.md` actualizado.
+  Evidencia 2026-11-03: `python -m pytest -q` → 52 passed (5 nuevas en `test_recomendacion_plan.py`).
+- [ ] **T01b · Encuesta v3: contexto cerrado** — REQ-2.1, 2.2, 2.4 · `encuesta/madurez_digital.yaml` según plan §4 (sector, rol, objetivo, dolores, plazo).
+  Hecho cuando: 24 preguntas; pruebas de ALIX ajustadas sin bajar cobertura.
+- [ ] **T02 · Tipos `seleccion`/`multiple` y `obligatoria`** — REQ-2.4, 2.6 · `app/encuesta/puntuacion.py`, `app/rutas/criticidad.py`.
+  Hecho cuando: `faltantes` ignora opcionales; relevancia por mapeo de opciones; pruebas nuevas de dolores múltiples y de texto opcional.
+- [ ] **T03 · Motor: índice, nivel, fortalezas, bloqueantes y versiones** — REQ-4.1, 5.1a-c, 5.5, 5.6 · `app/diagnostico/motor.py`, `versiones.py`, `metodologia/catalogo/informe.yaml`.
+  Hecho cuando: casos de referencia todo-1 → 0/Inicial, todo-5 → 100/Optimizado, mixto y `empresa_ficticia_01` (se le agregan `ctx_rol`, `ctx_plazo`, `ctx_dolores` e `ia_1..3`; el índice esperado se calcula a mano y se escribe en la prueba); dos corridas producen el mismo JSON.
+- [ ] **T04 · Casos de uso, matriz y valor** — REQ-2.3, 5.1d-f, 5.2, 5.3 · `app/diagnostico/casos_uso.py`, `valor.py`, `metodologia/catalogo/casos_uso.yaml` (validado por JHERZ).
+  Hecho cuando: pruebas de sector "Otro", sin dolores, todo-1 (solo habilitación), todo-5 (escalamiento), desempate; cada valor trae fórmula y supuestos; validador del catálogo (campos y rangos) en verde.
+- [ ] **T05 · Lead score** ⛔D7 — REQ-7.1 · `politicas/lead_score.yaml`, `app/diagnostico/lead_score.py`.
+  Hecho cuando: pesos suman 100; pruebas de extremos; cambiar un peso no exige tocar código.
+
+## Ola 2 — Backend público y administración
+
+- [ ] **T06 · Routers y consola apagada** — C8 · `app/main.py`, `app/api/{consola,publico,admin}.py`, `app/config.py`.
+  Hecho cuando: con `ALIX_HABILITAR_CONSOLA=false`, `POST /organizaciones` responde 404; todas las pruebas existentes siguen en verde.
+- [ ] **T07 · Migración y repositorio público** — REQ-3.4, 5.6 · `app/db/migraciones/001_diagnostico_publico.sql`, `migrar.py`, `repositorio_publico.py`.
+  Hecho cuando: `python -m app.db.migrar` es idempotente (2 corridas); pruebas `-m db` en verde con `docker compose up -d db`.
+- [ ] **T08 · `GET /publico/encuesta` y `POST /publico/diagnosticos`** — REQ-2.8, 3.1-3.8, 4.1, 5.5 · `app/api/publico.py`, `app/seguridad/{turnstile,limite}.py`.
+  Hecho cuando: pruebas de 201, consentimiento ausente (422 con mensaje), correo inválido, campo trampa, Turnstile inválido, idempotencia (2 POST ⇒ 1 diagnóstico, 1 trabajo), límite por IP; respuesta < 3 s medida en prueba.
+- [ ] **T09 · Informe HTML → PDF** — REQ-5.1, 5.3, 5.7 · `app/informe/*`, `Dockerfile`.
+  Hecho cuando: el HTML contiene las 9 secciones (a–i) y la palabra "orientativa" en cada valor; PDF generado en Docker; captura del PDF revisada por Jacob.
+- [ ] **T10 · Outbox, correo y notificación al administrador** ⛔D4 — REQ-5.4, 7.2 · `app/notificaciones/*`.
+  Hecho cuando: con proveedor falso: 3 reintentos con espera creciente y luego `no_entregado` + aviso; con Resend en sandbox: correo real recibido (evidencia: captura).
+- [ ] **T11 · Agenda y recordatorio** ⛔D5 — REQ-6.1-6.3 · webhook en `publico.py`, tarea diaria en `worker.py`.
+  Hecho cuando: firma inválida ⇒ 401; cita asociada al diagnóstico; recordatorio único solo con autorización comercial (prueba con reloj inyectado).
+- [ ] **T12 · Eventos del embudo** — REQ-9.1, 9.2 · `POST /publico/eventos`.
+  Hecho cuando: tipos fuera de la lista ⇒ 422; prueba que verifica que no se guardan IP, correo ni nombre.
+- [ ] **T13 · Administración** — REQ-7.3, 7.4, 10.1, 10.2 · `app/api/admin.py`, `app/seguridad/sesion_admin.py`, vista mínima server-side.
+  Hecho cuando: sin sesión ⇒ 401 en todo `/admin`; filtros probados; convertir crea organización con respuestas copiadas y `GET /organizaciones/{id}/recomendacion-plan` funciona sin repetir encuesta.
+- [ ] **T14 · Derechos del titular** — REQ-8.1, 8.2.
+  Hecho cuando: supresión borra PII de `prospectos`/`autorizaciones`, deja `diagnosticos.prospecto_id = NULL` y conserva respuestas; prueba en verde.
+
+## Ola 3 — Landing
+
+- [ ] **T15 · Proyecto Astro y landing** ⛔D10 + repositorio de la landing actual — REQ-1.1-1.3 · `frontend/landing/` (usa la skill `frontend-design`). Conserva los contenidos y assets de la landing actual (logo, rostro-digital, contacto, Open Graph, color #02060d).
+  Hecho cuando: secciones en el orden de REQ-1.1; botón visible sin desplazamiento en 360×640 y 1366×768 (captura Playwright); Lighthouse móvil LCP < 2,5 s.
+- [ ] **T16 · Asistente del cuestionario** — REQ-2.1-2.8 · `src/components/diagnostico/*`.
+  Hecho cuando: Vitest cubre avance, volver, obligatoria, recarga con estado y descarte por versión; ninguna pregunta escrita en el frontend.
+- [ ] **T17 · Registro, consentimiento y resultado** — REQ-3.x, 4.1, 4.2, 6.1.
+  Hecho cuando: casilla no premarcada; error de correo junto al campo; doble clic ⇒ un solo envío; radar SVG con 8 ejes; botón de agenda con datos prellenados.
+- [ ] **T18 · Política de tratamiento de datos** ⛔D8 — REQ-1.3, 3.2, 8.1 · `src/pages/politica-datos.astro` con versión visible.
+  Hecho cuando: texto aprobado por el responsable designado; la versión coincide con la que guarda el backend.
+
+## Ola 4 — Verificación y salida
+
+- [ ] **T19 · E2E y accesibilidad** — criterios de finalización · Playwright en 360 y 1366.
+  Hecho cuando: flujo completo en verde con correo falso; sin errores en consola; contraste AA revisado.
+- [ ] **T20 · Revisión de seguridad y datos personales** — NFR privacidad · subagentes `revisor-codigo` y `revisor-datos-personales`.
+  Hecho cuando: sin hallazgos críticos ni altos abiertos; hallazgos anotados aquí.
+- [ ] **T21 · Despliegue en staging** ⛔D3 — ADR-004.
+  Hecho cuando: landing nueva como preview en Render (sin tocar el dominio), API en el contenedor, BD Supabase `sa-east-1` migrada, SPF/DKIM/DMARC verificados, demo completa con correo real y cita visible en `/admin`. **Producción solo con aprobación explícita de Jacob.**
+
+## Trazabilidad
+
+| REQ | Tareas | REQ | Tareas |
+|---|---|---|---|
+| 1.1–1.3 | T15, T18 | 6.1–6.3 | T11, T17 |
+| 2.1–2.8 | T01a, T01b, T02, T08, T16 | 7.1–7.4 | T05, T10, T13 |
+| 3.1–3.8 | T08, T17 | 8.1–8.2 | T14, T18 |
+| 4.1–4.2 | T03, T08, T17 | 9.1–9.2 | T12, T16 |
+| 5.1–5.7 | T03, T04, T09, T10 | 10.1–10.2 | T13 |

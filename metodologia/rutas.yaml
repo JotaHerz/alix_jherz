@@ -1,0 +1,82 @@
+# Rutas de criticidad. Cada ruta corresponde a una dimensión de madurez.
+# La encuesta define qué tan crítica es cada ruta; la criticidad decide el orden
+# de trabajo y cuántos documentos de contexto se piden en cada una.
+#
+# criticidad = brecha (5 - puntaje)/4 × peso de la dimensión × relevancia × 100   (tope 100)
+#   relevancia = 1.5 si el objetivo o el dolor declarado en la encuesta menciona la ruta; si no, 1.0
+#
+# Documentos: prioridad 1 = imprescindible, 2 = muy útil, 3 = complementario.
+
+niveles:                     # umbral mínimo de criticidad
+  critica: 75                # p. ej. puntaje ≤ 2, o ≤ 3 si el objetivo/dolor la menciona
+  alta: 50
+  media: 25
+  baja: 0
+
+documentos_base:             # se piden a toda organización, no consumen cupo de rutas
+  - {id: base_presentacion, nombre: "Presentación de la empresa o plan estratégico", para_que: "Entender propuesta de valor, objetivos y líneas de negocio", prioridad: 1}
+  - {id: base_organigrama, nombre: "Organigrama", para_que: "Identificar áreas, responsables y patrocinadores", prioridad: 1}
+
+rutas:
+  procesos:
+    nombre: Procesos y automatización
+    palabras_clave: [proceso, manual, digitar, digitación, repetitivo, tiempo, errores, pedido, factura, papel, aprobación, flujo]
+    documentos:
+      - {id: pro_mapa, nombre: "Mapa o listado de procesos", para_que: "Ubicar los procesos clave y sus responsables", prioridad: 1}
+      - {id: pro_procedimientos, nombre: "Procedimientos del proceso más crítico", para_que: "Detallar pasos, tiempos y puntos de error a automatizar", prioridad: 1}
+      - {id: pro_volumenes, nombre: "Volúmenes de operación (Excel)", para_que: "Dimensionar el ahorro de tiempo de cada automatización", prioridad: 2}
+      - {id: pro_formatos, nombre: "Formatos o plantillas que se diligencian a mano", para_que: "Diseñar la captura digital", prioridad: 3}
+
+  datos:
+    nombre: Datos y analítica
+    palabras_clave: [datos, indicador, informe, reporte, kpi, decisión, excel, tablero, medir]
+    documentos:
+      - {id: dat_indicadores, nombre: "Informe de indicadores o de gestión actual", para_que: "Conocer qué se mide hoy y con qué frecuencia", prioridad: 1}
+      - {id: dat_fuentes, nombre: "Exportes de las bases de datos principales (Excel/CSV)", para_que: "Evaluar calidad y disponibilidad de los datos", prioridad: 1}
+      - {id: dat_reportes, nombre: "Reportes que se elaboran manualmente", para_que: "Identificar tableros a automatizar", prioridad: 2}
+
+  tecnologia:
+    nombre: Tecnología e infraestructura
+    palabras_clave: [sistema, software, erp, crm, nube, integración, plataforma, licencia, servidor, seguridad]
+    documentos:
+      - {id: tec_inventario, nombre: "Inventario de sistemas y licencias", para_que: "Aprovechar lo que ya existe antes de comprar", prioridad: 1}
+      - {id: tec_arquitectura, nombre: "Diagrama o descripción de integraciones", para_que: "Detectar islas de información", prioridad: 2}
+      - {id: tec_presupuesto, nombre: "Presupuesto de TI", para_que: "Ajustar propuestas a la capacidad de inversión", prioridad: 2}
+
+  talento:
+    nombre: Talento y habilidades digitales
+    palabras_clave: [capacitación, formación, habilidades, equipo, personal, rotación, competencias]
+    documentos:
+      - {id: tal_perfiles, nombre: "Perfiles de cargo de las áreas clave", para_que: "Diagnosticar habilidades requeridas", prioridad: 1}
+      - {id: tal_formacion, nombre: "Plan de formación actual", para_que: "Diseñar la ruta de habilidades digitales", prioridad: 2}
+
+  cultura:
+    nombre: Cultura y gestión del cambio
+    palabras_clave: [resistencia, cambio, cultura, adopción, comunicación, motivación]
+    documentos:
+      - {id: cul_clima, nombre: "Resultados de clima organizacional", para_que: "Anticipar barreras de adopción", prioridad: 1}
+      - {id: cul_proyectos, nombre: "Lecciones de proyectos tecnológicos anteriores", para_que: "Evitar repetir fallas de adopción", prioridad: 2}
+
+  cliente:
+    nombre: Experiencia del cliente
+    palabras_clave: [cliente, ventas, servicio, atención, satisfacción, whatsapp, canal, pqrs, nps]
+    documentos:
+      - {id: cli_canales, nombre: "Canales de atención y volúmenes", para_que: "Priorizar canales a digitalizar", prioridad: 1}
+      - {id: cli_satisfaccion, nombre: "Encuestas de satisfacción o PQRS", para_que: "Ubicar los dolores del cliente", prioridad: 1}
+      - {id: cli_ventas, nombre: "Informe de ventas por canal (Excel)", para_que: "Medir el impacto en ingresos", prioridad: 2}
+
+  estrategia:
+    nombre: Estrategia y liderazgo digital
+    palabras_clave: [estrategia, crecimiento, competencia, presupuesto, dirección, meta, expansión]
+    documentos:
+      - {id: est_proyectos, nombre: "Proyectos estratégicos en curso y sus metas", para_que: "Alinear la transformación con lo que la dirección ya está impulsando", prioridad: 1}
+      - {id: est_presupuesto, nombre: "Presupuesto de inversión del año", para_que: "Definir el alcance viable", prioridad: 2}
+
+  ia_gobierno:
+    nombre: IA y gobierno de datos
+    # Ojo: la coincidencia es por subcadena; no uses "ia" sola (coincide con "diaria", "historia").
+    palabras_clave: [inteligencia artificial, chatgpt, copilot, gemini, "con ia", "de ia", datos personales, privacidad, habeas data, ley 1581, política de datos, ciberseguridad]
+    documentos:
+      - {id: iag_politica_datos, nombre: "Política de tratamiento de datos personales", para_que: "Verificar autorizaciones, finalidades y responsables antes de usar datos con IA", prioridad: 1}
+      - {id: iag_herramientas, nombre: "Inventario de herramientas de IA en uso (oficiales o no)", para_que: "Detectar uso no controlado de IA y datos expuestos", prioridad: 1}
+      - {id: iag_proveedores, nombre: "Contratos o términos de los proveedores tecnológicos que tratan datos", para_que: "Revisar transferencia de datos y responsabilidades del proveedor", prioridad: 2}

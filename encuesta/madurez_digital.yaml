@@ -1,0 +1,62 @@
+# Encuesta de contexto y madurez digital de ALIX.
+# Las preguntas tipo "escala" puntúan 1–5 en su dimensión.
+# Las preguntas tipo "contexto" no puntúan; ALIX las usa para entender la organización.
+
+version: 2                     # v2 (2026-11-03): dimensión ia_gobierno (spec 001, D1)
+titulo: Diagnóstico de madurez digital · JHERZ.TECH
+
+secciones:
+  - titulo: Contexto de la organización
+    preguntas:
+      - {id: ctx_sector, tipo: contexto, texto: "¿A qué sector pertenece la organización?"}
+      - {id: ctx_tamano, tipo: contexto, texto: "¿Cuántas personas trabajan en la organización?", opciones: ["1-10", "11-50", "51-200", "201-1000", "Más de 1000"]}
+      - {id: ctx_objetivo, tipo: contexto, texto: "¿Qué resultado principal espera lograr con la transformación digital en los próximos 12 meses?"}
+      - {id: ctx_dolor, tipo: contexto, texto: "¿Qué proceso o tarea consume hoy más tiempo o genera más errores?"}
+
+  - titulo: Estrategia y liderazgo
+    preguntas:
+      - {id: est_1, tipo: escala, dimension: estrategia, texto: "La transformación digital está incluida en el plan estratégico con metas concretas."}
+      - {id: est_2, tipo: escala, dimension: estrategia, texto: "La dirección asigna presupuesto y responsables a las iniciativas digitales."}
+
+  - titulo: Procesos y automatización
+    preguntas:
+      - {id: pro_1, tipo: escala, dimension: procesos, texto: "Los procesos principales están documentados y estandarizados."}
+      - {id: pro_2, tipo: escala, dimension: procesos, texto: "Las tareas repetitivas están automatizadas."}
+
+  - titulo: Datos y analítica
+    preguntas:
+      - {id: dat_1, tipo: escala, dimension: datos, texto: "Los datos clave están centralizados y son confiables."}
+      - {id: dat_2, tipo: escala, dimension: datos, texto: "Las decisiones se toman con indicadores actualizados."}
+
+  - titulo: Tecnología e infraestructura
+    preguntas:
+      - {id: tec_1, tipo: escala, dimension: tecnologia, texto: "Los sistemas que usamos están integrados entre sí."}
+      - {id: tec_2, tipo: escala, dimension: tecnologia, texto: "Contamos con herramientas en la nube y seguridad de la información adecuada."}
+
+  - titulo: Talento y habilidades
+    preguntas:
+      - {id: tal_1, tipo: escala, dimension: talento, texto: "El equipo usa con confianza las herramientas digitales de su trabajo."}
+      - {id: tal_2, tipo: escala, dimension: talento, texto: "Existe formación periódica en habilidades digitales e IA."}
+
+  - titulo: Cultura y cambio
+    preguntas:
+      - {id: cul_1, tipo: escala, dimension: cultura, texto: "Las personas proponen y adoptan nuevas formas de trabajar."}
+      - {id: cul_2, tipo: escala, dimension: cultura, texto: "Los cambios tecnológicos se acompañan con comunicación y capacitación."}
+
+  - titulo: Experiencia del cliente
+    preguntas:
+      - {id: cli_1, tipo: escala, dimension: cliente, texto: "Los clientes pueden interactuar con nosotros por canales digitales."}
+      - {id: cli_2, tipo: escala, dimension: cliente, texto: "Medimos la satisfacción del cliente y usamos esos datos para mejorar."}
+
+  - titulo: IA y gobierno de datos
+    preguntas:
+      - {id: ia_1, tipo: escala, dimension: ia_gobierno, texto: "Usamos inteligencia artificial en al menos un proceso y medimos sus resultados."}
+      - {id: ia_2, tipo: escala, dimension: ia_gobierno, texto: "Tenemos reglas claras sobre qué herramientas de IA se pueden usar, con qué datos y con qué supervisión humana."}
+      - {id: ia_3, tipo: escala, dimension: ia_gobierno, texto: "Protegemos los datos personales con autorización, responsables definidos y controles de acceso (Ley 1581)."}
+
+escala:
+  1: Totalmente en desacuerdo
+  2: En desacuerdo
+  3: Parcialmente
+  4: De acuerdo
+  5: Totalmente de acuerdo

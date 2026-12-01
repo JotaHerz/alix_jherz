@@ -1,0 +1,34 @@
+# Rúbrica de madurez digital. Escala 1–5 por dimensión.
+version: 2                     # v2 (2026-11-03): + ia_gobierno
+niveles:
+  1: Inicial — procesos manuales, sin herramientas digitales consistentes.
+  2: Exploratorio — herramientas aisladas, uso individual, datos dispersos.
+  3: Definido — herramientas por área, algunos procesos digitalizados y estandarizados.
+  4: Integrado — sistemas conectados, datos compartidos, decisiones con indicadores.
+  5: Optimizado — automatización e IA en procesos clave, mejora continua basada en datos.
+
+dimensiones:
+  estrategia:
+    nombre: Estrategia y liderazgo digital
+    peso: 1.0
+  procesos:
+    nombre: Procesos y automatización
+    peso: 1.0
+  datos:
+    nombre: Datos y analítica
+    peso: 1.0
+  tecnologia:
+    nombre: Tecnología e infraestructura
+    peso: 1.0
+  talento:
+    nombre: Talento y habilidades digitales
+    peso: 1.0
+  cultura:
+    nombre: Cultura y gestión del cambio
+    peso: 1.0
+  cliente:
+    nombre: Experiencia del cliente
+    peso: 1.0
+  ia_gobierno:
+    nombre: IA y gobierno de datos
+    peso: 1.0

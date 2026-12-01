@@ -1,0 +1,248 @@
+# Catálogo de casos de uso del diagnóstico público (spec 001, REQ-2.3 y 5.1d-f).
+# ESTADO: BORRADOR para validar por JHERZ antes de la tarea T04.
+# Todas las cifras son SUPUESTOS de referencia: ajústalas con datos reales de tus clientes.
+#
+# Campos:
+#   tipo: habilitacion | automatizacion | datos_analitica | ia | herramienta | formacion_cultura
+#   sectores: claves de ctx_sector o "transversal"
+#   rutas: rutas de criticidad que atiende (metodologia/rutas.yaml)
+#   dolores: opciones de ctx_dolores que lo hacen más afín
+#   nivel_min / nivel_max: nivel global (1-5) en el que tiene sentido
+#   valor, adopcion, esfuerzo, riesgo: 1-5 (rubricas/priorizacion.yaml)
+#   ahorro.horas_tarea_mes: horas/mes que hoy consume la tarea, por tamaño de organización
+#   ahorro.porcentaje: fracción de esas horas que se libera (0-1)
+
+version: 0.1-borrador
+
+costo_hora_cop:             # SUPUESTO: costo cargado por hora de un rol operativo
+  "1-10": 25000
+  "11-50": 30000
+  "51-200": 35000
+  "201-1000": 40000
+  "Más de 1000": 45000
+
+casos:
+  - id: cap_pedidos_estructurada
+    nombre: Captura estructurada de pedidos
+    descripcion: Formulario o catálogo digital (incluido WhatsApp Business) que reemplaza la digitación manual de pedidos.
+    tipo: automatizacion
+    sectores: [comercio_distribucion, manufactura, agro]
+    rutas: [procesos, cliente]
+    dolores: [pedidos_ventas]
+    nivel_min: 1
+    nivel_max: 3
+    valor: 4
+    adopcion: 4
+    esfuerzo: 2
+    riesgo: 2
+    ahorro: {horas_tarea_mes: {"1-10": 20, "11-50": 60, "51-200": 160, "201-1000": 400, "Más de 1000": 900}, porcentaje: 0.5}
+
+  - id: mapa_procesos_criticos
+    nombre: Documentación de los 5 procesos críticos
+    descripcion: Levantar y estandarizar los procesos que más tiempo consumen, como base para automatizar.
+    tipo: habilitacion
+    sectores: [transversal]
+    rutas: [procesos]
+    dolores: []
+    nivel_min: 1
+    nivel_max: 2
+    valor: 3
+    adopcion: 4
+    esfuerzo: 2
+    riesgo: 1
+    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 30, "51-200": 80, "201-1000": 200, "Más de 1000": 400}, porcentaje: 0.15}
+
+  - id: fuente_unica_datos
+    nombre: Fuente única de datos clave
+    descripcion: Centralizar clientes, ventas e inventario en una base confiable antes de analítica o IA.
+    tipo: habilitacion
+    sectores: [transversal]
+    rutas: [datos, tecnologia]
+    dolores: [reportes, inventario_compras]
+    nivel_min: 1
+    nivel_max: 3
+    valor: 4
+    adopcion: 3
+    esfuerzo: 3
+    riesgo: 2
+    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 40, "51-200": 100, "201-1000": 250, "Más de 1000": 500}, porcentaje: 0.3}
+
+  - id: tablero_indicadores
+    nombre: Tablero de indicadores automático
+    descripcion: Reemplazar reportes armados a mano en Excel por un tablero que se actualiza solo.
+    tipo: datos_analitica
+    sectores: [transversal]
+    rutas: [datos, estrategia]
+    dolores: [reportes]
+    nivel_min: 2
+    nivel_max: 4
+    valor: 4
+    adopcion: 4
+    esfuerzo: 2
+    riesgo: 1
+    ahorro: {horas_tarea_mes: {"1-10": 8, "11-50": 24, "51-200": 60, "201-1000": 140, "Más de 1000": 300}, porcentaje: 0.7}
+
+  - id: asistente_atencion_cliente
+    nombre: Asistente de IA para preguntas frecuentes de clientes
+    descripcion: Respuestas automáticas a consultas repetitivas en web o WhatsApp, con paso a una persona.
+    tipo: ia
+    sectores: [transversal]
+    rutas: [cliente, ia_gobierno]
+    dolores: [atencion_cliente]
+    nivel_min: 2
+    nivel_max: 5
+    valor: 4
+    adopcion: 3
+    esfuerzo: 3
+    riesgo: 3
+    ahorro: {horas_tarea_mes: {"1-10": 20, "11-50": 80, "51-200": 200, "201-1000": 500, "Más de 1000": 1200}, porcentaje: 0.35}
+
+  - id: clasificacion_documentos_ia
+    nombre: Lectura y clasificación de documentos con IA
+    descripcion: Extraer datos de facturas, órdenes o soportes y clasificarlos sin digitarlos.
+    tipo: ia
+    sectores: [transversal]
+    rutas: [procesos, ia_gobierno]
+    dolores: [documental, facturacion_cartera]
+    nivel_min: 3
+    nivel_max: 5
+    valor: 4
+    adopcion: 3
+    esfuerzo: 3
+    riesgo: 3
+    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 40, "51-200": 120, "201-1000": 300, "Más de 1000": 700}, porcentaje: 0.6}
+
+  - id: cobro_cartera_automatico
+    nombre: Recordatorios automáticos de cobro
+    descripcion: Avisos programados de vencimiento y conciliación de pagos recibidos.
+    tipo: automatizacion
+    sectores: [transversal]
+    rutas: [procesos, cliente]
+    dolores: [facturacion_cartera]
+    nivel_min: 2
+    nivel_max: 4
+    valor: 4
+    adopcion: 4
+    esfuerzo: 2
+    riesgo: 2
+    ahorro: {horas_tarea_mes: {"1-10": 8, "11-50": 30, "51-200": 80, "201-1000": 200, "Más de 1000": 450}, porcentaje: 0.5}
+
+  - id: agendamiento_en_linea
+    nombre: Agendamiento en línea con recordatorios
+    descripcion: Citas autoservicio con confirmación y recordatorio automático para bajar inasistencias.
+    tipo: herramienta
+    sectores: [salud, servicios_profesionales, educacion]
+    rutas: [cliente, procesos]
+    dolores: [agendamiento]
+    nivel_min: 1
+    nivel_max: 4
+    valor: 4
+    adopcion: 4
+    esfuerzo: 2
+    riesgo: 2
+    ahorro: {horas_tarea_mes: {"1-10": 15, "11-50": 50, "51-200": 140, "201-1000": 350, "Más de 1000": 800}, porcentaje: 0.45}
+
+  - id: resumen_historia_clinica_ia
+    nombre: Resumen asistido de historia clínica
+    descripcion: Borrador de resumen o epicrisis generado con IA que el profesional revisa y firma.
+    tipo: ia
+    sectores: [salud]
+    rutas: [procesos, ia_gobierno]
+    dolores: [documental]
+    nivel_min: 3
+    nivel_max: 5
+    valor: 5
+    adopcion: 3
+    esfuerzo: 4
+    riesgo: 4
+    ahorro: {horas_tarea_mes: {"1-10": 20, "11-50": 80, "51-200": 250, "201-1000": 700, "Más de 1000": 1500}, porcentaje: 0.3}
+
+  - id: reposicion_inventario
+    nombre: Alertas de reposición de inventario
+    descripcion: Puntos de pedido calculados con la rotación real y alertas antes del quiebre de stock.
+    tipo: datos_analitica
+    sectores: [comercio_distribucion, manufactura, salud, agro]
+    rutas: [datos, procesos]
+    dolores: [inventario_compras]
+    nivel_min: 2
+    nivel_max: 4
+    valor: 4
+    adopcion: 3
+    esfuerzo: 3
+    riesgo: 2
+    ahorro: {horas_tarea_mes: {"1-10": 6, "11-50": 20, "51-200": 60, "201-1000": 150, "Más de 1000": 350}, porcentaje: 0.4}
+
+  - id: nomina_novedades
+    nombre: Flujo digital de novedades de nómina y permisos
+    descripcion: Solicitudes, aprobaciones y novedades en un formulario con trazabilidad, sin papel ni correos sueltos.
+    tipo: automatizacion
+    sectores: [transversal]
+    rutas: [procesos, talento]
+    dolores: [talento_nomina]
+    nivel_min: 1
+    nivel_max: 3
+    valor: 3
+    adopcion: 4
+    esfuerzo: 2
+    riesgo: 2
+    ahorro: {horas_tarea_mes: {"1-10": 4, "11-50": 16, "51-200": 50, "201-1000": 130, "Más de 1000": 300}, porcentaje: 0.5}
+
+  - id: alfabetizacion_ia_equipo
+    nombre: Programa de habilidades digitales e IA para el equipo
+    descripcion: Formación práctica con casos del propio trabajo y reglas de uso seguro de IA.
+    tipo: formacion_cultura
+    sectores: [transversal]
+    rutas: [talento, cultura, ia_gobierno]
+    dolores: []
+    nivel_min: 1
+    nivel_max: 4
+    valor: 3
+    adopcion: 4
+    esfuerzo: 2
+    riesgo: 1
+    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 40, "51-200": 120, "201-1000": 300, "Más de 1000": 700}, porcentaje: 0.1}
+
+  - id: politica_uso_ia
+    nombre: Política de uso de IA y datos personales
+    descripcion: Reglas sobre qué herramientas se usan, con qué datos y con qué supervisión humana.
+    tipo: habilitacion
+    sectores: [transversal]
+    rutas: [ia_gobierno, estrategia]
+    dolores: []
+    nivel_min: 1
+    nivel_max: 4
+    valor: 3
+    adopcion: 4
+    esfuerzo: 1
+    riesgo: 1
+    ahorro: {horas_tarea_mes: {"1-10": 0, "11-50": 0, "51-200": 0, "201-1000": 0, "Más de 1000": 0}, porcentaje: 0}
+
+  - id: integracion_sistemas
+    nombre: Integración entre sistemas clave
+    descripcion: Conectar ventas, facturación e inventario para dejar de copiar datos entre sistemas.
+    tipo: herramienta
+    sectores: [transversal]
+    rutas: [tecnologia, procesos]
+    dolores: [pedidos_ventas, facturacion_cartera, inventario_compras]
+    nivel_min: 3
+    nivel_max: 5
+    valor: 5
+    adopcion: 3
+    esfuerzo: 4
+    riesgo: 3
+    ahorro: {horas_tarea_mes: {"1-10": 10, "11-50": 40, "51-200": 120, "201-1000": 300, "Más de 1000": 700}, porcentaje: 0.5}
+
+  - id: prediccion_demanda_ia
+    nombre: Pronóstico de demanda con IA
+    descripcion: Modelo que anticipa ventas o consumo para planear compras y personal.
+    tipo: ia
+    sectores: [comercio_distribucion, manufactura, agro, salud]
+    rutas: [datos, estrategia]
+    dolores: [inventario_compras, reportes]
+    nivel_min: 4
+    nivel_max: 5
+    valor: 5
+    adopcion: 3
+    esfuerzo: 4
+    riesgo: 3
+    ahorro: {horas_tarea_mes: {"1-10": 6, "11-50": 20, "51-200": 60, "201-1000": 160, "Más de 1000": 400}, porcentaje: 0.3}
