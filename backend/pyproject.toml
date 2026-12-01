@@ -13,7 +13,7 @@ dependencies = [
   "pydantic-settings>=2.2",
   "pyyaml>=6.0",
   "pypdf>=4.0",
-  "pandas>=2.2",
+  "pandas>=2.2,<3",           # pandas 3.x: Smart App Control de Windows bloquea su DLL reshape
   "openpyxl>=3.1",
 ]
 
