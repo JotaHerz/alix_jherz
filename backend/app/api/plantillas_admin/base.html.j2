@@ -30,7 +30,8 @@
 <body>
 <header>
   <strong>ALIX · Administración</strong>
-  {% if usuario %}<form method="post" action="/admin/logout"><span class="tenue">{{ usuario }}</span> <button class="secundario">Salir</button></form>{% endif %}
+  {% if usuario %}<nav><a href="/admin/">Diagnósticos</a> · <a href="/admin/panel-derechos">Derechos del titular</a></nav>
+  <form method="post" action="/admin/logout"><span class="tenue">{{ usuario }}</span> <button class="secundario">Salir</button></form>{% endif %}
 </header>
 <main>{% block contenido %}{% endblock %}</main>
 </body>

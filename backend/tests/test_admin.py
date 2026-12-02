@@ -9,7 +9,8 @@ from fastapi.testclient import TestClient
 
 from app.api import admin
 from app.db.repositorio import texto_a_valor, valor_a_texto
-from app.db.repositorio_admin import DiagnosticoInexistente, SinNombre, YaConvertido
+from app.db.repositorio_admin import (DiagnosticoInexistente, SinNombre, SolicitudInexistente,
+                                      SolicitudYaResuelta, YaConvertido)
 from app.diagnostico.motor import diagnosticar
 from app.main import crear_app
 from app.seguridad.limite import LimitePorIP
@@ -21,6 +22,7 @@ RESPUESTAS = {"ctx_sector": "Comercio y distribución", "ctx_tamano": "51-200", 
               "est_1": 2, "est_2": 2, "pro_1": 2, "pro_2": 1, "dat_1": 2, "dat_2": 1, "tec_1": 1, "tec_2": 3,
               "tal_1": 3, "tal_2": 1, "cul_1": 3, "cul_2": 2, "cli_1": 3, "cli_2": 1, "ia_1": 1, "ia_2": 1, "ia_3": 2}
 ID = str(uuid.uuid4())
+SID = str(uuid.uuid4())
 
 
 class Reloj:
@@ -36,6 +38,10 @@ AHORA = datetime(2026, 12, 1, 15, 0, tzinfo=timezone.utc)
 class RepoAdminFalso:
     def __init__(self):
         self.filtros, self.conversiones = [], []
+        self.resoluciones = []
+        self.solicitud = {"id": uuid.UUID(SID), "correo": "ana@ejemplo.co", "tipo": "supresion",
+                          "detalle": "<b>borren</b>", "estado": "pendiente", "creado": AHORA, "resuelto": None,
+                          "resuelto_por": None}
         self.organizacion_id = None
         self.fila = {"id": uuid.UUID(ID), "creado": AHORA, "sector": "Comercio y distribución", "indice": 31,
                      "nivel": 2, "lead_score": 77, "estado_informe": "entregado", "estado_agenda": "agendada",
@@ -60,6 +66,18 @@ class RepoAdminFalso:
 
     def citas(self, diagnostico_id):
         return [{"inicio": AHORA, "estado": "agendada"}]
+
+    def solicitudes_titular(self, estado=None):
+        return [self.solicitud] if estado in (None, self.solicitud["estado"]) else []
+
+    def resolver_solicitud(self, solicitud_id, decision, resuelto_por, conservar, preguntas_texto):
+        if solicitud_id != SID:
+            raise SolicitudInexistente(solicitud_id)
+        if self.solicitud["estado"] != "pendiente":
+            raise SolicitudYaResuelta(self.solicitud["estado"])
+        self.resoluciones.append((solicitud_id, decision, resuelto_por, conservar, preguntas_texto))
+        self.solicitud.update(estado=decision, resuelto=AHORA, resuelto_por=resuelto_por)
+        return {"id": solicitud_id, "tipo": "supresion", "estado": decision, "diagnosticos_anonimizados": 1}
 
     def convertir(self, diagnostico_id, convertido_por, nombre=None):
         if diagnostico_id != ID:
@@ -103,6 +121,8 @@ RUTAS_PROTEGIDAS = [
     ("GET", "/admin/"), ("GET", "/admin/diagnosticos"), ("GET", f"/admin/diagnosticos/{ID}"),
     ("GET", f"/admin/diagnosticos/{ID}/informe.pdf"), ("POST", f"/admin/diagnosticos/{ID}/convertir"),
     ("POST", "/admin/logout"), ("GET", f"/admin/panel/{ID}"), ("POST", f"/admin/panel/{ID}/convertir"),
+    ("GET", "/admin/derechos"), ("POST", f"/admin/derechos/{SID}/resolver"), ("GET", "/admin/panel-derechos"),
+    ("POST", f"/admin/panel-derechos/{SID}/resolver"),
 ]
 
 
@@ -111,7 +131,7 @@ def test_sin_sesion_todo_admin_responde_401(entorno, metodo, ruta):
     r = entorno["cliente"].request(metodo, ruta)
     assert r.status_code == 401
     assert "Ana" not in r.text and "Distribuidora" not in r.text
-    assert entorno["repo"].filtros == [] and entorno["repo"].conversiones == []
+    assert entorno["repo"].filtros == [] and entorno["repo"].conversiones == [] and entorno["repo"].resoluciones == []
 
 
 @pytest.mark.parametrize("metodo, ruta", RUTAS_PROTEGIDAS)
@@ -123,7 +143,7 @@ def test_cookie_inventada_responde_401(entorno, metodo, ruta):
 def test_no_queda_ninguna_ruta_admin_sin_probar():
     rutas = {(m, r.path) for r in admin.router.routes for m in r.methods}
     publicas = {("GET", "/admin/login"), ("POST", "/admin/login")}
-    probadas = {(m, r.replace(ID, "{diagnostico_id}")) for m, r in RUTAS_PROTEGIDAS}
+    probadas = {(m, r.replace(ID, "{diagnostico_id}").replace(SID, "{solicitud_id}")) for m, r in RUTAS_PROTEGIDAS}
     assert rutas - publicas == probadas
 
 
@@ -307,3 +327,45 @@ def test_listas_ida_y_vuelta_como_json():
 def test_texto_libre_no_se_decodifica():
     assert texto_a_valor("ctx_dolor", '["no es lista"]') == '["no es lista"]'
     assert texto_a_valor("est_1", valor_a_texto(3)) == "3"
+
+
+# --- Derechos del titular (T14, REQ-8.2) ---------------------------------------------------------
+def test_lista_solicitudes_de_derechos(sesion):
+    r = sesion["cliente"].get("/admin/derechos", params={"estado": "pendiente"}).json()
+    assert r["solicitudes"][0]["correo"] == "ana@ejemplo.co" and r["solicitudes"][0]["tipo"] == "supresion"
+    assert sesion["cliente"].get("/admin/derechos", params={"estado": "resuelta"}).json()["solicitudes"] == []
+    assert sesion["cliente"].get("/admin/derechos", params={"estado": "otro"}).status_code == 422
+
+
+def test_aprobar_supresion_usa_la_politica_y_borra_texto_libre(sesion):
+    r = sesion["cliente"].post(f"/admin/derechos/{SID}/resolver", json={"decision": "resuelta"})
+    assert r.status_code == 200 and r.json()["diagnosticos_anonimizados"] == 1
+    _, decision, por, conservar, textos = sesion["repo"].resoluciones[0]
+    assert (decision, por, conservar) == ("resuelta", "jacob", True)
+    assert textos == ["ctx_dolor"]                    # las preguntas `texto` de la encuesta
+
+
+def test_resolver_dos_veces_409(sesion):
+    sesion["cliente"].post(f"/admin/derechos/{SID}/resolver", json={"decision": "rechazada"})
+    r = sesion["cliente"].post(f"/admin/derechos/{SID}/resolver", json={"decision": "resuelta"})
+    assert r.status_code == 409 and len(sesion["repo"].resoluciones) == 1
+
+
+@pytest.mark.parametrize("solicitud_id", [str(uuid.uuid4()), "no-es-uuid"])
+def test_resolver_inexistente_404(sesion, solicitud_id):
+    r = sesion["cliente"].post(f"/admin/derechos/{solicitud_id}/resolver", json={"decision": "resuelta"})
+    assert r.status_code == 404
+
+
+@pytest.mark.parametrize("cuerpo", [{"decision": "aprobada"}, {"decision": "resuelta", "extra": 1}, {}])
+def test_decision_invalida_422(sesion, cuerpo):
+    assert sesion["cliente"].post(f"/admin/derechos/{SID}/resolver", json=cuerpo).status_code == 422
+
+
+def test_panel_derechos_escapa_y_resuelve(sesion):
+    r = sesion["cliente"].get("/admin/panel-derechos")
+    assert r.status_code == 200 and "&lt;b&gt;borren" in r.text and "Aprobar supresión" in r.text
+    r = sesion["cliente"].post(f"/admin/panel-derechos/{SID}/resolver", data={"decision": "resuelta"})
+    assert r.status_code == 303 and r.headers["location"] == "/admin/panel-derechos"
+    assert sesion["repo"].resoluciones[0][1] == "resuelta"
+    assert sesion["cliente"].post(f"/admin/panel-derechos/{SID}/resolver", data={"decision": "x"}).status_code == 422

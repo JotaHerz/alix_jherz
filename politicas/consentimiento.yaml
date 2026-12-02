@@ -8,6 +8,16 @@ vigente: "2026-12-01-borrador"
 # Finalidad que autoriza el contacto comercial sobre el diagnóstico (recordatorio de agenda, REQ-6.3)
 finalidad_contacto_comercial: informe_y_contacto
 
+# Derechos del titular (REQ-8.1, 8.2). Borrador: lo confirma quien JHERZ designe (D8).
+supresion:
+  # true: al suprimir se conservan las respuestas del diagnóstico SIN datos personales (se borran el
+  # prospecto, sus autorizaciones y las respuestas de texto libre). false: se borra también el diagnóstico.
+  conservar_respuestas_anonimizadas: true
+plazos_dias_habiles:              # Ley 1581, arts. 14 y 15
+  consulta: 10
+  actualizacion: 15
+  supresion: 15
+
 versiones:
   "2026-12-01-borrador":
     url_politica: https://jherz.tech/politica-datos

@@ -207,3 +207,41 @@ def test_resend_error_http_sin_datos_personales(monkeypatch):
 def test_resend_sin_clave_falla():
     with pytest.raises(ErrorEnvio):
         Resend(api_key="").enviar(mensajes.informe(_datos(), b"%PDF"))
+
+
+# --- Derechos del titular (T14) --------------------------------------------------------------
+SOLICITUD = {"id": uuid.UUID("abcdef12-0000-0000-0000-000000000000"), "correo": "ana@ejemplo.co",
+             "tipo": "supresion", "detalle": "Borren todo, mi cédula es 123", "estado": "pendiente", "creado": INICIO}
+
+
+class OutboxConSolicitud(OutboxEnMemoria):
+    def solicitud_titular(self, solicitud_id):
+        return SOLICITUD if str(solicitud_id) == str(SOLICITUD["id"]) else None
+
+
+def test_acuse_al_titular_y_aviso_al_admin():
+    o = OutboxConSolicitud(_datos())
+    o.encolar("acuse_derechos", {"solicitud_id": str(SOLICITUD["id"])})
+    o.encolar("aviso_derechos", {"solicitud_id": str(SOLICITUD["id"])})
+    p = ProveedorFalso()
+    assert procesar_pendientes(o, _servicios(p)) == 2
+    acuse, aviso = p.enviados
+    assert acuse.para == "ana@ejemplo.co" and "supresión" in acuse.asunto
+    assert "ABCDEF12" in acuse.texto and "15 días hábiles" in acuse.texto and "Ley 1581" in acuse.texto
+    assert "cédula" not in acuse.html and "cédula" not in acuse.texto          # no repite el detalle
+    assert aviso.para == "admin@jherz.tech" and "/admin/derechos" in aviso.texto
+    assert "ana@ejemplo.co" not in aviso.texto + aviso.html and "cédula" not in aviso.texto
+    assert all(t["estado"] == "hecho" for t in o.trabajos)
+
+
+def test_plazos_por_tipo_de_solicitud():
+    assert "10 días hábiles" in mensajes.acuse_derechos({**SOLICITUD, "tipo": "consulta"}).texto
+    assert "actualización" in mensajes.acuse_derechos({**SOLICITUD, "tipo": "actualizacion"}).asunto
+
+
+def test_solicitud_inexistente_no_envia_nada():
+    o = OutboxConSolicitud(_datos())
+    o.encolar("acuse_derechos", {"solicitud_id": str(uuid.uuid4())})
+    p = ProveedorFalso()
+    procesar_pendientes(o, _servicios(p))
+    assert p.enviados == [] and o.trabajos[0]["estado"] == "hecho"

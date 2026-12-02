@@ -14,6 +14,9 @@ from app.config import config
 
 TRABAJOS_AL_REGISTRAR = ("enviar_informe", "notificar_admin")
 CAMPOS_REGISTRO = ("correo", "nombre", "organizacion", "cargo", "ciudad", "telefono")
+TRABAJOS_DERECHOS = ("acuse_derechos", "aviso_derechos")
+# Tras una supresión (T14) el diagnóstico queda sin prospecto: cuenta como suprimido.
+SUPRIMIDO = "CASE WHEN d.prospecto_id IS NULL THEN d.creado ELSE p.suprimido END AS suprimido"
 
 
 class _Duplicado(Exception):
@@ -106,7 +109,7 @@ class RepositorioPublico:
             return None
         with self._con() as con:
             return con.execute(
-                "SELECT d.*, p.correo, p.nombre, p.organizacion, p.cargo, p.ciudad, p.telefono, p.suprimido "
+                f"SELECT d.*, p.correo, p.nombre, p.organizacion, p.cargo, p.ciudad, p.telefono, {SUPRIMIDO} "
                 "FROM diagnosticos d LEFT JOIN prospectos p ON p.id = d.prospecto_id WHERE d.id = %s",
                 (str(diagnostico_id),)).fetchone()
 
@@ -149,6 +152,24 @@ class RepositorioPublico:
                 "ON CONFLICT ((payload->>'diagnostico_id')) WHERE tipo = 'recordatorio' DO NOTHING RETURNING id",
                 (ahora, dias, finalidad)).fetchall())
 
+
+    # --- Derechos del titular (T14, REQ-8.1) ---------------------------------------------
+    def registrar_solicitud_titular(self, correo: str, tipo: str, detalle: str | None) -> str:
+        """Solicitud + acuse al titular + aviso al administrador, en una transacción (payload: solo el id)."""
+        with self._con() as con, con.transaction():
+            solicitud_id = str(con.execute(
+                "INSERT INTO solicitudes_titular (correo, tipo, detalle) VALUES (%s, %s, %s) RETURNING id",
+                (correo, tipo, detalle or None)).fetchone()["id"])
+            for trabajo in TRABAJOS_DERECHOS:
+                con.execute("INSERT INTO trabajos (tipo, payload) VALUES (%s, %s)",
+                            (trabajo, Jsonb({"solicitud_id": solicitud_id})))
+            return solicitud_id
+
+    def solicitud_titular(self, solicitud_id) -> dict | None:
+        if not solicitud_id:
+            return None
+        with self._con() as con:
+            return con.execute("SELECT * FROM solicitudes_titular WHERE id = %s", (str(solicitud_id),)).fetchone()
 
     def citas(self, diagnostico_id) -> list[dict]:
         with self._con() as con:

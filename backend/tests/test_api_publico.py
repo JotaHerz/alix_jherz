@@ -42,9 +42,14 @@ def _cuerpo(**cambios) -> dict:
 class RepoEnMemoria:
     def __init__(self):
         self.diagnosticos, self.trabajos, self.llamadas, self.eventos = {}, [], [], []
+        self.solicitudes = []
 
     def registrar_evento(self, tipo, sesion, seccion):
         self.eventos.append((tipo, sesion, seccion))
+
+    def registrar_solicitud_titular(self, correo, tipo, detalle):
+        self.solicitudes.append((correo, tipo, detalle))
+        return str(uuid.uuid4())
 
     def por_clave(self, clave):
         return next((d for d in self.diagnosticos.values() if d["clave"] == clave), None)
@@ -84,6 +89,8 @@ def entorno():
     app.dependency_overrides[publico.obtener_repo] = lambda: e["repo"]
     app.dependency_overrides[publico.obtener_verificador] = lambda: e["turnstile"]
     app.dependency_overrides[publico.obtener_limite] = lambda: e["limite"]
+    e["limite_derechos"] = LimitePorIP(maximo=3, ventana_s=600, reloj=e["reloj"])
+    app.dependency_overrides[publico.obtener_limite_derechos] = lambda: e["limite_derechos"]
     e["cliente"] = TestClient(app)
     e["post"] = lambda cuerpo, clave=None: e["cliente"].post(
         "/publico/diagnosticos", json=cuerpo, headers={"Idempotency-Key": clave or str(uuid.uuid4())})
@@ -284,3 +291,54 @@ def test_evento_no_guarda_ip_ni_cabeceras(entorno, caplog):
     guardado = repr(entorno["repo"].eventos)
     for dato in ("203.0.113.7", "testclient", "Navegador"):
         assert dato not in guardado and dato not in caplog.text
+
+
+# --- POST /publico/derechos (T14, REQ-8.1) ---------------------------------------------------
+def _derechos(**cambios) -> dict:
+    return {"correo": "ana@ejemplo.co", "tipo": "supresion", "detalle": "Quiero que borren mis datos",
+            "turnstile_token": "ok", "campo_trampa": "", **cambios}
+
+
+def test_solicitud_de_derechos_202(entorno):
+    r = entorno["cliente"].post("/publico/derechos", json=_derechos(correo="  ana@ejemplo.co "))
+    assert r.status_code == 202 and "Ley 1581" in r.json()["mensaje"]
+    assert entorno["repo"].solicitudes == [("ana@ejemplo.co", "supresion", "Quiero que borren mis datos")]
+
+
+def test_la_respuesta_no_revela_si_el_correo_existe(entorno):
+    a = entorno["cliente"].post("/publico/derechos", json=_derechos(correo="nadie@ejemplo.co"))
+    b = entorno["cliente"].post("/publico/derechos", json=_derechos(tipo="consulta"))
+    assert a.status_code == b.status_code == 202 and a.json() == b.json()
+
+
+@pytest.mark.parametrize("cambios, campo", [({"correo": "no-es-correo"}, "correo"),
+                                            ({"detalle": "x" * 1001}, "detalle")])
+def test_derechos_invalidos_422(entorno, cambios, campo):
+    r = entorno["cliente"].post("/publico/derechos", json=_derechos(**cambios))
+    assert r.status_code == 422 and campo in r.json()["detail"]["errores"]
+    assert entorno["repo"].solicitudes == [] and entorno["turnstile"].llamadas == 0
+
+
+@pytest.mark.parametrize("cambios", [{"tipo": "otro"}, {"nombre": "Ana"}])
+def test_derechos_tipo_desconocido_o_campos_extra_422(entorno, cambios):
+    assert entorno["cliente"].post("/publico/derechos", json=_derechos(**cambios)).status_code == 422
+    assert entorno["repo"].solicitudes == []
+
+
+def test_derechos_campo_trampa_y_turnstile(entorno):
+    assert entorno["cliente"].post("/publico/derechos", json=_derechos(campo_trampa="x")).status_code == 400
+    assert entorno["cliente"].post("/publico/derechos", json=_derechos(turnstile_token="malo")).status_code == 403
+    assert entorno["repo"].solicitudes == []
+
+
+def test_derechos_limite_por_ip(entorno):
+    for _ in range(3):
+        assert entorno["cliente"].post("/publico/derechos", json=_derechos()).status_code == 202
+    r = entorno["cliente"].post("/publico/derechos", json=_derechos())
+    assert r.status_code == 429 and "retry-after" in r.headers
+
+
+def test_derechos_no_deja_el_correo_en_los_logs(entorno, caplog):
+    with caplog.at_level("DEBUG"):
+        entorno["cliente"].post("/publico/derechos", json=_derechos())
+    assert "ana@ejemplo.co" not in caplog.text and "borren" not in caplog.text

@@ -1,4 +1,5 @@
-"""Contenido de los correos: informe al prospecto (REQ-5.1) y avisos al administrador (REQ-7.2, 5.4).
+"""Contenido de los correos: informe al prospecto (REQ-5.1), avisos al administrador (REQ-7.2, 5.4)
+y acuse de derechos del titular (REQ-8.1).
 
 Plantillas Jinja2 con autoescape: nombre y organización los escribe el prospecto.
 Cada correo al prospecto lleva el canal de derechos del titular (REQ-8.1).
@@ -79,3 +80,34 @@ def recordatorio(datos: dict) -> Correo:
              f"o consulta {contexto['url_politica']}.\n\nJHERZ.TECH")
     return Correo(para=datos["correo"], asunto=ASUNTO_RECORDATORIO,
                   html=_plantilla("correo_recordatorio.html.j2").render(**contexto), texto=texto)
+
+
+# --- Derechos del titular (T14, REQ-8.1) ----------------------------------------------------
+NOMBRES_DERECHO = {"consulta": "consulta", "actualizacion": "actualización", "supresion": "supresión"}
+
+
+def acuse_derechos(solicitud: dict) -> Correo:
+    """Acuse al titular con radicado y plazo de ley. No repite el detalle que escribió."""
+    tipo = NOMBRES_DERECHO[solicitud["tipo"]]
+    plazo = metodologia.consentimiento()["plazos_dias_habiles"][solicitud["tipo"]]
+    contexto = {"tipo": tipo, "radicado": str(solicitud["id"])[:8].upper(),
+                "fecha": solicitud["creado"].strftime("%Y-%m-%d"), "plazo": plazo,
+                "url_politica": _url_politica(), "correo_derechos": config.alix_correo_derechos}
+    texto = (f"Hola:\n\nRecibimos tu solicitud de {tipo} de tus datos personales (radicado {contexto['radicado']}, "
+             f"{contexto['fecha']}). Te responderemos en un plazo máximo de {plazo} días hábiles (Ley 1581 de 2012).\n\n"
+             f"Si no hiciste esta solicitud, escríbenos a {config.alix_correo_derechos}.\n\nJHERZ.TECH")
+    return Correo(para=solicitud["correo"], asunto=f"Recibimos tu solicitud de {tipo} de datos · JHERZ.TECH",
+                  html=_plantilla("correo_derechos.html.j2").render(**contexto), texto=texto)
+
+
+def aviso_derechos(solicitud: dict) -> Correo:
+    """Al administrador: tipo, radicado y plazo; el correo del titular solo se ve en /admin/derechos."""
+    tipo = NOMBRES_DERECHO[solicitud["tipo"]]
+    plazo = metodologia.consentimiento()["plazos_dias_habiles"][solicitud["tipo"]]
+    filas = [("Tipo", tipo), ("Radicado", str(solicitud["id"])[:8].upper()),
+             ("Fecha", solicitud["creado"].strftime("%Y-%m-%d %H:%M UTC")), ("Plazo", f"{plazo} días hábiles"),
+             ("Resolver en", "/admin/derechos")]
+    titulo = "Nueva solicitud de derechos del titular"
+    return Correo(para=config.admin_correo, asunto=f"[ALIX] {titulo}: {tipo}",
+                  html=_plantilla("correo_admin.html.j2").render(titulo=titulo, filas=filas),
+                  texto=titulo + "\n\n" + "\n".join(f"{k}: {v}" for k, v in filas))

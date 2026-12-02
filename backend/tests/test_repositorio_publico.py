@@ -10,6 +10,7 @@ import uuid
 from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
+from psycopg.rows import dict_row
 import pytest
 
 from app.db.migrar import BASE, migrar
@@ -351,3 +352,92 @@ def test_convertir_crea_organizacion_y_recomienda_plan_sin_repetir_encuesta(repo
     assert cliente.post(f"/admin/diagnosticos/{diagnostico_id}/convertir").status_code == 409
     with pytest.raises(YaConvertido):
         repo.convertir(diagnostico_id, "otro")
+
+
+# --- Derechos del titular (T14, REQ-8.2) ------------------------------------------------------
+def _titular_con_diagnosticos(repo, correo: str, n: int = 2) -> list[str]:
+    respuestas = {**RESPUESTAS, "ctx_dolor": "Soy Ana Prueba, cédula 123, y digito todo a mano"}
+    return [str(repo.registrar_diagnostico(str(uuid.uuid4()), respuestas, diagnosticar(respuestas), 50,
+                                           {**REGISTRO, "correo": correo}, AUTORIZACIONES)["id"]) for _ in range(n)]
+
+
+def _contar(url, sql, *params) -> int:
+    with psycopg.connect(url) as con:
+        return con.execute(sql, params).fetchone()[0]
+
+
+def test_supresion_borra_pii_y_conserva_respuestas_anonimizadas(repo, url):
+    from app.db.repositorio_admin import RepositorioAdmin, SolicitudYaResuelta
+
+    admin = RepositorioAdmin(url)
+    correo = f"suprimir-{uuid.uuid4().hex[:6]}@ejemplo.co"
+    ids = _titular_con_diagnosticos(admin, correo)
+    otro = _titular_con_diagnosticos(admin, f"otro-{uuid.uuid4().hex[:6]}@ejemplo.co", 1)[0]
+    prospecto = admin.diagnostico(ids[0])["prospecto_id"]
+    admin.registrar_agenda(ids[0], f"cal-{uuid.uuid4()}", "2026-12-10T15:00:00+00:00", "agendada", "agendada")
+    solicitud = admin.registrar_solicitud_titular(correo.upper(), "supresion", "Borren mis datos")
+    assert [t["tipo"] for t in _trabajos_de_solicitud(url, solicitud)] == ["acuse_derechos", "aviso_derechos"]
+
+    r = admin.resolver_solicitud(solicitud, "resuelta", "jacob", True, ["ctx_dolor"])
+    assert r == {"id": solicitud, "tipo": "supresion", "estado": "resuelta", "diagnosticos_anonimizados": 2}
+
+    assert _contar(url, "SELECT count(*) FROM prospectos WHERE correo = %s", correo) == 0
+    assert _contar(url, "SELECT count(*) FROM autorizaciones WHERE prospecto_id = %s", prospecto) == 0
+    for i in ids:
+        d = admin.diagnostico(i)
+        assert d["prospecto_id"] is None
+        assert "ctx_dolor" not in d["respuestas"]
+        assert d["respuestas"] == RESPUESTAS                                   # sin el texto libre
+        assert d["resultado"]["indice"] == d["indice"]                         # el resultado se conserva
+        datos = admin.datos_diagnostico(i)
+        assert datos["suprimido"] is not None and datos["correo"] is None and datos["nombre"] is None
+        assert {t["estado"] for t in admin.trabajos_de(i) if t["tipo"] == "enviar_informe"} == {"hecho"}
+    assert len(admin.citas(ids[0])) == 1                                       # la cita no tiene PII
+    assert admin.diagnostico(otro)["prospecto_id"] is not None                 # el otro titular no se toca
+
+    s = admin.solicitud_titular(solicitud)
+    assert s["estado"] == "resuelta" and s["resuelto_por"] == "jacob" and s["resuelto"] is not None
+    with pytest.raises(SolicitudYaResuelta):
+        admin.resolver_solicitud(solicitud, "resuelta", "jacob", True, ["ctx_dolor"])
+    assert all(str(d["id"]) not in ids or d["suprimido"]
+               for d in admin.listar_diagnosticos(sector="Salud", por_pagina=100)["diagnosticos"])
+
+
+def _trabajos_de_solicitud(url, solicitud_id):
+    with psycopg.connect(url, row_factory=dict_row) as con:
+        return con.execute("SELECT * FROM trabajos WHERE payload->>'solicitud_id' = %s ORDER BY id",
+                           (solicitud_id,)).fetchall()
+
+
+def test_supresion_sin_conservar_respuestas_borra_los_diagnosticos(repo, url):
+    from app.db.repositorio_admin import RepositorioAdmin
+
+    admin = RepositorioAdmin(url)
+    correo = f"borrar-{uuid.uuid4().hex[:6]}@ejemplo.co"
+    ids = _titular_con_diagnosticos(admin, correo)
+    admin.registrar_agenda(ids[0], f"cal-{uuid.uuid4()}", "2026-12-10T15:00:00+00:00", "agendada", "agendada")
+    solicitud = admin.registrar_solicitud_titular(correo, "supresion", None)
+    assert admin.resolver_solicitud(solicitud, "resuelta", "jacob", False, ["ctx_dolor"])["diagnosticos_anonimizados"] == 2
+    assert all(admin.diagnostico(i) is None for i in ids)
+    assert _contar(url, "SELECT count(*) FROM trabajos WHERE payload->>'diagnostico_id' = ANY(%s)", ids) == 0
+
+
+def test_rechazar_o_resolver_otra_solicitud_no_borra_nada(repo, url):
+    from app.db.repositorio_admin import RepositorioAdmin
+
+    admin = RepositorioAdmin(url)
+    correo = f"conserva-{uuid.uuid4().hex[:6]}@ejemplo.co"
+    ids = _titular_con_diagnosticos(admin, correo, 1)
+    for tipo, decision in (("supresion", "rechazada"), ("consulta", "resuelta"), ("actualizacion", "resuelta")):
+        s = admin.registrar_solicitud_titular(correo, tipo, None)
+        assert admin.resolver_solicitud(s, decision, "jacob", True, ["ctx_dolor"])["diagnosticos_anonimizados"] == 0
+    assert admin.diagnostico(ids[0])["prospecto_id"] is not None
+    assert "ctx_dolor" in admin.diagnostico(ids[0])["respuestas"]
+
+
+def test_supresion_de_correo_sin_registros(repo, url):
+    from app.db.repositorio_admin import RepositorioAdmin
+
+    admin = RepositorioAdmin(url)
+    s = admin.registrar_solicitud_titular("nunca-se-registro@ejemplo.co", "supresion", None)
+    assert admin.resolver_solicitud(s, "resuelta", "jacob", True, ["ctx_dolor"])["diagnosticos_anonimizados"] == 0

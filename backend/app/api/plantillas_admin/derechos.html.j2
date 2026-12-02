@@ -1,0 +1,28 @@
+{% extends "base.html.j2" %}
+{% block titulo %}Derechos del titular{% endblock %}
+{% block contenido %}
+<p><a href="/admin/">← Diagnósticos</a></p>
+<h1>Solicitudes de derechos del titular</h1>
+<p class="tenue">Aprobar una <strong>supresión</strong> borra el nombre, el correo, el teléfono y las autorizaciones de esa persona,
+  y deja sus diagnósticos sin datos personales. No se puede deshacer. Responde al titular desde el canal de derechos.</p>
+<table>
+  <thead><tr><th>Fecha</th><th>Tipo</th><th>Correo</th><th>Detalle</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for s in solicitudes %}
+    <tr>
+      <td>{{ s.creado[:10] }}</td><td>{{ s.tipo }}</td><td>{{ s.correo }}</td>
+      <td>{{ s.detalle or "—" }}</td>
+      <td>{{ s.estado }}{% if s.resuelto_por %}<br><span class="tenue">{{ s.resuelto_por }} · {{ s.resuelto[:10] }}</span>{% endif %}</td>
+      <td>{% if s.estado == "pendiente" %}
+        <form method="post" action="/admin/panel-derechos/{{ s.id }}/resolver" style="display:flex;gap:6px">
+          <button name="decision" value="resuelta">{{ "Aprobar supresión" if s.tipo == "supresion" else "Marcar resuelta" }}</button>
+          <button name="decision" value="rechazada" class="secundario">Rechazar</button>
+        </form>
+      {% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="tenue">No hay solicitudes.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -54,8 +54,28 @@ def _recordatorio(trabajo, datos: dict | None, s: Servicios) -> None:
     s.proveedor.enviar(mensajes.recordatorio(datos))
 
 
+def _acuse_derechos(trabajo, solicitud: dict | None, s: Servicios) -> None:
+    if solicitud is None:
+        return
+    s.proveedor.enviar(mensajes.acuse_derechos(solicitud))
+
+
+def _aviso_derechos(trabajo, solicitud: dict | None, s: Servicios) -> None:
+    if solicitud is None:
+        return
+    s.proveedor.enviar(mensajes.aviso_derechos(solicitud))
+
+
 MANEJADORES = {"enviar_informe": _enviar_informe, "notificar_admin": _notificar_admin,
-               "recordatorio": _recordatorio}
+               "recordatorio": _recordatorio, "acuse_derechos": _acuse_derechos,
+               "aviso_derechos": _aviso_derechos}
+
+
+def _datos(repo, payload: dict) -> dict | None:
+    """Los trabajos de derechos (T14) llevan `solicitud_id`; los demás, `diagnostico_id`."""
+    if "solicitud_id" in payload:
+        return repo.solicitud_titular(payload["solicitud_id"])
+    return repo.datos_diagnostico(payload.get("diagnostico_id"))
 
 
 class ProgramadorDiario:
@@ -93,7 +113,7 @@ def procesar_uno(repo, s: Servicios) -> bool:
         diagnostico_id = trabajo.payload.get("diagnostico_id")
         try:
             manejador = MANEJADORES[trabajo.tipo]
-            manejador(trabajo, repo.datos_diagnostico(diagnostico_id), s)
+            manejador(trabajo, _datos(repo, trabajo.payload), s)
             trabajo.hecho()
             log.info("Trabajo %s (%s) hecho", trabajo.id, trabajo.tipo)
         except Exception as e:                       # cualquier falla se reintenta; nada se pierde

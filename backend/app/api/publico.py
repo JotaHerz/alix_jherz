@@ -2,7 +2,7 @@
 
 Reglas (spec 001, CLAUDE.md 9 y 10): no llama a Claude, no registra datos personales en logs
 ni eventos y no guarda datos personales antes del registro con autorización (Ley 1581).
-Pendiente: derechos del titular (T14).
+Derechos del titular (T14): `POST /publico/derechos`; se resuelven en `/admin/derechos`.
 
 Orden del registro: campo trampa → clave de idempotencia ya usada (409) → validación (422) →
 Turnstile (403) → límite por IP (429) → motor + lead score → una transacción en la BD (201).
@@ -231,6 +231,54 @@ async def webhook_agenda(request: Request, repo: RepositorioPublico = Depends(ob
     log.info("Webhook de agenda %s para el diagnóstico %s: %s", evento.get("triggerEvent"), diagnostico_id,
              "asociada" if asociada else "diagnóstico inexistente")
     return {"asociada": asociada}
+
+
+# --- Derechos del titular (T14, REQ-8.1) --------------------------------------------------------
+MENSAJE_DERECHOS = ("Recibimos tu solicitud. Te enviamos un acuse a tu correo y te responderemos dentro de "
+                    "los plazos de la Ley 1581 de 2012.")
+_limite_derechos = LimitePorIP()
+
+
+def obtener_limite_derechos() -> LimitePorIP:
+    return _limite_derechos
+
+
+class SolicitudDerechos(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    correo: str = ""
+    tipo: Literal["consulta", "actualizacion", "supresion"]
+    detalle: str = ""
+    turnstile_token: str = ""
+    campo_trampa: str = ""
+
+
+@router.post("/derechos", status_code=202)
+def solicitar_derechos(datos: SolicitudDerechos, request: Request,
+                       repo: RepositorioPublico = Depends(obtener_repo),
+                       verificar: VerificadorTurnstile = Depends(obtener_verificador),
+                       limite: LimitePorIP = Depends(obtener_limite_derechos)):
+    """Consulta, actualización o supresión. La respuesta es la misma exista o no el correo (no revela
+    quién se registró). El administrador la resuelve en /admin/derechos (REQ-8.2)."""
+    if datos.campo_trampa.strip():
+        raise HTTPException(400, "No pudimos procesar el envío.")
+    correo, detalle = datos.correo.strip(), datos.detalle.strip()
+    errores = {}
+    if not CORREO.match(correo) or len(correo) > LARGO_MAXIMO["correo"]:
+        errores["correo"] = "Escribe un correo válido, por ejemplo nombre@empresa.com."
+    if len(detalle) > 1000:
+        errores["detalle"] = "Máximo 1000 caracteres."
+    if errores:
+        raise _no_valido(errores)
+    ip = ip_cliente(request)
+    if not verificar(datos.turnstile_token, ip):
+        raise HTTPException(403, "No pudimos verificar que no eres un robot. Recarga la página e intenta de nuevo.")
+    permitido, reintentar = limite.permitir(ip)
+    if not permitido:
+        raise HTTPException(429, "Recibimos varios envíos desde tu red. Intenta de nuevo en unos minutos.",
+                            headers={"Retry-After": str(reintentar)})
+    solicitud_id = repo.registrar_solicitud_titular(correo, datos.tipo, detalle)
+    log.info("Solicitud de derechos registrada: %s (%s)", solicitud_id, datos.tipo)   # sin correo (Ley 1581)
+    return {"mensaje": MENSAJE_DERECHOS}
 
 
 # --- Embudo (T12, REQ-9.1, 9.2) ---------------------------------------------------------------

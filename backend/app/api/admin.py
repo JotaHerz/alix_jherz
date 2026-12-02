@@ -3,7 +3,9 @@
 Todo `/admin` exige sesión (REQ-7.4) salvo el formulario de entrada (`GET|POST /admin/login`).
 - JSON: `GET /admin/diagnosticos` (filtros REQ-7.3, paginado), `GET /admin/diagnosticos/{id}`,
   `GET /admin/diagnosticos/{id}/informe.pdf` (regenerado), `POST /admin/diagnosticos/{id}/convertir`.
-- Vista mínima server-side: `GET /admin/` (lista con filtros) y `GET /admin/panel/{id}` (detalle).
+- Derechos del titular (T14): `GET /admin/derechos`, `POST /admin/derechos/{id}/resolver`.
+- Vista mínima server-side: `GET /admin/` (lista con filtros), `GET /admin/panel/{id}` (detalle) y
+  `GET /admin/panel-derechos`.
 Logs: solo ids (Ley 1581). Las respuestas llevan `Cache-Control: no-store` (middleware en main.py).
 """
 import logging
@@ -19,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app import metodologia
 from app.config import config
 from app.db.repositorio_admin import (ESTADOS, DiagnosticoInexistente, RepositorioAdmin, SinNombre,
-                                      YaConvertido)
+                                      SolicitudInexistente, SolicitudYaResuelta, YaConvertido)
 from app.rutas.criticidad import desde_respuestas
 from app.seguridad.limite import LimitePorIP, ip_cliente
 from app.seguridad.sesion_admin import COOKIE, SesionesAdmin, credenciales_validas
@@ -215,6 +217,57 @@ def convertir(diagnostico_id: str, datos: Conversion | None = None, usuario: str
             "recomendacion_plan": f"/organizaciones/{org}/recomendacion-plan"}
 
 
+# --- Derechos del titular (T14, REQ-8.2) -----------------------------------------------------------
+EstadoSolicitud = Literal["pendiente", "resuelta", "rechazada"]
+
+
+class Resolucion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: Literal["resuelta", "rechazada"]
+
+
+def _fila_solicitud(s: dict) -> dict:
+    return {"id": str(s["id"]), "correo": s["correo"], "tipo": s["tipo"], "detalle": s["detalle"],
+            "estado": s["estado"], "creado": s["creado"].isoformat(),
+            "resuelto": s["resuelto"].isoformat() if s["resuelto"] else None, "resuelto_por": s["resuelto_por"]}
+
+
+@router.get("/derechos")
+def listar_derechos(estado: EstadoSolicitud | None = None, _: str = Depends(requerir_admin),
+                    repo: RepositorioAdmin = Depends(obtener_repo)):
+    return {"solicitudes": [_fila_solicitud(s) for s in repo.solicitudes_titular(estado)]}
+
+
+def preguntas_texto_libre() -> list[str]:
+    """Respuestas que pueden contener datos personales: se borran al suprimir."""
+    return [p["id"] for s in metodologia.encuesta()["secciones"] for p in s["preguntas"] if p["tipo"] == "texto"]
+
+
+def _resolver(repo: RepositorioAdmin, solicitud_id: str, decision: str, usuario: str) -> dict:
+    try:
+        solicitud_id = str(uuid.UUID(solicitud_id))
+    except ValueError:
+        raise HTTPException(404, "Solicitud no encontrada.")
+    conservar = metodologia.consentimiento()["supresion"]["conservar_respuestas_anonimizadas"]
+    try:
+        r = repo.resolver_solicitud(solicitud_id, decision, usuario, conservar, preguntas_texto_libre())
+    except SolicitudInexistente:
+        raise HTTPException(404, "Solicitud no encontrada.")
+    except SolicitudYaResuelta as e:
+        raise HTTPException(409, f"La solicitud ya está {e.estado}.")
+    log.info("Solicitud de derechos %s: %s (%s diagnósticos anonimizados)", solicitud_id, decision,
+             r["diagnosticos_anonimizados"])
+    return r
+
+
+@router.post("/derechos/{solicitud_id}/resolver")
+def resolver_derechos(solicitud_id: str, datos: Resolucion, usuario: str = Depends(requerir_admin),
+                      repo: RepositorioAdmin = Depends(obtener_repo)):
+    """Una supresión `resuelta` borra los datos personales del titular (REQ-8.2). La respuesta al
+    titular la escribe el administrador desde el canal de derechos."""
+    return _resolver(repo, solicitud_id, datos.decision, usuario)
+
+
 # --- Vista mínima server-side --------------------------------------------------------------------
 def _no_autorizado() -> HTMLResponse:
     return _pagina("login.html.j2", 401, error="Inicia sesión para continuar.")
@@ -253,3 +306,22 @@ def panel_convertir(diagnostico_id: str, nombre: str = Form(""), usuario: str | 
     diagnostico_id = _id_valido(diagnostico_id)
     _convertir(repo, diagnostico_id, usuario, nombre[:160] or None)
     return RedirectResponse(f"/admin/panel/{diagnostico_id}", status_code=303)
+
+
+@router.get("/panel-derechos", response_class=HTMLResponse)
+def panel_derechos(usuario: str | None = Depends(usuario_actual), repo: RepositorioAdmin = Depends(obtener_repo)):
+    if usuario is None:
+        return _no_autorizado()
+    return _pagina("derechos.html.j2", usuario=usuario,
+                   solicitudes=[_fila_solicitud(s) for s in repo.solicitudes_titular()])
+
+
+@router.post("/panel-derechos/{solicitud_id}/resolver")
+def panel_resolver_derechos(solicitud_id: str, decision: str = Form(""), usuario: str | None = Depends(usuario_actual),
+                            repo: RepositorioAdmin = Depends(obtener_repo)):
+    if usuario is None:
+        return _no_autorizado()
+    if decision not in ("resuelta", "rechazada"):
+        raise HTTPException(422, "Decisión inválida.")
+    _resolver(repo, solicitud_id, decision, usuario)
+    return RedirectResponse("/admin/panel-derechos", status_code=303)

@@ -84,8 +84,15 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   cerrar sesión la invalida de verdad; un reinicio pide entrar de nuevo). `ADMIN_USUARIO` + `ADMIN_HASH` (argon2, `python -m app.seguridad.sesion_admin`),
   5 intentos/15 min por IP, `/admin` con `no-store` y `DENY`. Vista: `/admin/` (filtros) y `/admin/panel/{id}` (detalle, PDF, convertir).
   Arreglo: `respuestas_encuesta` guardaba las listas como `str(lista)`; ahora van en JSON y se leen como lista (preguntas `multiple`).
-- [ ] **T14 · Derechos del titular** — REQ-8.1, 8.2.
+- [x] **T14 · Derechos del titular** — REQ-8.1, 8.2.
   Hecho cuando: supresión borra PII de `prospectos`/`autorizaciones`, deja `diagnosticos.prospecto_id = NULL` y conserva respuestas; prueba en verde.
+  Evidencia 2026-12-01: `pytest -q` → 281 passed, 24 skipped; `-m db` → 22 passed (4 nuevas: supresión real con 2 diagnósticos, sin conservar respuestas,
+  rechazo/consulta no borran, correo sin registros); Docker → 283 passed. `POST /publico/derechos` (Turnstile, límite por IP, 202 igual exista o no el correo)
+  encola `acuse_derechos` (radicado y plazo de ley, sin repetir el detalle) y `aviso_derechos` (sin correo). `/admin/derechos` + `/admin/panel-derechos`.
+  Supresión aprobada: borra prospecto y autorizaciones, `prospecto_id = NULL`, quita respuestas `texto` (`ctx_dolor`), cancela informe/recordatorio pendientes.
+  Política (borrador D8) en `consentimiento.yaml`: `supresion.conservar_respuestas_anonimizadas` y plazos 10/15 días hábiles.
+  Por validar (D8): `solicitudes_titular` conserva correo y detalle como evidencia de la atención; si el diagnóstico ya se convirtió, la organización
+  de ALIX (y su copia de `ctx_dolor`) no se toca; la respuesta final al titular la envía el administrador a mano.
 
 ## Ola 3 — Landing
 

@@ -7,8 +7,11 @@ respuestas del diagnóstico a `respuestas_encuesta`, guarda las rutas de critici
 import json
 
 from app.db.repositorio import insertar_respuestas, insertar_rutas
-from app.db.repositorio_publico import RepositorioPublico
+from app.db.repositorio_publico import SUPRIMIDO, RepositorioPublico
 from app.rutas.criticidad import desde_respuestas
+
+# Trabajos que ya no deben salir cuando el titular se suprime
+TRABAJOS_AL_TITULAR = ("enviar_informe", "recordatorio")
 
 # Estados del filtro de REQ-7.3 → condición SQL (texto fijo, nunca del usuario). Se cruzan: informe
 # y agenda son ejes distintos, así que un diagnóstico agendado con el informe pendiente sale en ambos.
@@ -19,7 +22,7 @@ ESTADOS = {
     "sesion_agendada": "d.estado_agenda = 'agendada'",
 }
 COLUMNAS_LISTA = ("d.id, d.creado, d.sector, d.indice, d.nivel, d.lead_score, d.estado_informe, d.estado_agenda, "
-                  "d.organizacion_id, p.nombre, p.organizacion, p.cargo, p.ciudad, p.suprimido")
+                  f"d.organizacion_id, p.nombre, p.organizacion, p.cargo, p.ciudad, {SUPRIMIDO}")
 RESPONDIDO_POR = "diagnostico_publico"
 
 
@@ -35,6 +38,41 @@ class YaConvertido(Exception):
 
 class SinNombre(Exception):
     """El titular fue suprimido y no se indicó el nombre de la organización."""
+
+
+class SolicitudInexistente(Exception):
+    pass
+
+
+class SolicitudYaResuelta(Exception):
+    def __init__(self, estado: str):
+        super().__init__(estado)
+        self.estado = estado
+
+
+def suprimir_titular(con, correo: str, conservar_respuestas: bool, preguntas_texto: list[str]) -> int:
+    """REQ-8.2 dentro de una transacción abierta. Borra el prospecto y sus autorizaciones; sus
+    diagnósticos quedan con `prospecto_id = NULL` y sin respuestas de texto libre (o se borran si la
+    política no conserva respuestas). Cancela informes y recordatorios pendientes. Devuelve cuántos
+    diagnósticos tenía. `solicitudes_titular` conserva el correo como evidencia de la atención."""
+    p = con.execute("SELECT id FROM prospectos WHERE correo = %s FOR UPDATE", (correo,)).fetchone()
+    if p is None:
+        return 0
+    ids = [str(f["id"]) for f in con.execute("SELECT id FROM diagnosticos WHERE prospecto_id = %s",
+                                             (p["id"],)).fetchall()]
+    if conservar_respuestas:
+        con.execute("UPDATE trabajos SET estado = 'hecho', ultimo_error = 'titular_suprimido' "
+                    "WHERE estado = 'pendiente' AND tipo = ANY(%s) AND payload->>'diagnostico_id' = ANY(%s)",
+                    (list(TRABAJOS_AL_TITULAR), ids))
+        con.execute("UPDATE diagnosticos SET prospecto_id = NULL, respuestas = respuestas - %s::text[] "
+                    "WHERE prospecto_id = %s", (preguntas_texto, p["id"]))
+    else:
+        con.execute("DELETE FROM trabajos WHERE payload->>'diagnostico_id' = ANY(%s)", (ids,))
+        con.execute("DELETE FROM citas WHERE diagnostico_id::text = ANY(%s)", (ids,))
+        con.execute("DELETE FROM diagnosticos WHERE prospecto_id = %s", (p["id"],))
+    con.execute("DELETE FROM autorizaciones WHERE prospecto_id = %s", (p["id"],))
+    con.execute("DELETE FROM prospectos WHERE id = %s", (p["id"],))
+    return len(ids)
 
 
 def _filtros(sector: str | None, nivel: int | None, score_min: int | None, estado: str | None):
@@ -96,3 +134,28 @@ class RepositorioAdmin(RepositorioPublico):
             con.execute("UPDATE diagnosticos SET organizacion_id = %s, convertido_por = %s WHERE id = %s",
                         (org, convertido_por, diagnostico_id))
             return org
+
+    # --- Derechos del titular (T14) ------------------------------------------------------
+    def solicitudes_titular(self, estado: str | None = None) -> list[dict]:
+        donde, params = (" WHERE estado = %s", [estado]) if estado else ("", [])
+        with self._con() as con:
+            return con.execute(f"SELECT * FROM solicitudes_titular{donde} ORDER BY creado DESC LIMIT 200",
+                               params).fetchall()
+
+    def resolver_solicitud(self, solicitud_id: str, decision: str, resuelto_por: str,
+                           conservar_respuestas: bool, preguntas_texto: list[str]) -> dict:
+        """`decision`: resuelta | rechazada. Una supresión resuelta borra los datos del titular en la
+        misma transacción. Lanza SolicitudInexistente o SolicitudYaResuelta."""
+        with self._con() as con, con.transaction():
+            s = con.execute("SELECT * FROM solicitudes_titular WHERE id = %s FOR UPDATE", (solicitud_id,)).fetchone()
+            if s is None:
+                raise SolicitudInexistente(solicitud_id)
+            if s["estado"] != "pendiente":
+                raise SolicitudYaResuelta(s["estado"])
+            diagnosticos = 0
+            if s["tipo"] == "supresion" and decision == "resuelta":
+                diagnosticos = suprimir_titular(con, s["correo"], conservar_respuestas, preguntas_texto)
+            con.execute("UPDATE solicitudes_titular SET estado = %s, resuelto = now(), resuelto_por = %s "
+                        "WHERE id = %s", (decision, resuelto_por, solicitud_id))
+            return {"id": str(solicitud_id), "tipo": s["tipo"], "estado": decision,
+                    "diagnosticos_anonimizados": diagnosticos}
