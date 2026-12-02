@@ -21,5 +21,12 @@ class Configuracion(BaseSettings):
     # Consola sin autenticación: apagada por defecto (producción). En local: ALIX_HABILITAR_CONSOLA=true
     alix_habilitar_consola: bool = False
 
+    # Diagnóstico público (spec 001)
+    turnstile_secret: str = ""                  # vacío ⇒ todo registro se rechaza (falla cerrada)
+    alix_url_agenda: str = ""                   # enlace de Cal.com para la sesión de devolución (D5)
+    alix_limite_registros: int = 5              # registros por IP…
+    alix_limite_ventana_s: int = 600            # …en esta ventana (segundos)
+    alix_confiar_proxy: bool = False            # true detrás del proxy de Render (X-Forwarded-For)
+
 
 config = Configuracion()

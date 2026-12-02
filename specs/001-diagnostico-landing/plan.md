@@ -162,6 +162,8 @@ CREATE TABLE migraciones (version text PK, aplicada timestamptz);
 
 ## 8. Flujos críticos
 
+**Hecho (2026-12-01, T08), con ajustes al orden:** campo trampa (400 sin guardar) → clave de idempotencia ya usada (409 con el mismo cuerpo, sin volver a pedir Turnstile: el token es de un solo uso) → validación de registro, consentimiento y respuestas (422 con todos los errores en `detail.errores`, claves `registro.*`, `consentimiento.*`, `respuestas.*`) → Turnstile (403, falla cerrada) → límite por IP (429 + `Retry-After`) → registro. Validar primero evita que un error de digitación gaste el token o el cupo. El texto de autorización que se guarda como evidencia sale de `politicas/consentimiento.yaml` según `version_politica` (nuevo `GET /publico/consentimiento`), nunca del navegador. `url_agenda` lleva solo `metadata[diagnostico_id]`; nombre y correo los agrega la landing.
+
 Registro (una transacción): validar Turnstile y campo trampa → límite por IP → `diagnosticar` → upsert prospecto → insertar autorizaciones → insertar diagnóstico (`estado_informe = pendiente`) → encolar `enviar_informe` y `notificar_admin` → responder. El correo nunca se envía dentro de la petición.
 
 Worker (hilo en el mismo contenedor, cada 20 s, `SELECT … FOR UPDATE SKIP LOCKED`): `enviar_informe` arma contexto → HTML → PDF → Resend. Fallo ⇒ `intentos += 1`, `proximo_intento = now() + 1, 5, 15 min`; al cuarto fallo ⇒ `estado_informe = no_entregado` + `notificar_admin`. Una vez al día encola `recordatorio` para diagnósticos con `estado_agenda = sin_agendar`, más de 3 días, autorización comercial y sin recordatorio previo.

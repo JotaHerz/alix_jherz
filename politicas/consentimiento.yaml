@@ -1,0 +1,26 @@
+# Textos de autorización del registro (spec 001, REQ-3.2, 3.4, 3.5; Ley 1581 de 2012).
+# El servidor guarda como evidencia el texto de ESTA versión, no el que envía el navegador.
+# La landing los obtiene de GET /publico/consentimiento y los muestra tal cual.
+# ESTADO: BORRADOR. Bloquea producción hasta que lo apruebe quien JHERZ designe (D8).
+# Al cambiar un texto, agrega una versión nueva y cambia `vigente`; no edites una publicada.
+
+vigente: "2026-12-01-borrador"
+
+versiones:
+  "2026-12-01-borrador":
+    url_politica: https://jherz.tech/politica-datos
+    finalidades:
+      informe_y_contacto:
+        campo: acepta_tratamiento          # casilla del formulario que la acepta
+        obligatoria: true
+        texto: >-
+          Autorizo a JHERZ.TECH a tratar mis datos personales para enviarme el informe de este
+          diagnóstico y contactarme sobre sus resultados, según la Política de tratamiento de datos.
+      contenido_futuro:
+        campo: acepta_contenido
+        obligatoria: false
+        texto: >-
+          Quiero recibir contenido de JHERZ.TECH sobre transformación digital. Puedo cancelarlo
+          cuando quiera.
+    mensaje_sin_autorizacion: >-
+      Necesitamos tu autorización para tratar tus datos: sin ella no podemos enviarte el informe.

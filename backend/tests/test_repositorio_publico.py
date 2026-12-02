@@ -114,3 +114,29 @@ def test_lead_score_fuera_de_rango_se_rechaza(repo):
     with pytest.raises(psycopg.errors.CheckViolation):
         repo.registrar_diagnostico(str(uuid.uuid4()), RESPUESTAS, diagnosticar(RESPUESTAS), 150,
                                    REGISTRO, AUTORIZACIONES)
+
+
+def test_api_publica_contra_postgres(repo):
+    """POST /publico/diagnosticos con el repositorio real: 201, luego 409 con la misma clave."""
+    from fastapi.testclient import TestClient
+
+    from app import metodologia
+    from app.api import publico
+    from app.main import crear_app
+
+    app = crear_app(habilitar_consola=False)
+    app.dependency_overrides[publico.obtener_repo] = lambda: repo
+    app.dependency_overrides[publico.obtener_verificador] = lambda: (lambda token, ip: True)
+    cliente = TestClient(app)
+    cuerpo = {"respuestas": RESPUESTAS, "registro": {**REGISTRO, "correo": "api@ejemplo.co"},
+              "consentimiento": {"acepta_tratamiento": True, "acepta_contenido": False,
+                                 "version_politica": metodologia.consentimiento()["vigente"]},
+              "turnstile_token": "x", "campo_trampa": ""}
+    clave = str(uuid.uuid4())
+    primero = cliente.post("/publico/diagnosticos", json=cuerpo, headers={"Idempotency-Key": clave})
+    segundo = cliente.post("/publico/diagnosticos", json=cuerpo, headers={"Idempotency-Key": clave})
+    assert (primero.status_code, segundo.status_code) == (201, 409)
+    assert primero.json() == segundo.json()
+    d = repo.diagnostico(primero.json()["diagnostico_id"])
+    assert d["lead_score"] == 100 and len(repo.trabajos_de(d["id"])) == 2     # Salud 51-200, Gerencia, 0–3, nivel 2
+    assert {a["finalidad"] for a in repo.autorizaciones(d["prospecto_id"])} >= {"informe_y_contacto", "contenido_futuro"}

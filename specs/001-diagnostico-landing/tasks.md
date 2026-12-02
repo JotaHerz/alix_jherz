@@ -53,8 +53,10 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   Evidencia 2026-12-01: `pytest -q` → 125 passed, 7 skipped; `ALIX_DB_PRUEBAS_URL=… pytest -m db` → 7 passed (base temporal migrada desde cero y borrada). `python -m app.db.migrar` ×2 en la BD local:
   aplica `001_diagnostico_publico` y luego "ninguna". La BD local traía un esquema público anterior (no versionado, 8 tablas vacías, registros `000_base`/`001`/`002_consola`):
   se borró con aprobación del usuario; quedan sin uso las columnas `organizaciones.tipo/turno_desde` y `registros.fuente_ref/fuente_verificada` que agregó.
-- [ ] **T08 · `GET /publico/encuesta` y `POST /publico/diagnosticos`** — REQ-2.8, 3.1-3.8, 4.1, 5.5 · `app/api/publico.py`, `app/seguridad/{turnstile,limite}.py`.
+- [x] **T08 · `GET /publico/encuesta` y `POST /publico/diagnosticos`** — REQ-2.8, 3.1-3.8, 4.1, 5.5 · `app/api/publico.py`, `app/seguridad/{turnstile,limite}.py`.
   Hecho cuando: pruebas de 201, consentimiento ausente (422 con mensaje), correo inválido, campo trampa, Turnstile inválido, idempotencia (2 POST ⇒ 1 diagnóstico, 1 trabajo), límite por IP; respuesta < 3 s medida en prueba.
+  Evidencia 2026-12-01: `pytest -q` → 153 passed, 7 skipped (28 nuevas en `test_api_publico.py`); `pytest -m db` → 8 passed (incluye el POST real contra Postgres: 201 → 409, 2 trabajos, evidencia).
+  Textos de autorización en `politicas/consentimiento.yaml` (borrador, D8) y `GET /publico/consentimiento`; la evidencia guarda el texto del servidor. Validación antes de Turnstile y del límite.
 - [ ] **T09 · Informe HTML → PDF** — REQ-5.1, 5.3, 5.7 · `app/informe/*`, `Dockerfile`.
   Hecho cuando: el HTML contiene las 9 secciones (a–i) y la palabra "orientativa" en cada valor; PDF generado en Docker; captura del PDF revisada por Jacob.
 - [ ] **T10 · Outbox, correo y notificación al administrador** ⛔D4 — REQ-5.4, 7.2 · `app/notificaciones/*`.

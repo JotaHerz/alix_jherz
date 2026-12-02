@@ -60,6 +60,12 @@ def lead_score() -> dict:
     return _yaml(DIR_POLITICAS / "lead_score.yaml")
 
 
+@lru_cache
+def consentimiento() -> dict:
+    """Textos y versiones de la autorización de datos (Ley 1581)."""
+    return _yaml(DIR_POLITICAS / "consentimiento.yaml")
+
+
 def _fusionar(base: dict, encima: dict) -> dict:
     salida = dict(base)
     for k, v in encima.items():
