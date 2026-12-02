@@ -1,0 +1,116 @@
+"""Migración y repositorio del diagnóstico público (spec 001, T07). Requieren Postgres:
+
+    ALIX_DB_PRUEBAS_URL=postgresql://alix:alix@localhost:5433/alix  python -m pytest -m db
+
+Se crea una base temporal, se migra desde cero y se borra al final: no toca la base de trabajo.
+Sin ALIX_DB_PRUEBAS_URL las pruebas se omiten.
+"""
+import os
+import uuid
+from urllib.parse import urlsplit, urlunsplit
+
+import psycopg
+import pytest
+
+from app.db.migrar import BASE, migrar
+from app.db.repositorio_publico import RepositorioPublico
+from app.diagnostico.motor import diagnosticar
+
+pytestmark = pytest.mark.db
+URL_ADMIN = os.environ.get("ALIX_DB_PRUEBAS_URL")
+
+RESPUESTAS = {"ctx_sector": "Salud", "ctx_tamano": "51-200", "ctx_rol": "Gerencia o dirección",
+              "ctx_objetivo": "Decidir con datos", "ctx_dolores": ["Agendamiento y citas"],
+              "ctx_plazo": "0–3 meses",
+              **{f"{p}_{i}": 2 for p in ("est", "pro", "dat", "tec", "tal", "cul", "cli") for i in (1, 2)},
+              "ia_1": 2, "ia_2": 2, "ia_3": 2}
+REGISTRO = {"correo": "ana@ejemplo.co", "nombre": "Ana Prueba", "organizacion": "Clínica Ficticia",
+            "cargo": "Gerente", "ciudad": "Barranquilla", "telefono": None}
+AUTORIZACIONES = [
+    {"finalidad": "informe_y_contacto", "version_politica": "2026-12-01", "aceptada": True,
+     "texto_mostrado": "Autorizo el tratamiento de mis datos para recibir el informe y ser contactado."},
+    {"finalidad": "contenido_futuro", "version_politica": "2026-12-01", "aceptada": False,
+     "texto_mostrado": "Quiero recibir contenido de JHERZ.TECH."},
+]
+
+
+@pytest.fixture(scope="module")
+def url():
+    if not URL_ADMIN:
+        pytest.skip("ALIX_DB_PRUEBAS_URL no está definida")
+    nombre = f"alix_pruebas_{uuid.uuid4().hex[:8]}"
+    with psycopg.connect(URL_ADMIN, autocommit=True) as con:
+        con.execute(f"CREATE DATABASE {nombre}")
+    partes = urlsplit(URL_ADMIN)
+    yield urlunsplit(partes._replace(path=f"/{nombre}"))
+    with psycopg.connect(URL_ADMIN, autocommit=True) as con:
+        con.execute(f"DROP DATABASE {nombre} WITH (FORCE)")
+
+
+@pytest.fixture(scope="module")
+def repo(url):
+    migrar(url)
+    return RepositorioPublico(url)
+
+
+def _registrar(repo, clave=None, **cambios):
+    resultado = diagnosticar(RESPUESTAS)
+    return repo.registrar_diagnostico(clave or str(uuid.uuid4()), RESPUESTAS, resultado, 77,
+                                      {**REGISTRO, **cambios}, AUTORIZACIONES)
+
+
+def test_migrar_desde_cero_y_es_idempotente(url):
+    primera = migrar(url)
+    assert primera[0] == BASE and "001_diagnostico_publico" in primera
+    assert migrar(url) == []                                  # 2.ª corrida: nada pendiente
+    with psycopg.connect(url) as con:
+        tablas = {f[0] for f in con.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
+    assert {"organizaciones", "prospectos", "autorizaciones", "diagnosticos", "trabajos", "citas",
+            "eventos_embudo", "solicitudes_titular", "migraciones"} <= tablas
+
+
+def test_base_existente_solo_se_registra(url):
+    with psycopg.connect(url, autocommit=True) as con:
+        con.execute("DELETE FROM migraciones WHERE version = %s", (BASE,))
+    assert migrar(url) == []                                  # no reaplica esquema.sql
+    with psycopg.connect(url) as con:
+        assert con.execute("SELECT 1 FROM migraciones WHERE version = %s", (BASE,)).fetchone()
+
+
+def test_registro_guarda_diagnostico_version_y_evidencia(repo):
+    r = _registrar(repo)
+    assert r["nuevo"] is True
+    d = repo.diagnostico(r["id"])
+    assert (d["sector"], d["lead_score"], d["estado_informe"]) == ("Salud", 77, "pendiente")
+    assert d["indice"] == d["resultado"]["indice"] and d["nivel"] == d["resultado"]["nivel"]
+    assert d["versiones"]["motor"] and d["versiones"]["encuesta"]["version"] == 3     # REQ-5.6
+    evidencia = repo.autorizaciones(d["prospecto_id"])                                 # REQ-3.4
+    assert {(a["finalidad"], a["aceptada"]) for a in evidencia} >= {("informe_y_contacto", True),
+                                                                     ("contenido_futuro", False)}
+    assert all(a["texto_mostrado"] and a["version_politica"] and a["fecha"].tzinfo for a in evidencia)
+
+
+def test_idempotencia_un_diagnostico_y_sus_trabajos(repo):
+    clave = str(uuid.uuid4())
+    primero, segundo = _registrar(repo, clave), _registrar(repo, clave)
+    assert primero["nuevo"] and not segundo["nuevo"] and primero["id"] == segundo["id"]
+    assert [t["tipo"] for t in repo.trabajos_de(primero["id"])] == ["enviar_informe", "notificar_admin"]
+
+
+def test_trabajos_sin_datos_personales(repo):
+    r = _registrar(repo)
+    for t in repo.trabajos_de(r["id"]):
+        assert set(t["payload"]) == {"diagnostico_id"}
+        assert REGISTRO["correo"] not in str(t["payload"])
+
+
+def test_mismo_correo_reutiliza_el_prospecto(repo):
+    a = repo.diagnostico(_registrar(repo, correo="Repite@Ejemplo.co")["id"])
+    b = repo.diagnostico(_registrar(repo, correo="repite@ejemplo.co", ciudad="Bogotá")["id"])   # citext
+    assert a["prospecto_id"] == b["prospecto_id"] and a["id"] != b["id"]
+
+
+def test_lead_score_fuera_de_rango_se_rechaza(repo):
+    with pytest.raises(psycopg.errors.CheckViolation):
+        repo.registrar_diagnostico(str(uuid.uuid4()), RESPUESTAS, diagnosticar(RESPUESTAS), 150,
+                                   REGISTRO, AUTORIZACIONES)

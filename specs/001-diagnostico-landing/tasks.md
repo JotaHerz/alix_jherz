@@ -48,8 +48,11 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   Hecho cuando: con `ALIX_HABILITAR_CONSOLA=false`, `POST /organizaciones` responde 404; todas las pruebas existentes siguen en verde.
   Evidencia 2026-12-01: `python -m pytest -q` → 125 passed (14 nuevas en `test_routers.py`). `crear_app(habilitar_consola)`; consola movida tal cual a `app/api/consola.py`
   (incluye `/encuesta` y `/planes`); `publico` y `admin` montados vacíos (T08/T13). `ALIX_HABILITAR_CONSOLA` es `false` por defecto: en local va en `.env` (ver `.env.example`).
-- [ ] **T07 · Migración y repositorio público** — REQ-3.4, 5.6 · `app/db/migraciones/001_diagnostico_publico.sql`, `migrar.py`, `repositorio_publico.py`.
+- [x] **T07 · Migración y repositorio público** — REQ-3.4, 5.6 · `app/db/migraciones/001_diagnostico_publico.sql`, `migrar.py`, `repositorio_publico.py`.
   Hecho cuando: `python -m app.db.migrar` es idempotente (2 corridas); pruebas `-m db` en verde con `docker compose up -d db`.
+  Evidencia 2026-12-01: `pytest -q` → 125 passed, 7 skipped; `ALIX_DB_PRUEBAS_URL=… pytest -m db` → 7 passed (base temporal migrada desde cero y borrada). `python -m app.db.migrar` ×2 en la BD local:
+  aplica `001_diagnostico_publico` y luego "ninguna". La BD local traía un esquema público anterior (no versionado, 8 tablas vacías, registros `000_base`/`001`/`002_consola`):
+  se borró con aprobación del usuario; quedan sin uso las columnas `organizaciones.tipo/turno_desde` y `registros.fuente_ref/fuente_verificada` que agregó.
 - [ ] **T08 · `GET /publico/encuesta` y `POST /publico/diagnosticos`** — REQ-2.8, 3.1-3.8, 4.1, 5.5 · `app/api/publico.py`, `app/seguridad/{turnstile,limite}.py`.
   Hecho cuando: pruebas de 201, consentimiento ausente (422 con mensaje), correo inválido, campo trampa, Turnstile inválido, idempotencia (2 POST ⇒ 1 diagnóstico, 1 trabajo), límite por IP; respuesta < 3 s medida en prueba.
 - [ ] **T09 · Informe HTML → PDF** — REQ-5.1, 5.3, 5.7 · `app/informe/*`, `Dockerfile`.

@@ -158,6 +158,8 @@ CREATE TABLE migraciones (version text PK, aplicada timestamptz);
 
 `migrar.py` aplica en orden los `.sql` no registrados en `migraciones`. `esquema.sql` sigue siendo la base inicial de ALIX.
 
+**Hecho (2026-12-01, T07):** `esquema.sql` se registra como `000_esquema` (se aplica solo si la base está vacía, p. ej. Supabase en T21); candado `pg_advisory_xact_lock`. `RepositorioPublico.registrar_diagnostico` escribe prospecto (upsert por correo, `citext`), autorizaciones, diagnóstico y trabajos (`enviar_informe`, `notificar_admin`, payload solo con `diagnostico_id`) en una transacción, idempotente por `clave_idempotencia`. Se agregaron `NOT NULL`, `CHECK` de estados y rangos, e índices para los filtros de `/admin`. Riesgo: `migraciones` no guarda huella del archivo; si una versión registrada no coincide con el `.sql` (pasó en la BD local), no se detecta.
+
 ## 8. Flujos críticos
 
 Registro (una transacción): validar Turnstile y campo trampa → límite por IP → `diagnosticar` → upsert prospecto → insertar autorizaciones → insertar diagnóstico (`estado_informe = pendiente`) → encolar `enviar_informe` y `notificar_admin` → responder. El correo nunca se envía dentro de la petición.

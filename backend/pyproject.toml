@@ -31,3 +31,6 @@ include = ["app*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+  "db: requiere Postgres; se omite sin ALIX_DB_PRUEBAS_URL (ver tests/test_repositorio_publico.py)",
+]
