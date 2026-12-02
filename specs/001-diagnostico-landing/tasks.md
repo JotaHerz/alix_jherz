@@ -32,8 +32,11 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   Hecho cuando: casos de referencia todo-1 → 0/Inicial, todo-5 → 100/Optimizado, mixto y `empresa_ficticia_01` (se le agregan `ctx_rol`, `ctx_plazo`, `ctx_dolores` e `ia_1..3`; el índice esperado se calcula a mano y se escribe en la prueba); dos corridas producen el mismo JSON.
   Evidencia 2026-12-01: `python -m pytest -q` → 81 passed (14 nuevas en `test_motor_diagnostico.py`). `empresa_ficticia_01`: índice 21, Inicial;
   fortalezas cultura y estrategia; bloqueantes procesos, datos, tecnología. `informe.yaml` en borrador (lo valida JHERZ). `rutas.yaml` no declara `version` (queda `null`, la huella sí lo distingue).
-- [ ] **T04 · Casos de uso, matriz y valor** — REQ-2.3, 5.1d-f, 5.2, 5.3 · `app/diagnostico/casos_uso.py`, `valor.py`, `metodologia/catalogo/casos_uso.yaml` (validado por JHERZ).
+- [x] **T04 · Casos de uso, matriz y valor** — REQ-2.3, 5.1d-f, 5.2, 5.3 · `app/diagnostico/casos_uso.py`, `valor.py`, `metodologia/catalogo/casos_uso.yaml` (validado por JHERZ).
   Hecho cuando: pruebas de sector "Otro", sin dolores, todo-1 (solo habilitación), todo-5 (escalamiento), desempate; cada valor trae fórmula y supuestos; validador del catálogo (campos y rangos) en verde.
+  Evidencia 2026-12-01: `python -m pytest -q` → 100 passed (19 nuevas en `test_casos_uso.py`). Catálogo 0.2-borrador: sectores y dolores con el texto exacto de la encuesta v3;
+  reglas de selección (`seleccion:`) en el YAML. `empresa_ficticia_01`: 1.º Captura estructurada de pedidos (afinidad 6, victoria rápida, 80 h ≈ 2,8 M COP/mes).
+  Pendiente de JHERZ: validar cifras del catálogo; `politica_uso_ia` vale 0 COP (el informe debe rotularlo como valor no monetario, T09).
 - [ ] **T05 · Lead score** ⛔D7 — REQ-7.1 · `politicas/lead_score.yaml`, `app/diagnostico/lead_score.py`.
   Hecho cuando: pesos suman 100; pruebas de extremos; cambiar un peso no exige tocar código.
 

@@ -97,7 +97,8 @@ def diagnosticar(respuestas: dict, fuentes: Fuentes | None = None) -> Diagnostic
     # 10. versiones = {encuesta, rubrica, rutas, catalogo, lead_score: version + sha256[:12], motor: "1.0.0"}
 ```
 
-**Hecho (2026-12-01, T03):** `diagnosticar` (pasos 1–5 y 10) en `app/diagnostico/motor.py`. Fortalezas y brechas desempatan por el orden de la rúbrica (validar con JHERZ; alternativa: por peso). La huella de cada fuente se calcula con `
+**Hecho (2026-12-01, T03):** `diagnosticar` (pasos 1–5 y 10) en `app/diagnostico/motor.py`. Fortalezas y brechas desempatan por el orden de la rúbrica (validar con JHERZ; alternativa: por peso). La huella de cada fuente se calcula con `
+
 ` → `
 ` para que Windows (`core.autocrlf`) y el contenedor Linux registren la misma versión. La recomendación de plan no se expone al prospecto.
 
@@ -105,6 +106,8 @@ Selección de casos (`casos_uso.py`):
 1. Candidatos: `sector` del caso ∈ {sector elegido, "transversal"}; `nivel_min ≤ nivel_global ≤ nivel_max`.
 2. Afinidad = 3 × (dolores del usuario que mapean a rutas del caso) + {critica: 3, alta: 2, media: 1, baja: 0} de la mejor ruta del caso.
 3. Orden: afinidad desc, esfuerzo asc, valor desc, id asc. Se toman 5; si hay menos de 3 se completa con transversales de habilitación.
+
+**Hecho (2026-12-01, T04):** afinidad = `puntos_por_dolor` × (dolores elegidos ∩ `dolores` del caso) + puntos de la ruta más crítica del caso; los puntos, mínimo/máximo y el margen ±30 % están en `casos_uso.yaml → seleccion`. El relleno (< 3) toma transversales de habilitación sin mirar el nivel. Cada caso sale con `impacto`, `esfuerzo`, `cuadrante` y `puntaje_priorizacion` (`priorizar` de ALIX) y `valor_estimado`.
 
 Valor (`valor.py`): `horas_ahorradas_mes = horas_tarea_mes[tamano] × porcentaje_ahorro`; `valor_mes = horas × costo_hora[tamano]` (COP, del catálogo). Devuelve fórmula, supuestos y rango ±30 % como "orientativo".
 

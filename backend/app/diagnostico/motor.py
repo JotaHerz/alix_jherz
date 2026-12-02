@@ -1,12 +1,15 @@
 """Motor del diagnóstico público (spec 001, T03): puro y determinístico.
 
 respuestas → validación → puntuación y rutas (código de ALIX) → índice 0–100, nivel,
-radar, fortalezas, brechas, 3 bloqueantes y versión del motor.
-Casos de uso, valor y lead score llegan en T04/T05.
+radar, fortalezas, brechas, 3 bloqueantes, 3–5 casos de uso con su cuadrante de la matriz
+impacto/esfuerzo y su valor orientativo, y versión del motor. El lead score llega en T05.
 """
 from app import metodologia
 from app.diagnostico import versiones
-from app.encuesta.puntuacion import faltantes, validar
+from app.diagnostico.casos_uso import seleccionar_casos
+from app.diagnostico.valor import estimar
+from app.encuesta.puntuacion import como_lista, faltantes, validar
+from app.portafolio.priorizacion import priorizar
 from app.rutas.criticidad import desde_respuestas
 
 N_FORTALEZAS = 2
@@ -53,12 +56,25 @@ def _bloqueantes(rutas: list[dict], informe: dict) -> list[dict]:
             for r in rutas[:N_BLOQUEANTES]]
 
 
+def _casos_uso(respuestas: dict, rutas: list[dict], nivel: int) -> list[dict]:
+    """Casos en el orden de selección, con su lugar en la matriz (rubricas/priorizacion.yaml) y valor."""
+    casos = seleccionar_casos(respuestas["ctx_sector"], como_lista(respuestas.get("ctx_dolores")), rutas, nivel)
+    matriz = {p["id"]: p for p in priorizar(casos)}
+    return [{"id": c["id"], "nombre": c["nombre"], "descripcion": c["descripcion"], "tipo": c["tipo"],
+             "rutas": c["rutas"], "afinidad": c["afinidad"],
+             "impacto": c["valor"], "esfuerzo": c["esfuerzo"],
+             "cuadrante": matriz[c["id"]]["cuadrante"], "puntaje_priorizacion": matriz[c["id"]]["puntaje"],
+             "valor_estimado": estimar(c, respuestas["ctx_tamano"])}
+            for c in casos]
+
+
 def diagnosticar(respuestas: dict) -> dict:
     """Diagnóstico serializable a JSON. Mismas respuestas + misma versión ⇒ mismo resultado."""
     _validar(respuestas)
     rubrica = metodologia.rubrica_madurez()
     base = desde_respuestas(respuestas)
     indice_global = base["puntuacion"]["indice_global"]
+    nivel = _nivel(indice_global, rubrica)
 
     dimensiones = _dimensiones(base["puntuacion"], rubrica)
     orden = {clave: i for i, clave in enumerate(rubrica["dimensiones"])}
@@ -69,10 +85,11 @@ def diagnosticar(respuestas: dict) -> dict:
     return {
         "indice_global": indice_global,
         "indice": indice_100(indice_global),
-        **_nivel(indice_global, rubrica),
+        **nivel,
         "dimensiones": dimensiones,
         "fortalezas": fortalezas,
         "brechas": brechas,
         "bloqueantes": _bloqueantes(base["rutas"], metodologia.informe()),
+        "casos_uso": _casos_uso(respuestas, base["rutas"], nivel["nivel"]),
         "versiones": versiones.actuales(),
     }

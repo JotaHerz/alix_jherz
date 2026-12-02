@@ -1,18 +1,28 @@
 # Catálogo de casos de uso del diagnóstico público (spec 001, REQ-2.3 y 5.1d-f).
-# ESTADO: BORRADOR para validar por JHERZ antes de la tarea T04.
+# ESTADO: BORRADOR para validar por JHERZ (T04 lo usa ya; cambiar cifras no exige tocar código).
 # Todas las cifras son SUPUESTOS de referencia: ajústalas con datos reales de tus clientes.
 #
 # Campos:
 #   tipo: habilitacion | automatizacion | datos_analitica | ia | herramienta | formacion_cultura
-#   sectores: claves de ctx_sector o "transversal"
+#   sectores: opciones de ctx_sector tal cual (sin "Otro") o "transversal"
 #   rutas: rutas de criticidad que atiende (metodologia/rutas.yaml)
-#   dolores: opciones de ctx_dolores que lo hacen más afín
+#   dolores: opciones de ctx_dolores (tal cual) que lo hacen más afín
 #   nivel_min / nivel_max: nivel global (1-5) en el que tiene sentido
 #   valor, adopcion, esfuerzo, riesgo: 1-5 (rubricas/priorizacion.yaml)
 #   ahorro.horas_tarea_mes: horas/mes que hoy consume la tarea, por tamaño de organización
 #   ahorro.porcentaje: fracción de esas horas que se libera (0-1)
 
-version: 0.1-borrador
+version: 0.2-borrador          # 0.2: sectores y dolores con el texto exacto de la encuesta v3
+
+tipos: [habilitacion, automatizacion, datos_analitica, ia, herramienta, formacion_cultura]
+tipos_escalamiento: [ia, herramienta]    # los que se proponen a organizaciones maduras
+
+seleccion:                  # spec 001 plan §5 (app/diagnostico/casos_uso.py)
+  minimo: 3                 # si hay menos candidatos, se completa con transversales de habilitación
+  maximo: 5
+  puntos_por_dolor: 3       # por cada dolor elegido que esté en `dolores` del caso
+  puntos_por_nivel_ruta: {critica: 3, alta: 2, media: 1, baja: 0}   # la ruta más crítica del caso
+  margen_valor: 0.3         # rango orientativo ±30 % del valor estimado
 
 costo_hora_cop:             # SUPUESTO: costo cargado por hora de un rol operativo
   "1-10": 25000
@@ -26,9 +36,9 @@ casos:
     nombre: Captura estructurada de pedidos
     descripcion: Formulario o catálogo digital (incluido WhatsApp Business) que reemplaza la digitación manual de pedidos.
     tipo: automatizacion
-    sectores: [comercio_distribucion, manufactura, agro]
+    sectores: [Comercio y distribución, Manufactura, Agro]
     rutas: [procesos, cliente]
-    dolores: [pedidos_ventas]
+    dolores: [Pedidos y ventas]
     nivel_min: 1
     nivel_max: 3
     valor: 4
@@ -58,7 +68,7 @@ casos:
     tipo: habilitacion
     sectores: [transversal]
     rutas: [datos, tecnologia]
-    dolores: [reportes, inventario_compras]
+    dolores: [Reportes e indicadores, Inventario y compras]
     nivel_min: 1
     nivel_max: 3
     valor: 4
@@ -73,7 +83,7 @@ casos:
     tipo: datos_analitica
     sectores: [transversal]
     rutas: [datos, estrategia]
-    dolores: [reportes]
+    dolores: [Reportes e indicadores]
     nivel_min: 2
     nivel_max: 4
     valor: 4
@@ -88,7 +98,7 @@ casos:
     tipo: ia
     sectores: [transversal]
     rutas: [cliente, ia_gobierno]
-    dolores: [atencion_cliente]
+    dolores: [Atención al cliente]
     nivel_min: 2
     nivel_max: 5
     valor: 4
@@ -103,7 +113,7 @@ casos:
     tipo: ia
     sectores: [transversal]
     rutas: [procesos, ia_gobierno]
-    dolores: [documental, facturacion_cartera]
+    dolores: [Gestión documental, Facturación y cartera]
     nivel_min: 3
     nivel_max: 5
     valor: 4
@@ -118,7 +128,7 @@ casos:
     tipo: automatizacion
     sectores: [transversal]
     rutas: [procesos, cliente]
-    dolores: [facturacion_cartera]
+    dolores: [Facturación y cartera]
     nivel_min: 2
     nivel_max: 4
     valor: 4
@@ -131,9 +141,9 @@ casos:
     nombre: Agendamiento en línea con recordatorios
     descripcion: Citas autoservicio con confirmación y recordatorio automático para bajar inasistencias.
     tipo: herramienta
-    sectores: [salud, servicios_profesionales, educacion]
+    sectores: [Salud, Servicios profesionales, Educación]
     rutas: [cliente, procesos]
-    dolores: [agendamiento]
+    dolores: [Agendamiento y citas]
     nivel_min: 1
     nivel_max: 4
     valor: 4
@@ -146,9 +156,9 @@ casos:
     nombre: Resumen asistido de historia clínica
     descripcion: Borrador de resumen o epicrisis generado con IA que el profesional revisa y firma.
     tipo: ia
-    sectores: [salud]
+    sectores: [Salud]
     rutas: [procesos, ia_gobierno]
-    dolores: [documental]
+    dolores: [Gestión documental]
     nivel_min: 3
     nivel_max: 5
     valor: 5
@@ -161,9 +171,9 @@ casos:
     nombre: Alertas de reposición de inventario
     descripcion: Puntos de pedido calculados con la rotación real y alertas antes del quiebre de stock.
     tipo: datos_analitica
-    sectores: [comercio_distribucion, manufactura, salud, agro]
+    sectores: [Comercio y distribución, Manufactura, Salud, Agro]
     rutas: [datos, procesos]
-    dolores: [inventario_compras]
+    dolores: [Inventario y compras]
     nivel_min: 2
     nivel_max: 4
     valor: 4
@@ -178,7 +188,7 @@ casos:
     tipo: automatizacion
     sectores: [transversal]
     rutas: [procesos, talento]
-    dolores: [talento_nomina]
+    dolores: [Talento humano y nómina]
     nivel_min: 1
     nivel_max: 3
     valor: 3
@@ -223,7 +233,7 @@ casos:
     tipo: herramienta
     sectores: [transversal]
     rutas: [tecnologia, procesos]
-    dolores: [pedidos_ventas, facturacion_cartera, inventario_compras]
+    dolores: [Pedidos y ventas, Facturación y cartera, Inventario y compras]
     nivel_min: 3
     nivel_max: 5
     valor: 5
@@ -236,9 +246,9 @@ casos:
     nombre: Pronóstico de demanda con IA
     descripcion: Modelo que anticipa ventas o consumo para planear compras y personal.
     tipo: ia
-    sectores: [comercio_distribucion, manufactura, agro, salud]
+    sectores: [Comercio y distribución, Manufactura, Agro, Salud]
     rutas: [datos, estrategia]
-    dolores: [inventario_compras, reportes]
+    dolores: [Inventario y compras, Reportes e indicadores]
     nivel_min: 4
     nivel_max: 5
     valor: 5
