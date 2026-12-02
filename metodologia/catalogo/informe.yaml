@@ -1,0 +1,68 @@
+# Textos del informe del diagnóstico público (spec 001, REQ-5.1c, g, h).
+# ESTADO: BORRADOR para validar por JHERZ. El motor (T03) usa `bloqueantes`;
+# `hoja_ruta_30_60_90` y `checklist_riesgos` los usa el informe PDF (T09).
+# Tono JHERZ.TECH: profesional, cercano y claro. Sin promesas de resultados.
+
+version: 0.1-borrador
+
+bloqueantes:                 # una explicación por ruta de metodologia/rutas.yaml
+  procesos: >-
+    Buena parte del trabajo depende de tareas manuales y repetitivas. Eso consume horas del
+    equipo, genera errores de digitación y hace difícil crecer sin contratar más personas.
+  datos: >-
+    La información está dispersa o se consolida a mano. Sin indicadores confiables y a tiempo,
+    las decisiones se toman por intuición y los problemas se detectan tarde.
+  tecnologia: >-
+    Las herramientas actuales no están conectadas entre sí o no cubren los procesos clave.
+    Cada sistema aislado obliga a reprocesar información y limita lo que se puede automatizar.
+  talento: >-
+    El equipo aún no cuenta con las habilidades digitales para adoptar nuevas herramientas.
+    Sin formación, la tecnología se subutiliza y los cambios no se sostienen.
+  cultura: >-
+    La organización todavía no tiene hábitos para probar, medir y adoptar cambios. Las
+    iniciativas digitales arrancan con entusiasmo y se diluyen en el día a día.
+  cliente: >-
+    La relación con el cliente depende de canales poco integrados y de seguimiento manual.
+    Eso se traduce en tiempos de respuesta largos y en oportunidades de venta que se pierden.
+  estrategia: >-
+    La transformación digital no tiene aún un rumbo, un responsable ni un presupuesto claros.
+    Sin prioridades definidas, los esfuerzos se dispersan en proyectos sueltos.
+  ia_gobierno: >-
+    No hay reglas claras sobre el uso de datos e inteligencia artificial. Eso expone a la
+    organización a riesgos de privacidad y a usos no controlados de herramientas de IA.
+
+hoja_ruta_30_60_90:          # genérica según nivel global (1–5)
+  1:
+    dias_30: Identificar los 2 o 3 procesos más manuales y medir cuánto tiempo consumen hoy.
+    dias_60: Digitalizar la captura de información del proceso más crítico.
+    dias_90: Definir 3 indicadores básicos y revisarlos cada mes con el equipo directivo.
+  2:
+    dias_30: Inventariar herramientas y fuentes de datos, y elegir una sola fuente por proceso.
+    dias_60: Estandarizar y automatizar el proceso prioritario de punta a punta.
+    dias_90: Tablero de indicadores con datos actualizados de forma automática.
+  3:
+    dias_30: Priorizar casos de uso con la matriz impacto/esfuerzo y nombrar responsables.
+    dias_60: Integrar los sistemas del proceso prioritario y eliminar la doble digitación.
+    dias_90: Piloto controlado de un caso de IA con política de uso y supervisión humana.
+  4:
+    dias_30: Formalizar el gobierno de datos e IA (roles, políticas y riesgos).
+    dias_60: Escalar la automatización a un segundo proceso con indicadores de valor.
+    dias_90: Medir el valor entregado frente a la línea base y ajustar el portafolio.
+  5:
+    dias_30: Revisar el portafolio digital y retirar iniciativas de bajo valor.
+    dias_60: Explorar casos de IA avanzada con datos propios y controles de calidad.
+    dias_90: Instalar un ciclo de mejora continua con revisión trimestral del valor.
+
+checklist_riesgos:           # REQ-5.1g
+  - id: datos_personales
+    titulo: Datos personales
+    pregunta: ¿Sus bases de clientes y empleados cumplen la Ley 1581 (autorización, finalidad y derechos)?
+  - id: ia_no_controlada
+    titulo: Uso no controlado de IA
+    pregunta: ¿Hay reglas sobre qué información se puede ingresar en herramientas de IA?
+  - id: proveedores
+    titulo: Proveedores
+    pregunta: ¿Los contratos con proveedores de tecnología definen dónde y cómo se guardan sus datos?
+  - id: supervision_humana
+    titulo: Supervisión humana
+    pregunta: ¿Las decisiones apoyadas en automatización o IA tienen un responsable que las revisa?

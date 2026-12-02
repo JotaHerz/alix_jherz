@@ -43,6 +43,17 @@ def rutas() -> dict:
     return _yaml(DIR_METODOLOGIA / "rutas.yaml")
 
 
+@lru_cache
+def informe() -> dict:
+    """Textos del informe del diagnóstico público (bloqueantes, 30-60-90, riesgos)."""
+    return _yaml(DIR_METODOLOGIA / "catalogo" / "informe.yaml")
+
+
+@lru_cache
+def catalogo_casos() -> dict:
+    return _yaml(DIR_METODOLOGIA / "catalogo" / "casos_uso.yaml")
+
+
 def _fusionar(base: dict, encima: dict) -> dict:
     salida = dict(base)
     for k, v in encima.items():

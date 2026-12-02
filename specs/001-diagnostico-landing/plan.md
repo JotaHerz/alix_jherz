@@ -97,6 +97,10 @@ def diagnosticar(respuestas: dict, fuentes: Fuentes | None = None) -> Diagnostic
     # 10. versiones = {encuesta, rubrica, rutas, catalogo, lead_score: version + sha256[:12], motor: "1.0.0"}
 ```
 
+**Hecho (2026-12-01, T03):** `diagnosticar` (pasos 1–5 y 10) en `app/diagnostico/motor.py`. Fortalezas y brechas desempatan por el orden de la rúbrica (validar con JHERZ; alternativa: por peso). La huella de cada fuente se calcula con `
+` → `
+` para que Windows (`core.autocrlf`) y el contenedor Linux registren la misma versión. La recomendación de plan no se expone al prospecto.
+
 Selección de casos (`casos_uso.py`):
 1. Candidatos: `sector` del caso ∈ {sector elegido, "transversal"}; `nivel_min ≤ nivel_global ≤ nivel_max`.
 2. Afinidad = 3 × (dolores del usuario que mapean a rutas del caso) + {critica: 3, alta: 2, media: 1, baja: 0} de la mejor ruta del caso.
