@@ -88,3 +88,51 @@ class RepositorioPublico:
         with self._con() as con:
             return con.execute("SELECT * FROM trabajos WHERE payload->>'diagnostico_id' = %s ORDER BY id",
                                (str(diagnostico_id),)).fetchall()
+
+    # --- Outbox (T10) --------------------------------------------------------------------
+    def datos_diagnostico(self, diagnostico_id) -> dict | None:
+        """Diagnóstico + datos del prospecto, para armar el informe y el aviso al administrador."""
+        if not diagnostico_id:
+            return None
+        with self._con() as con:
+            return con.execute(
+                "SELECT d.*, p.correo, p.nombre, p.organizacion, p.cargo, p.ciudad, p.telefono, p.suprimido "
+                "FROM diagnosticos d LEFT JOIN prospectos p ON p.id = d.prospecto_id WHERE d.id = %s",
+                (str(diagnostico_id),)).fetchone()
+
+    @contextmanager
+    def siguiente_trabajo(self):
+        """El trabajo vencido más antiguo, bloqueado (SKIP LOCKED) hasta salir del bloque.
+        Entrega None si no hay. Lo que se haga con el `Trabajo` se confirma junto al salir."""
+        with self._con() as con, con.transaction():
+            fila = con.execute(
+                "SELECT * FROM trabajos WHERE estado = 'pendiente' AND proximo_intento <= now() "
+                "ORDER BY proximo_intento, id FOR UPDATE SKIP LOCKED LIMIT 1").fetchone()
+            yield Trabajo(con, fila) if fila else None
+
+
+class Trabajo:
+    """Un trabajo del outbox tomado en una transacción abierta."""
+
+    def __init__(self, con, fila: dict):
+        self._con = con
+        self.id, self.tipo, self.payload, self.intentos = fila["id"], fila["tipo"], fila["payload"], fila["intentos"]
+
+    def hecho(self) -> None:
+        self._con.execute("UPDATE trabajos SET estado = 'hecho', intentos = intentos + 1, ultimo_error = NULL "
+                          "WHERE id = %s", (self.id,))
+
+    def reintentar(self, error: str, espera_s: int) -> None:
+        self._con.execute("UPDATE trabajos SET intentos = intentos + 1, ultimo_error = %s, "
+                          "proximo_intento = now() + make_interval(secs => %s) WHERE id = %s",
+                          (error, espera_s, self.id))
+
+    def fallar(self, error: str) -> None:
+        self._con.execute("UPDATE trabajos SET estado = 'fallido', intentos = intentos + 1, ultimo_error = %s "
+                          "WHERE id = %s", (error, self.id))
+
+    def marcar_informe(self, diagnostico_id, estado: str) -> None:
+        self._con.execute("UPDATE diagnosticos SET estado_informe = %s WHERE id = %s", (estado, str(diagnostico_id)))
+
+    def encolar(self, tipo: str, payload: dict) -> None:
+        self._con.execute("INSERT INTO trabajos (tipo, payload) VALUES (%s, %s)", (tipo, Jsonb(payload)))

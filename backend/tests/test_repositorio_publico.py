@@ -140,3 +140,57 @@ def test_api_publica_contra_postgres(repo):
     d = repo.diagnostico(primero.json()["diagnostico_id"])
     assert d["lead_score"] == 100 and len(repo.trabajos_de(d["id"])) == 2     # Salud 51-200, Gerencia, 0–3, nivel 2
     assert {a["finalidad"] for a in repo.autorizaciones(d["prospecto_id"])} >= {"informe_y_contacto", "contenido_futuro"}
+
+
+class _Proveedor:
+    def __init__(self, falla=False):
+        self.falla, self.enviados = falla, []
+
+    def enviar(self, c):
+        from app.notificaciones.correo import ErrorEnvio
+        if self.falla:
+            raise ErrorEnvio("Resend respondió HTTP 503")
+        self.enviados.append(c.para)
+        return "id"
+
+
+def _vaciar_trabajos(url):
+    with psycopg.connect(url, autocommit=True) as con:
+        con.execute("UPDATE trabajos SET estado = 'hecho' WHERE estado = 'pendiente'")
+
+
+def test_outbox_contra_postgres(repo, url, monkeypatch):
+    from app.config import config
+    from app.notificaciones.worker import Servicios, procesar_pendientes
+    monkeypatch.setattr(config, "admin_correo", "admin@jherz.tech")
+    _vaciar_trabajos(url)
+    r = _registrar(repo, correo="outbox@ejemplo.co")
+    p = _Proveedor()
+    assert procesar_pendientes(repo, Servicios(p, generar_pdf=lambda d: b"%PDF")) == 2
+    assert p.enviados == ["outbox@ejemplo.co", "admin@jherz.tech"]
+    assert repo.diagnostico(r["id"])["estado_informe"] == "entregado"
+    assert {t["estado"] for t in repo.trabajos_de(r["id"])} == {"hecho"}
+
+
+def test_outbox_falla_y_programa_reintento(repo, url, monkeypatch):
+    from app.config import config
+    from app.notificaciones.worker import Servicios, procesar_pendientes
+    monkeypatch.setattr(config, "admin_correo", "admin@jherz.tech")
+    _vaciar_trabajos(url)
+    r = _registrar(repo)
+    procesar_pendientes(repo, Servicios(_Proveedor(falla=True), generar_pdf=lambda d: b"%PDF"))
+    with psycopg.connect(url) as con:
+        filas = con.execute("SELECT estado, intentos, ultimo_error, proximo_intento - now() > interval '50 seconds' "
+                            "FROM trabajos WHERE payload->>'diagnostico_id' = %s", (str(r["id"]),)).fetchall()
+    assert filas == [("pendiente", 1, "Resend respondió HTTP 503", True)] * 2     # 1 min de espera
+    assert procesar_pendientes(repo, Servicios(_Proveedor(), generar_pdf=lambda d: b"%PDF")) == 0  # aún no vence
+
+
+def test_skip_locked_dos_workers_no_toman_el_mismo(repo, url):
+    _vaciar_trabajos(url)
+    _registrar(repo)                                          # 2 trabajos pendientes
+    with repo.siguiente_trabajo() as uno:
+        with repo.siguiente_trabajo() as dos:
+            with repo.siguiente_trabajo() as tres:
+                assert uno and dos and uno.id != dos.id
+                assert tres is None                           # los dos están bloqueados

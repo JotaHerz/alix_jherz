@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><body style="margin:0;background:#f3f6fb;font-family:Montserrat,Arial,sans-serif;color:#0b1626">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden">
+  <tr><td style="background:#050b16;color:#6fb6ff;padding:20px 28px;font-size:13px;letter-spacing:2px">JHERZ.TECH · ALIX</td></tr>
+  <tr><td style="padding:28px">
+    <p style="font-size:16px;margin:0 0 14px">Hola {{ nombre }}:</p>
+    <p style="margin:0 0 14px">Gracias por completar el diagnóstico de madurez digital. Adjuntamos tu informe en PDF.</p>
+    <p style="margin:0 0 6px;font-size:28px;font-weight:700;color:#0a62d8">{{ indice }}/100</p>
+    <p style="margin:0 0 18px;font-weight:700">Nivel {{ nombre_nivel }}</p>
+    <p style="margin:0 0 6px">Lo que hoy más frena tu transformación:</p>
+    <ul style="margin:0 0 18px;padding-left:20px">{% for r in rutas %}<li>{{ r }}</li>{% endfor %}</ul>
+    {% if url_agenda %}
+    <p style="margin:0 0 22px"><a href="{{ url_agenda }}" style="background:#0a62d8;color:#ffffff;padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:700">Agendar sesión de devolución</a></p>
+    {% endif %}
+    <p style="margin:0;font-size:12px;color:#4f6480">Las cifras del informe son estimaciones orientativas, no una promesa de resultados.</p>
+  </td></tr>
+  <tr><td style="padding:16px 28px;background:#eef3fa;font-size:11px;color:#4f6480">
+    Recibes este correo porque completaste el diagnóstico en jherz.tech y autorizaste el tratamiento de tus datos.
+    Para consultar, actualizar o suprimir tus datos escribe a {{ correo_derechos }} o consulta la
+    <a href="{{ url_politica }}" style="color:#0a62d8">política de tratamiento de datos</a>.
+  </td></tr>
+</table></td></tr></table>
+</body></html>

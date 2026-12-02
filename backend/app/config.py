@@ -28,5 +28,13 @@ class Configuracion(BaseSettings):
     alix_limite_ventana_s: int = 600            # …en esta ventana (segundos)
     alix_confiar_proxy: bool = False            # true detrás del proxy de Render (X-Forwarded-For)
 
+    # Outbox y correo (T10, D4)
+    resend_api_key: str = ""
+    alix_correo_remitente: str = "JHERZ.TECH <diagnostico@jherz.tech>"
+    admin_correo: str = ""                      # recibe los avisos de nuevos diagnósticos y fallas
+    alix_correo_derechos: str = "datos@jherz.tech"   # canal de derechos del titular (REQ-8.1, D8)
+    alix_worker_activo: bool = False            # true en producción: arranca el hilo del outbox
+    alix_worker_intervalo_s: int = 20
+
 
 config = Configuracion()

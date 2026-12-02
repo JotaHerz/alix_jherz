@@ -64,6 +64,8 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   Fuente DejaVu Sans: bookworm no trae Montserrat (agregar los TTF si se quiere la tipografía de marca). WeasyPrint 70 exige `URLFetcher` como subclase.
 - [ ] **T10 · Outbox, correo y notificación al administrador** ⛔D4 — REQ-5.4, 7.2 · `app/notificaciones/*`.
   Hecho cuando: con proveedor falso: 3 reintentos con espera creciente y luego `no_entregado` + aviso; con Resend en sandbox: correo real recibido (evidencia: captura).
+  Avance 2026-12-01 (falta el envío real con captura): local `pytest -q` → 171 passed, 13 skipped; `-m db` → 11 passed (outbox real, `SKIP LOCKED`); Docker → 173 passed.
+  Proveedor falso: 4 intentos con esperas 1/5/15 min → `informe_no_entregado` + segundo aviso al admin. Prueba real: `docker run --rm --env-file .env alix-pruebas python -m app.notificaciones.probar_envio TU_CORREO`.
 - [ ] **T11 · Agenda y recordatorio** ⛔D5 — REQ-6.1-6.3 · webhook en `publico.py`, tarea diaria en `worker.py`.
   Hecho cuando: firma inválida ⇒ 401; cita asociada al diagnóstico; recordatorio único solo con autorización comercial (prueba con reloj inyectado).
 - [ ] **T12 · Eventos del embudo** — REQ-9.1, 9.2 · `POST /publico/eventos`.

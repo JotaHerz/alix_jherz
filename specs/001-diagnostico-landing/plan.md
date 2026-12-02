@@ -170,6 +170,8 @@ Worker (hilo en el mismo contenedor, cada 20 s, `SELECT … FOR UPDATE SKIP LOCK
 
 **Informe (T09, 2026-12-01):** `app/informe/generar.py` (Jinja2 con autoescape → WeasyPrint con un `URLFetcher` que bloquea archivos y red), `graficos.py` (radar y matriz en SVG), plantilla `informe.html.j2` con secciones `data-seccion="a"…"i"`. Se regenera desde el `resultado` guardado (REQ-5.7). Valor 0 se muestra como "Valor no monetario". `Dockerfile` multi-etapa (`pruebas`, `produccion`), usuario sin privilegios.
 
+**Outbox (T10, 2026-12-01):** un trabajo por transacción (`siguiente_trabajo`, `FOR UPDATE SKIP LOCKED`) que se mantiene abierta durante el envío: si el proceso muere, el trabajo vuelve a quedar disponible sin estado intermedio (no hace falta `reservado_hasta`). `ultimo_error` guarda solo tipo y código HTTP. El hilo arranca con `ALIX_WORKER_ACTIVO=true` (lifespan de FastAPI). Titular suprimido ⇒ no se envía el informe. Cada correo al prospecto lleva el canal de derechos (REQ-8.1).
+
 ## 9. Frontend (`frontend/landing`)
 
 - Astro estático; la isla React solo hidrata en `/diagnostico` (LCP de la home sin JavaScript de la isla).
