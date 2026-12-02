@@ -172,6 +172,8 @@ Worker (hilo en el mismo contenedor, cada 20 s, `SELECT … FOR UPDATE SKIP LOCK
 
 **Outbox (T10, 2026-12-01):** un trabajo por transacción (`siguiente_trabajo`, `FOR UPDATE SKIP LOCKED`) que se mantiene abierta durante el envío: si el proceso muere, el trabajo vuelve a quedar disponible sin estado intermedio (no hace falta `reservado_hasta`). `ultimo_error` guarda solo tipo y código HTTP. El hilo arranca con `ALIX_WORKER_ACTIVO=true` (lifespan de FastAPI). Titular suprimido ⇒ no se envía el informe. Cada correo al prospecto lleva el canal de derechos (REQ-8.1).
 
+**Agenda (T11, 2026-12-01):** `POST /publico/agenda/webhook` valida HMAC-SHA256 del cuerpo crudo (`X-Cal-Signature-256`, falla cerrada sin `CAL_WEBHOOK_SECRET`), asocia por `payload.metadata.diagnostico_id` y guarda solo `uid`, inicio y estado (nada de los asistentes); responde 200 si no puede asociar para que Cal.com no reintente. Recordatorio: `ProgramadorDiario` (una vez al día desde `ALIX_HORA_RECORDATORIO_UTC`) → `encolar_recordatorios(ahora, 3, finalidad)` con la finalidad de `politicas/consentimiento.yaml → finalidad_contacto_comercial`; el índice único de `002_recordatorio_unico.sql` lo hace único. Al enviarlo se revisa otra vez agenda y supresión.
+
 ## 9. Frontend (`frontend/landing`)
 
 - Astro estático; la isla React solo hidrata en `/diagnostico` (LCP de la home sin JavaScript de la isla).

@@ -4,13 +4,16 @@ Cada trabajo se toma con `FOR UPDATE SKIP LOCKED` dentro de una transacción que
 el envío: si el proceso muere a mitad, el trabajo vuelve solo a estar disponible.
 Fallo ⇒ reintento a 1, 5 y 15 min (REQ-5.4: 3 reintentos con espera creciente); al cuarto fallo
 de `enviar_informe` ⇒ `informe_no_entregado` + aviso al administrador.
+Una vez al día (`ProgramadorDiario`) encola el recordatorio único de agenda (REQ-6.3).
 Logs: solo id y tipo del trabajo (Ley 1581).
 """
 import logging
 import threading
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Callable
 
+from app import metodologia
 from app.config import config
 from app.notificaciones import mensajes
 from app.notificaciones.correo import ErrorEnvio, Proveedor, Resend
@@ -44,7 +47,37 @@ def _notificar_admin(trabajo, datos: dict | None, s: Servicios) -> None:
     s.proveedor.enviar(mensajes.aviso_admin(datos, trabajo.payload.get("motivo", "registro")))
 
 
-MANEJADORES = {"enviar_informe": _enviar_informe, "notificar_admin": _notificar_admin}
+def _recordatorio(trabajo, datos: dict | None, s: Servicios) -> None:
+    """Se revisa al enviar: si agendó o pidió supresión entre el encolado y el envío, no sale."""
+    if datos is None or datos["suprimido"] or datos["estado_agenda"] != "sin_agendar":
+        return
+    s.proveedor.enviar(mensajes.recordatorio(datos))
+
+
+MANEJADORES = {"enviar_informe": _enviar_informe, "notificar_admin": _notificar_admin,
+               "recordatorio": _recordatorio}
+
+
+class ProgramadorDiario:
+    """Dispara una vez por día UTC, a partir de `hora_utc` (REQ-6.3). El reloj lo pasa quien llama."""
+
+    def __init__(self, hora_utc: int | None = None):
+        self.hora_utc = config.alix_hora_recordatorio_utc if hora_utc is None else hora_utc
+        self.ultimo_dia = None
+
+    def toca(self, ahora: datetime) -> bool:
+        if ahora.hour < self.hora_utc or ahora.date() == self.ultimo_dia:
+            return False
+        self.ultimo_dia = ahora.date()
+        return True
+
+
+def tarea_diaria(repo, ahora: datetime) -> int:
+    """Encola los recordatorios pendientes (único por diagnóstico). Devuelve cuántos encoló."""
+    finalidad = metodologia.consentimiento()["finalidad_contacto_comercial"]
+    encolados = repo.encolar_recordatorios(ahora, config.alix_dias_recordatorio, finalidad)
+    log.info("Recordatorios encolados: %s", encolados)
+    return encolados
 
 
 def _error(e: Exception) -> str:
@@ -92,10 +125,14 @@ def iniciar(repo=None, s: Servicios | None = None, intervalo_s: float | None = N
     s = s or Servicios(Resend())
     intervalo = intervalo_s or config.alix_worker_intervalo_s
     detener = threading.Event()
+    diario = ProgramadorDiario()
 
     def bucle():
         while not detener.is_set():
             try:
+                ahora = datetime.now(timezone.utc)
+                if diario.toca(ahora):
+                    tarea_diaria(repo, ahora)
                 procesar_pendientes(repo, s)
             except Exception as e:                   # p. ej. la BD no responde: se reintenta en el próximo ciclo
                 log.error("Worker: %s", type(e).__name__)

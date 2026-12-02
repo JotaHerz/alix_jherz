@@ -5,6 +5,8 @@
 # Al cambiar un texto, agrega una versión nueva y cambia `vigente`; no edites una publicada.
 
 vigente: "2026-12-01-borrador"
+# Finalidad que autoriza el contacto comercial sobre el diagnóstico (recordatorio de agenda, REQ-6.3)
+finalidad_contacto_comercial: informe_y_contacto
 
 versiones:
   "2026-12-01-borrador":

@@ -194,3 +194,59 @@ def test_skip_locked_dos_workers_no_toman_el_mismo(repo, url):
             with repo.siguiente_trabajo() as tres:
                 assert uno and dos and uno.id != dos.id
                 assert tres is None                           # los dos están bloqueados
+
+
+# --- Agenda y recordatorio (T11) -----------------------------------------------------------------
+def _recordatorios(repo, diagnostico_id) -> int:
+    return sum(t["tipo"] == "recordatorio" for t in repo.trabajos_de(diagnostico_id))
+
+
+def _creado(repo, diagnostico_id):
+    return repo.diagnostico(diagnostico_id)["creado"]
+
+
+def test_cita_se_asocia_y_actualiza_por_referencia(repo):
+    from datetime import datetime, timezone
+    d = _registrar(repo)["id"]
+    inicio = datetime(2026, 12, 5, 15, tzinfo=timezone.utc)
+    assert repo.registrar_agenda(str(d), "cal-a1", inicio, "agendada", "agendada")
+    assert repo.registrar_agenda(str(d), "cal-a1", inicio, "cancelada", "cancelada")     # mismo uid
+    citas = repo.citas(d)
+    assert len(citas) == 1 and citas[0]["estado"] == "cancelada"
+    assert repo.diagnostico(d)["estado_agenda"] == "cancelada"
+    assert repo.registrar_agenda(str(uuid.uuid4()), "cal-x", inicio, "agendada", "agendada") is False
+
+
+def test_recordatorio_unico_a_los_3_dias_con_reloj_inyectado(repo):
+    from datetime import timedelta
+    d = _registrar(repo)["id"]
+    creado = _creado(repo, d)
+    repo.encolar_recordatorios(creado + timedelta(days=2, hours=23), 3, "informe_y_contacto")
+    assert _recordatorios(repo, d) == 0                                   # aún no cumple 3 días
+    repo.encolar_recordatorios(creado + timedelta(days=3), 3, "informe_y_contacto")
+    assert _recordatorios(repo, d) == 1
+    repo.encolar_recordatorios(creado + timedelta(days=10), 3, "informe_y_contacto")
+    assert _recordatorios(repo, d) == 1                                   # único (índice de 002)
+
+
+def test_sin_autorizacion_comercial_no_hay_recordatorio(repo, url):
+    from datetime import timedelta
+    d = _registrar(repo, correo="sin-contacto@ejemplo.co")["id"]
+    with psycopg.connect(url, autocommit=True) as con:
+        con.execute("UPDATE autorizaciones SET aceptada = false WHERE finalidad = 'informe_y_contacto' AND "
+                    "prospecto_id = (SELECT prospecto_id FROM diagnosticos WHERE id = %s)", (d,))
+    repo.encolar_recordatorios(_creado(repo, d) + timedelta(days=4), 3, "informe_y_contacto")
+    assert _recordatorios(repo, d) == 0
+
+
+def test_agendado_o_suprimido_no_recibe_recordatorio(repo, url):
+    from datetime import datetime, timedelta, timezone
+    agendado = _registrar(repo, correo="agendo@ejemplo.co")["id"]
+    repo.registrar_agenda(str(agendado), f"cal-{agendado}", datetime(2026, 12, 9, tzinfo=timezone.utc),
+                          "agendada", "agendada")
+    suprimido = _registrar(repo, correo="suprimido@ejemplo.co")["id"]
+    with psycopg.connect(url, autocommit=True) as con:
+        con.execute("UPDATE prospectos SET suprimido = now() WHERE correo = 'suprimido@ejemplo.co'")
+    for d in (agendado, suprimido):
+        repo.encolar_recordatorios(_creado(repo, d) + timedelta(days=4), 3, "informe_y_contacto")
+        assert _recordatorios(repo, d) == 0

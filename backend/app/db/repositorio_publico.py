@@ -110,6 +110,40 @@ class RepositorioPublico:
                 "ORDER BY proximo_intento, id FOR UPDATE SKIP LOCKED LIMIT 1").fetchone()
             yield Trabajo(con, fila) if fila else None
 
+    # --- Agenda y recordatorio (T11) ------------------------------------------------------
+    def registrar_agenda(self, diagnostico_id: str, proveedor_ref: str, inicio, estado_cita: str, estado_agenda: str) -> bool:
+        """Guarda o actualiza la cita (por `proveedor_ref`) y el estado de agenda del diagnóstico.
+        False si el diagnóstico no existe."""
+        with self._con() as con, con.transaction():
+            if not con.execute("SELECT 1 FROM diagnosticos WHERE id = %s", (diagnostico_id,)).fetchone():
+                return False
+            con.execute("INSERT INTO citas (diagnostico_id, proveedor_ref, inicio, estado) VALUES (%s, %s, %s, %s) "
+                        "ON CONFLICT (proveedor_ref) DO UPDATE SET inicio = EXCLUDED.inicio, estado = EXCLUDED.estado",
+                        (diagnostico_id, proveedor_ref, inicio, estado_cita))
+            con.execute("UPDATE diagnosticos SET estado_agenda = %s WHERE id = %s", (estado_agenda, diagnostico_id))
+            return True
+
+
+    def encolar_recordatorios(self, ahora, dias: int, finalidad: str) -> int:
+        """REQ-6.3: un recordatorio por diagnóstico sin agendar con más de `dias`, titular no suprimido y
+        autorización de contacto comercial. El índice único de 002 impide duplicados."""
+        with self._con() as con:
+            return len(con.execute(
+                "INSERT INTO trabajos (tipo, payload) "
+                "SELECT 'recordatorio', jsonb_build_object('diagnostico_id', d.id::text) FROM diagnosticos d "
+                "JOIN prospectos p ON p.id = d.prospecto_id "
+                "WHERE d.estado_agenda = 'sin_agendar' AND d.creado <= %s - make_interval(days => %s) "
+                "AND p.suprimido IS NULL "
+                "AND EXISTS (SELECT 1 FROM autorizaciones a WHERE a.prospecto_id = p.id AND a.finalidad = %s "
+                "            AND a.aceptada) "
+                "ON CONFLICT ((payload->>'diagnostico_id')) WHERE tipo = 'recordatorio' DO NOTHING RETURNING id",
+                (ahora, dias, finalidad)).fetchall())
+
+
+    def citas(self, diagnostico_id) -> list[dict]:
+        with self._con() as con:
+            return con.execute("SELECT * FROM citas WHERE diagnostico_id = %s ORDER BY creado", (str(diagnostico_id),)).fetchall()
+
 
 class Trabajo:
     """Un trabajo del outbox tomado en una transacción abierta."""

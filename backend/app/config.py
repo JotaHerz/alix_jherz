@@ -36,5 +36,10 @@ class Configuracion(BaseSettings):
     alix_worker_activo: bool = False            # true en producción: arranca el hilo del outbox
     alix_worker_intervalo_s: int = 20
 
+    # Agenda (T11, D5: Cal.com)
+    cal_webhook_secret: str = ""                # vacío ⇒ el webhook responde 401 (falla cerrada)
+    alix_dias_recordatorio: int = 3             # REQ-6.3
+    alix_hora_recordatorio_utc: int = 14        # 9:00 en Bogotá
+
 
 config = Configuracion()

@@ -66,8 +66,10 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   Hecho cuando: con proveedor falso: 3 reintentos con espera creciente y luego `no_entregado` + aviso; con Resend en sandbox: correo real recibido (evidencia: captura).
   Avance 2026-12-01 (falta el envío real con captura): local `pytest -q` → 171 passed, 13 skipped; `-m db` → 11 passed (outbox real, `SKIP LOCKED`); Docker → 173 passed.
   Proveedor falso: 4 intentos con esperas 1/5/15 min → `informe_no_entregado` + segundo aviso al admin. Prueba real: `docker run --rm --env-file .env alix-pruebas python -m app.notificaciones.probar_envio TU_CORREO`.
-- [ ] **T11 · Agenda y recordatorio** ⛔D5 — REQ-6.1-6.3 · webhook en `publico.py`, tarea diaria en `worker.py`.
+- [x] **T11 · Agenda y recordatorio** ⛔D5 — REQ-6.1-6.3 · webhook en `publico.py`, tarea diaria en `worker.py`.
   Hecho cuando: firma inválida ⇒ 401; cita asociada al diagnóstico; recordatorio único solo con autorización comercial (prueba con reloj inyectado).
+  Evidencia 2026-12-01: `pytest -q` → 189 passed, 17 skipped (18 nuevas en `test_agenda.py`); `-m db` → 15 passed (4 nuevas: cita por `uid`, recordatorio a los 3 días con reloj
+  inyectado, único por índice de `002_recordatorio_unico.sql`, sin autorización/agendado/suprimido ⇒ nada). `migrar` ×2 en la BD local. Encabezado `X-Cal-Signature-256` [VERIFICAR en T21].
 - [ ] **T12 · Eventos del embudo** — REQ-9.1, 9.2 · `POST /publico/eventos`.
   Hecho cuando: tipos fuera de la lista ⇒ 422; prueba que verifica que no se guardan IP, correo ni nombre.
 - [ ] **T13 · Administración** — REQ-7.3, 7.4, 10.1, 10.2 · `app/api/admin.py`, `app/seguridad/sesion_admin.py`, vista mínima server-side.

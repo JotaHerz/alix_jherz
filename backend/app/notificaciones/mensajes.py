@@ -14,6 +14,7 @@ from app.rutas.criticidad import desde_respuestas
 
 PLANTILLAS = Path(__file__).parent / "plantillas"
 ASUNTO_INFORME = "Tu diagnóstico de madurez digital · JHERZ.TECH"
+ASUNTO_RECORDATORIO = "¿Revisamos juntos tu diagnóstico? · JHERZ.TECH"
 NOMBRE_PDF = "diagnostico-madurez-digital-jherz.pdf"
 MOTIVOS = {"registro": "Nuevo diagnóstico registrado",
            "informe_no_entregado": "No se pudo entregar el informe"}
@@ -63,3 +64,18 @@ def aviso_admin(datos: dict, motivo: str = "registro") -> Correo:
     texto = titulo + "\n\n" + "\n".join(f"{k}: {v}" for k, v in filas)
     return Correo(para=config.admin_correo, asunto=f"[ALIX] {titulo}: {datos['organizacion']}",
                   html=_plantilla("correo_admin.html.j2").render(titulo=titulo, filas=filas), texto=texto)
+
+
+def recordatorio(datos: dict) -> Correo:
+    """REQ-6.3: único recordatorio para agendar la sesión de devolución."""
+    r = datos["resultado"]
+    contexto = {"nombre": datos["nombre"], "indice": r["indice"], "nombre_nivel": r["nombre_nivel"],
+                "url_agenda": _url_agenda(datos["id"]) or "https://jherz.tech",
+                "url_politica": _url_politica(), "correo_derechos": config.alix_correo_derechos}
+    texto = (f"Hola {datos['nombre']}:\n\nHace unos días completaste el diagnóstico (índice {r['indice']}/100). "
+             f"En una sesión de 30 minutos, sin costo, convertimos esos resultados en un plan.\n\n"
+             f"Agenda aquí: {contexto['url_agenda']}\n\nEste es el único recordatorio que te enviaremos.\n\n"
+             f"Para consultar, actualizar o suprimir tus datos escribe a {config.alix_correo_derechos} "
+             f"o consulta {contexto['url_politica']}.\n\nJHERZ.TECH")
+    return Correo(para=datos["correo"], asunto=ASUNTO_RECORDATORIO,
+                  html=_plantilla("correo_recordatorio.html.j2").render(**contexto), texto=texto)
