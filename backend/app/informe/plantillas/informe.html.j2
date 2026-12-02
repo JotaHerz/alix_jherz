@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Diagnóstico de madurez digital · JHERZ.TECH</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm;
+          @bottom-left { content: "JHERZ.TECH · Datos que deciden. Tecnología que transforma."; font: 8pt Montserrat, sans-serif; color: #4f6480; }
+          @bottom-right { content: counter(page) " / " counter(pages); font: 8pt Montserrat, sans-serif; color: #4f6480; } }
+  @page :first { margin-top: 0; }
+  * { box-sizing: border-box; }
+  body { font-family: Montserrat, "DejaVu Sans", sans-serif; font-size: 10pt; color: #0b1626; line-height: 1.45; margin: 0; }
+  h1, h2, h3 { font-family: Michroma, Montserrat, sans-serif; letter-spacing: .02em; margin: 0 0 6pt; }
+  h2 { font-size: 13pt; color: #0a62d8; border-bottom: 1.5pt solid #d3deec; padding-bottom: 4pt; margin-top: 16pt; }
+  h3 { font-size: 10.5pt; }
+  p { margin: 0 0 6pt; }
+  .portada { background: #050b16; color: #e6eef9; margin: 0 -16mm 12pt; padding: 22mm 16mm 12mm; }
+  .portada .marca { font-family: Michroma, Montserrat, sans-serif; color: #6fb6ff; font-size: 10pt; letter-spacing: .15em; }
+  .portada h1 { font-size: 20pt; color: #ffffff; margin-top: 8pt; }
+  .portada .meta { color: #8aa0bd; font-size: 9pt; }
+  .indice { display: flex; gap: 14pt; align-items: center; }
+  .cifra { font-size: 40pt; font-weight: 700; color: #0a62d8; line-height: 1; }
+  .nivel { font-size: 13pt; font-weight: 700; }
+  .suave { color: #4f6480; }
+  .centro { text-align: center; }
+  table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; }
+  th, td { text-align: left; padding: 4pt 6pt; border-bottom: .75pt solid #d3deec; vertical-align: top; }
+  th { font-size: 8.5pt; text-transform: uppercase; color: #4f6480; letter-spacing: .04em; }
+  .tarjeta { border: .75pt solid #d3deec; border-left: 3pt solid #0a62d8; padding: 6pt 9pt; margin: 0 0 7pt; page-break-inside: avoid; }
+  .etiqueta { display: inline-block; font-size: 8pt; padding: 1pt 5pt; border-radius: 6pt; background: #eef3fa; color: #0a62d8; font-weight: 700; }
+  .critica { background: #fde8ea; color: #c62f3d; } .alta { background: #fdf1dc; color: #a86a00; }
+  .orientativa { font-size: 8.5pt; color: #a86a00; }
+  .llamado { background: #050b16; color: #e6eef9; padding: 12pt 14pt; margin-top: 14pt; page-break-inside: avoid; }
+  .llamado a { color: #6fb6ff; font-weight: 700; }
+  .version { font-size: 7pt; color: #8aa0bd; margin-top: 14pt; }
+  section { page-break-inside: auto; }
+</style>
+</head>
+<body>
+
+<div class="portada">
+  <div class="marca">JHERZ.TECH · ALIX</div>
+  <h1>Diagnóstico de madurez digital</h1>
+  <p class="meta">
+    {% if destinatario.organizacion %}{{ destinatario.organizacion }} · {% endif %}{{ fecha }}
+    {% if destinatario.nombre %}<br>Preparado para {{ destinatario.nombre }}{% endif %}
+  </p>
+</div>
+
+<section data-seccion="a">
+  <h2>1. Índice y nivel de madurez</h2>
+  <div class="indice">
+    <div>
+      <div class="cifra">{{ r.indice }}<span class="suave" style="font-size:14pt">/100</span></div>
+      <div class="nivel">Nivel {{ r.nivel }} · {{ r.nombre_nivel }}</div>
+      <p class="suave">{{ descripcion_nivel }}</p>
+    </div>
+  </div>
+  <div class="centro">{{ radar | safe }}</div>
+</section>
+
+<section data-seccion="b">
+  <h2>2. Fortalezas y brechas</h2>
+  <p>Sus dimensiones más fuertes son
+    {% for f in r.fortalezas %}<strong>{{ f.nombre }}</strong> ({{ f.puntaje | decimal }}){% if not loop.last %} y {% endif %}{% endfor %}.
+    Sobre ellas conviene apoyar los primeros cambios.</p>
+  <table>
+    <tr><th>Dimensión</th><th>Puntaje (1–5)</th><th>Nivel</th></tr>
+    {% for d in r.brechas %}
+    <tr><td>{{ d.nombre }}</td><td>{{ d.puntaje | decimal(2) }}</td><td>{{ d.nivel }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section data-seccion="c">
+  <h2>3. Lo que hoy frena su transformación</h2>
+  {% for b in r.bloqueantes %}
+  <div class="tarjeta">
+    <h3>{{ loop.index }}. {{ b.nombre }} <span class="etiqueta {{ b.nivel }}">{{ nivel_ruta[b.nivel] }}</span></h3>
+    <p>{{ b.explicacion }}</p>
+  </div>
+  {% endfor %}
+</section>
+
+<section data-seccion="d">
+  <h2>4. Casos de uso recomendados</h2>
+  {% for c in r.casos_uso %}
+  <div class="tarjeta">
+    <h3>{{ loop.index }}. {{ c.nombre }} <span class="etiqueta">{{ cuadrantes[c.cuadrante] }}</span></h3>
+    <p>{{ c.descripcion }}</p>
+  </div>
+  {% endfor %}
+</section>
+
+<section data-seccion="e">
+  <h2>5. Matriz impacto / esfuerzo</h2>
+  <p class="suave">Cada número es un caso de la sección anterior. Empiece por las victorias rápidas: alto impacto con poco esfuerzo.</p>
+  <div class="centro">{{ matriz | safe }}</div>
+</section>
+
+<section data-seccion="f">
+  <h2>6. Valor estimado</h2>
+  <table>
+    <tr><th>Caso</th><th>Horas liberadas / mes</th><th>Valor / mes (COP)</th></tr>
+    {% for c in r.casos_uso %}
+    {% set v = c.valor_estimado %}
+    <tr data-valor="{{ c.id }}">
+      <td>{{ loop.index }}. {{ c.nombre }}</td>
+      {% if v.valor_mes_cop > 0 %}
+      <td>{{ v.horas_ahorradas_mes | decimal }}</td>
+      <td>{{ v.valor_mes_cop | cop }}<br><span class="orientativa">{{ rotulo }}: entre {{ v.rango_cop.minimo | cop }} y {{ v.rango_cop.maximo | cop }}</span></td>
+      {% else %}
+      <td>—</td>
+      <td>Valor no monetario<br><span class="orientativa">{{ rotulo }}: reduce riesgos y habilita los demás casos</span></td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="orientativa">Cálculo: {{ r.casos_uso[0].valor_estimado.formula }}. Usamos valores de referencia por tamaño de organización
+    ({{ r.casos_uso[0].valor_estimado.supuestos.tamano }} personas; costo por hora de {{ r.casos_uso[0].valor_estimado.supuestos.costo_hora_cop | cop }}).
+    Son cifras orientativas, no una promesa de resultados: en la sesión de devolución las ajustamos con sus datos reales.</p>
+</section>
+
+<section data-seccion="g">
+  <h2>7. Checklist de riesgos</h2>
+  <table>
+    {% for riesgo in riesgos %}
+    <tr><td style="width:14pt">☐</td><td><strong>{{ riesgo.titulo }}.</strong> {{ riesgo.pregunta }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+
+<section data-seccion="h">
+  <h2>8. Hoja de ruta 30-60-90</h2>
+  <table>
+    <tr><th>Plazo</th><th>Qué hacer</th></tr>
+    <tr><td>30 días</td><td>{{ hoja_ruta.dias_30 }}</td></tr>
+    <tr><td>60 días</td><td>{{ hoja_ruta.dias_60 }}</td></tr>
+    <tr><td>90 días</td><td>{{ hoja_ruta.dias_90 }}</td></tr>
+  </table>
+</section>
+
+<section data-seccion="i" class="llamado">
+  <h3>9. Convirtamos este diagnóstico en un plan</h3>
+  <p>En una sesión de devolución de 30 minutos revisamos sus resultados, ajustamos las cifras con sus datos y
+    definimos el primer paso. Sin costo.</p>
+  <p><a href="{{ url_agenda }}">Agendar sesión de devolución →</a></p>
+</section>
+
+<p class="version">Motor {{ versiones.motor }} · encuesta v{{ versiones.encuesta.version }} · rúbrica v{{ versiones.rubrica.version }}
+  · catálogo {{ versiones.catalogo.version }} · informe {{ versiones.informe.version }}</p>
+
+</body>
+</html>

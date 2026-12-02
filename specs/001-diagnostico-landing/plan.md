@@ -168,6 +168,8 @@ Registro (una transacción): validar Turnstile y campo trampa → límite por IP
 
 Worker (hilo en el mismo contenedor, cada 20 s, `SELECT … FOR UPDATE SKIP LOCKED`): `enviar_informe` arma contexto → HTML → PDF → Resend. Fallo ⇒ `intentos += 1`, `proximo_intento = now() + 1, 5, 15 min`; al cuarto fallo ⇒ `estado_informe = no_entregado` + `notificar_admin`. Una vez al día encola `recordatorio` para diagnósticos con `estado_agenda = sin_agendar`, más de 3 días, autorización comercial y sin recordatorio previo.
 
+**Informe (T09, 2026-12-01):** `app/informe/generar.py` (Jinja2 con autoescape → WeasyPrint con un `URLFetcher` que bloquea archivos y red), `graficos.py` (radar y matriz en SVG), plantilla `informe.html.j2` con secciones `data-seccion="a"…"i"`. Se regenera desde el `resultado` guardado (REQ-5.7). Valor 0 se muestra como "Valor no monetario". `Dockerfile` multi-etapa (`pruebas`, `produccion`), usuario sin privilegios.
+
 ## 9. Frontend (`frontend/landing`)
 
 - Astro estático; la isla React solo hidrata en `/diagnostico` (LCP de la home sin JavaScript de la isla).

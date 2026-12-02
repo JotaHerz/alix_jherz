@@ -59,6 +59,9 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   Textos de autorización en `politicas/consentimiento.yaml` (borrador, D8) y `GET /publico/consentimiento`; la evidencia guarda el texto del servidor. Validación antes de Turnstile y del límite.
 - [ ] **T09 · Informe HTML → PDF** — REQ-5.1, 5.3, 5.7 · `app/informe/*`, `Dockerfile`.
   Hecho cuando: el HTML contiene las 9 secciones (a–i) y la palabra "orientativa" en cada valor; PDF generado en Docker; captura del PDF revisada por Jacob.
+  Avance 2026-12-01 (falta solo la revisión de Jacob): local `pytest -q` → 161 passed, 10 skipped; Docker (`docker build --target pruebas -t alix-pruebas .` +
+  `docker run --rm alix-pruebas python -m pytest -q`) → 163 passed, 8 skipped (las 2 de PDF en verde). PDF de `empresa_ficticia_01`: 4 páginas, 9 secciones.
+  Fuente DejaVu Sans: bookworm no trae Montserrat (agregar los TTF si se quiere la tipografía de marca). WeasyPrint 70 exige `URLFetcher` como subclase.
 - [ ] **T10 · Outbox, correo y notificación al administrador** ⛔D4 — REQ-5.4, 7.2 · `app/notificaciones/*`.
   Hecho cuando: con proveedor falso: 3 reintentos con espera creciente y luego `no_entregado` + aviso; con Resend en sandbox: correo real recibido (evidencia: captura).
 - [ ] **T11 · Agenda y recordatorio** ⛔D5 — REQ-6.1-6.3 · webhook en `publico.py`, tarea diaria en `worker.py`.

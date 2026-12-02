@@ -1,0 +1,16 @@
+# Nunca al contexto de Docker: secretos ni datos de clientes (CLAUDE.md, regla 5)
+.env
+.env.*
+!.env.example
+datos/
+**/.venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/*.egg-info/
+**/node_modules/
+.git/
+.claude/
+frontend/
+docs/
+specs/
