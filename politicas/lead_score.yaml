@@ -1,0 +1,29 @@
+# Lead score del diagnóstico público (spec 001, REQ-7.1, D7). 0–100, INTERNO:
+# nunca se muestra al prospecto ni va en el resultado público del diagnóstico.
+#
+# lead_score = Σ peso × valor de la opción elegida   (pesos suman 100; valores 0–1)
+# Las claves de `valores` son el texto exacto de las opciones de la encuesta (madurez: nivel 1–5).
+# ESTADO: valores por opción en borrador; los valida JHERZ. Cambiarlos no exige tocar código.
+
+version: 1
+
+factores:
+  tamano:
+    peso: 30
+    pregunta: ctx_tamano
+    valores: {"1-10": 0.2, "11-50": 0.6, "51-200": 1.0, "201-1000": 1.0, "Más de 1000": 0.8}
+
+  rol:
+    peso: 25
+    pregunta: ctx_rol
+    valores: {Gerencia o dirección: 1.0, Líder de área: 0.7, Tecnología: 0.6, Operaciones: 0.5, Otro: 0.2}
+
+  plazo:
+    peso: 25
+    pregunta: ctx_plazo
+    valores: {0–3 meses: 1.0, 3–6 meses: 0.7, 6–12 meses: 0.4, Sin definir: 0.0}
+
+  madurez:                  # niveles 2–3 puntúan más: hay brecha y capacidad de ejecutar
+    peso: 20
+    nivel: true
+    valores: {1: 0.6, 2: 1.0, 3: 1.0, 4: 0.6, 5: 0.25}

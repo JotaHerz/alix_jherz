@@ -4,7 +4,7 @@ from pathlib import Path
 
 import yaml
 
-from app.config import DIR_ENCUESTA, DIR_METODOLOGIA
+from app.config import DIR_ENCUESTA, DIR_METODOLOGIA, DIR_POLITICAS
 
 MOTOR = "1.0.0"     # súbela cuando cambie la lógica de app/diagnostico
 
@@ -14,7 +14,7 @@ FUENTES: dict[str, Path] = {
     "rutas": DIR_METODOLOGIA / "rutas.yaml",
     "catalogo": DIR_METODOLOGIA / "catalogo" / "casos_uso.yaml",
     "informe": DIR_METODOLOGIA / "catalogo" / "informe.yaml",
-    # "lead_score": se agrega en T05 con politicas/lead_score.yaml
+    "lead_score": DIR_POLITICAS / "lead_score.yaml",
 }
 
 

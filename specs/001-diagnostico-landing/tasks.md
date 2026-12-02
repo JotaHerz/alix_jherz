@@ -37,8 +37,10 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   Evidencia 2026-12-01: `python -m pytest -q` → 100 passed (19 nuevas en `test_casos_uso.py`). Catálogo 0.2-borrador: sectores y dolores con el texto exacto de la encuesta v3;
   reglas de selección (`seleccion:`) en el YAML. `empresa_ficticia_01`: 1.º Captura estructurada de pedidos (afinidad 6, victoria rápida, 80 h ≈ 2,8 M COP/mes).
   Pendiente de JHERZ: validar cifras del catálogo; `politica_uso_ia` vale 0 COP (el informe debe rotularlo como valor no monetario, T09).
-- [ ] **T05 · Lead score** ⛔D7 — REQ-7.1 · `politicas/lead_score.yaml`, `app/diagnostico/lead_score.py`.
+- [x] **T05 · Lead score** ⛔D7 — REQ-7.1 · `politicas/lead_score.yaml`, `app/diagnostico/lead_score.py`.
   Hecho cuando: pesos suman 100; pruebas de extremos; cambiar un peso no exige tocar código.
+  Evidencia 2026-12-01: `python -m pytest -q` → 111 passed (11 nuevas en `test_lead_score.py`). Extremos: 100 (51-200, Gerencia, 0–3 meses, nivel 2–3) y 16 (1-10, Otro, Sin definir, nivel 5).
+  `diagnosticar` no incluye el lead score (interno); T08 llama a `lead_score.calcular` y lo guarda en su columna. Su versión sí entra en `versiones`. Valores por opción: borrador para JHERZ.
 
 ## Ola 2 — Backend público y administración
 

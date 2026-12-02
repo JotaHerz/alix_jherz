@@ -97,7 +97,7 @@ def test_falta_obligatoria():
 
 def test_versiones_registradas():
     v = diagnosticar(_respuestas(3))["versiones"]
-    assert set(v) == {"encuesta", "rubrica", "rutas", "catalogo", "informe", "motor"}
+    assert set(v) == {"encuesta", "rubrica", "rutas", "catalogo", "informe", "lead_score", "motor"}
     assert v["encuesta"]["version"] == metodologia.encuesta()["version"]
     assert v["informe"]["version"] == metodologia.informe()["version"]
     assert all(len(x["sha256"]) == 12 for k, x in v.items() if k != "motor")

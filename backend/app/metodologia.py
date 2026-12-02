@@ -54,6 +54,12 @@ def catalogo_casos() -> dict:
     return _yaml(DIR_METODOLOGIA / "catalogo" / "casos_uso.yaml")
 
 
+@lru_cache
+def lead_score() -> dict:
+    """Pesos del lead score (interno, nunca se muestra al prospecto)."""
+    return _yaml(DIR_POLITICAS / "lead_score.yaml")
+
+
 def _fusionar(base: dict, encima: dict) -> dict:
     salida = dict(base)
     for k, v in encima.items():

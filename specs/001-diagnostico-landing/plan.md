@@ -113,6 +113,8 @@ Valor (`valor.py`): `horas_ahorradas_mes = horas_tarea_mes[tamano] × porcentaje
 
 Lead score (`politicas/lead_score.yaml`, 0–100): tamaño 30, rol 25, plazo 25, madurez 20 (los niveles 2–3 puntúan más: hay brecha y capacidad de ejecutar). Valores por opción en el YAML.
 
+**Hecho (2026-12-01, T05):** `lead_score.calcular(contexto, nivel)` = Σ peso × valor (0–1) de la opción, redondeo hacia arriba en .5; `validar_politica` exige pesos que suman 100 y un valor por opción. Se separa del paso 9 de `diagnosticar`: el resultado del motor es lo que ve el prospecto y no debe llevarlo (lo garantiza una prueba).
+
 ## 6. API
 
 Contrato (`/publico` sin autenticación, con límites; `/admin` con sesión):
