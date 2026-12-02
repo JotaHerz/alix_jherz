@@ -1,0 +1,40 @@
+{% extends "base.html.j2" %}
+{% block titulo %}Diagnóstico{% endblock %}
+{% block contenido %}
+<p><a href="/admin/">← Diagnósticos</a></p>
+<h1>{{ d.prospecto.organizacion or "(titular suprimido)" }}</h1>
+<div class="ficha">
+  <span class="tenue">Contacto</span><span>{{ d.prospecto.nombre or "—" }} · {{ d.prospecto.cargo or "" }}</span>
+  <span class="tenue">Correo</span><span>{{ d.prospecto.correo or "—" }}</span>
+  <span class="tenue">Teléfono</span><span>{{ d.prospecto.telefono or "—" }}</span>
+  <span class="tenue">Ciudad</span><span>{{ d.prospecto.ciudad or "—" }}</span>
+  <span class="tenue">Sector</span><span>{{ d.sector }}</span>
+  <span class="tenue">Índice</span><span>{{ d.indice }}/100 · nivel {{ d.nivel }} ({{ d.nombre_nivel }})</span>
+  <span class="tenue">Lead score</span><span>{{ d.lead_score }}</span>
+  <span class="tenue">Plan recomendado</span><span>{{ d.plan_recomendado.nombre }}</span>
+  <span class="tenue">Informe</span><span>{{ d.estado_informe }} · <a href="/admin/diagnosticos/{{ d.id }}/informe.pdf">Descargar PDF</a></span>
+  <span class="tenue">Agenda</span><span>{{ d.estado_agenda }}</span>
+  <span class="tenue">Fecha</span><span>{{ d.creado[:16].replace("T", " ") }} UTC</span>
+</div>
+
+<h2>Citas</h2>
+{% if d.citas %}<ul>{% for c in d.citas %}<li>{{ c.inicio[:16].replace("T", " ") }} UTC · {{ c.estado }}</li>{% endfor %}</ul>
+{% else %}<p class="tenue">Sin citas.</p>{% endif %}
+
+<h2>Dimensiones</h2>
+<table><tbody>{% for x in d.dimensiones %}<tr><td>{{ x.nombre }}</td><td>{{ x.puntaje }}</td></tr>{% endfor %}</tbody></table>
+
+<h2>Autorizaciones</h2>
+<table><tbody>{% for a in d.autorizaciones %}<tr><td>{{ a.finalidad }}</td><td>{{ "Sí" if a.aceptada else "No" }}</td><td class="tenue">versión {{ a.version_politica }} · {{ a.fecha[:10] }}</td></tr>{% else %}<tr><td class="tenue">Sin registros.</td></tr>{% endfor %}</tbody></table>
+
+<h2>Organización en ALIX</h2>
+{% if d.organizacion_id %}
+  <p>Convertido por <strong>{{ d.convertido_por }}</strong> · organización <code>{{ d.organizacion_id }}</code></p>
+{% else %}
+  <form method="post" action="/admin/panel/{{ d.id }}/convertir" class="filtros">
+    <label>Nombre de la organización <input name="nombre" maxlength="160" value="{{ d.prospecto.organizacion or '' }}" required></label>
+    <button>Convertir en organización de ALIX</button>
+  </form>
+  <p class="tenue">Crea la organización sin plan y copia las respuestas: no hay que repetir la encuesta.</p>
+{% endif %}
+{% endblock %}

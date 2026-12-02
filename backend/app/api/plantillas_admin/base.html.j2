@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{% block titulo %}Administración{% endblock %} · ALIX · JHERZ.TECH</title>
+<style>
+  :root { --fondo: #02060d; --texto: #e8edf5; --tenue: #9aa7b8; --linea: #1c2635; --acento: #3fa9f5; --alerta: #f5a33f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--fondo); color: var(--texto); }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--linea); }
+  main { padding: 24px; max-width: 1200px; margin: 0 auto; }
+  a { color: var(--acento); }
+  h1 { font-size: 22px; margin: 0 0 16px; } h2 { font-size: 17px; margin: 28px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th { color: var(--tenue); font-weight: 600; }
+  form.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 18px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--tenue); }
+  input, select, button { font: inherit; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--linea); background: #0b1320; color: var(--texto); }
+  button { background: var(--acento); color: #02060d; border: 0; font-weight: 600; cursor: pointer; }
+  button.secundario { background: transparent; color: var(--texto); border: 1px solid var(--linea); }
+  .tenue { color: var(--tenue); } .error { color: var(--alerta); }
+  .ficha { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; }
+  .caja { max-width: 360px; margin: 10vh auto; }
+  .caja form { display: flex; flex-direction: column; gap: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>ALIX · Administración</strong>
+  {% if usuario %}<form method="post" action="/admin/logout"><span class="tenue">{{ usuario }}</span> <button class="secundario">Salir</button></form>{% endif %}
+</header>
+<main>{% block contenido %}{% endblock %}</main>
+</body>
+</html>

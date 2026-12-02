@@ -200,7 +200,7 @@ Worker (hilo en el mismo contenedor, cada 20 s, `SELECT … FOR UPDATE SKIP LOCK
 ## 11. Seguridad y Ley 1581
 
 - Datos personales solo en `prospectos`, `autorizaciones` y `solicitudes_titular`. Los logs registran `diagnostico_id`, nunca correo ni nombre (filtro de logging probado).
-- Secretos solo en variables de entorno: `RESEND_API_KEY`, `TURNSTILE_SECRET`, `CAL_WEBHOOK_SECRET`, `ADMIN_CORREO`, `ADMIN_HASH`, `SESION_SECRETO`, `DATABASE_URL`.
+- Secretos solo en variables de entorno: `RESEND_API_KEY`, `TURNSTILE_SECRET`, `CAL_WEBHOOK_SECRET`, `ADMIN_CORREO`, `ADMIN_USUARIO`, `ADMIN_HASH` (la sesión de `/admin` va en memoria, T13: no hace falta `SESION_SECRETO`), `DATABASE_URL`.
 - CORS solo para `https://jherz.tech` (y el dominio de preview en desarrollo).
 - Cifrado en reposo y TLS: lo da Supabase; verificar en su panel y documentarlo.
 - Transferencia internacional: si la BD o el proveedor de correo están fuera de Colombia, la política debe declararlo. [VERIFICAR con quien redacte la política, D8]

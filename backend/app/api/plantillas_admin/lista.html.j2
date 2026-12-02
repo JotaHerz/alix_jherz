@@ -1,0 +1,45 @@
+{% extends "base.html.j2" %}
+{% block titulo %}Diagnósticos{% endblock %}
+{% block contenido %}
+<h1>Diagnósticos <span class="tenue">({{ total }})</span></h1>
+<form class="filtros" method="get" action="/admin/">
+  <label>Sector
+    <select name="sector"><option value="">Todos</option>
+      {% for s in sectores %}<option {% if filtros.sector == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+    </select></label>
+  <label>Nivel
+    <select name="nivel"><option value="">Todos</option>
+      {% for n in range(1, 6) %}<option {% if filtros.nivel == n %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select></label>
+  <label>Lead score mínimo <input name="score_min" type="number" min="0" max="100" value="{{ filtros.score_min if filtros.score_min is not none else '' }}"></label>
+  <label>Estado
+    <select name="estado"><option value="">Todos</option>
+      {% for clave, nombre in estados.items() %}<option value="{{ clave }}" {% if filtros.estado == clave %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select></label>
+  <button>Filtrar</button> <a href="/admin/">Limpiar</a>
+</form>
+<table>
+  <thead><tr><th>Fecha</th><th>Organización</th><th>Contacto</th><th>Sector</th><th>Índice</th><th>Nivel</th><th>Lead score</th><th>Informe</th><th>Agenda</th><th>ALIX</th></tr></thead>
+  <tbody>
+  {% for d in diagnosticos %}
+    <tr>
+      <td>{{ d.creado[:10] }}</td>
+      <td><a href="/admin/panel/{{ d.id }}">{{ d.organizacion or "(suprimido)" }}</a></td>
+      <td>{{ d.nombre or "—" }}<br><span class="tenue">{{ d.cargo or "" }}</span></td>
+      <td>{{ d.sector }}</td><td>{{ d.indice }}</td><td>{{ d.nivel }}</td><td>{{ d.lead_score }}</td>
+      <td>{{ d.estado_informe }}</td><td>{{ d.estado_agenda }}</td>
+      <td>{{ "Convertido" if d.organizacion_id else "—" }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="10" class="tenue">No hay diagnósticos con estos filtros.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if paginas > 1 %}
+{% set base = {"sector": filtros.sector or "", "nivel": filtros.nivel or "", "score_min": filtros.score_min if filtros.score_min is not none else "", "estado": filtros.estado or ""}|urlencode %}
+<p>Página {{ filtros.pagina }} de {{ paginas }} ·
+  {% if filtros.pagina > 1 %}<a href="/admin/?pagina={{ filtros.pagina - 1 }}&amp;{{ base }}">Anterior</a>{% endif %}
+  {% if filtros.pagina < paginas %}<a href="/admin/?pagina={{ filtros.pagina + 1 }}&amp;{{ base }}">Siguiente</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

@@ -273,3 +273,81 @@ def test_eventos_del_embudo_sin_datos_personales(repo):
     assert [(f["tipo"], f["seccion"]) for f in filas] == [("inicio", None), ("abandono", seccion)]
     assert set(filas[0]) == {"id", "tipo", "sesion", "seccion", "creado"}
     assert "203.0.113.7" not in repr(filas)
+
+
+# --- Administración (T13) ---------------------------------------------------------------------
+def _registrar_en(repo, sector: str, lead_score: int, **cambios) -> str:
+    respuestas = {**RESPUESTAS, "ctx_sector": sector, **cambios}
+    correo = f"{uuid.uuid4().hex[:10]}@ejemplo.co"
+    return str(repo.registrar_diagnostico(str(uuid.uuid4()), respuestas, diagnosticar(respuestas), lead_score,
+                                          {**REGISTRO, "correo": correo}, AUTORIZACIONES)["id"])
+
+
+def test_admin_filtros_contra_postgres(repo, url):
+    from app.db.repositorio_admin import RepositorioAdmin
+
+    repo = RepositorioAdmin(url)
+    alto = _registrar_en(repo, "Agro", 90)
+    bajo = _registrar_en(repo, "Agro", 20)
+    agendado = _registrar_en(repo, "Agro", 60)
+    repo.registrar_agenda(agendado, f"cal-{uuid.uuid4()}", "2026-12-10T15:00:00+00:00", "agendada", "agendada")
+
+    def ids(**filtros):
+        return [str(d["id"]) for d in repo.listar_diagnosticos(**filtros)["diagnosticos"]]
+
+    assert set(ids(sector="Agro")) == {alto, bajo, agendado}
+    assert set(ids(sector="Agro", score_min=50)) == {alto, agendado}
+    assert ids(sector="Agro", estado="sesion_agendada") == [agendado]
+    assert set(ids(sector="Agro", estado="registrado")) == {alto, bajo, agendado}   # informe aún pendiente
+    assert ids(sector="Agro", estado="informe_entregado") == []
+    nivel = repo.diagnostico(alto)["nivel"]
+    assert set(ids(sector="Agro", nivel=nivel)) == {alto, bajo, agendado}      # mismas respuestas, mismo nivel
+    assert ids(sector="Agro", nivel=5 if nivel != 5 else 1) == []
+    pagina = repo.listar_diagnosticos(sector="Agro", pagina=2, por_pagina=2)
+    assert pagina["total"] == 3 and len(pagina["diagnosticos"]) == 1
+
+
+def test_convertir_crea_organizacion_y_recomienda_plan_sin_repetir_encuesta(repo, url, monkeypatch):
+    """REQ-10.1, 10.2 de punta a punta: /admin convierte y la consola recomienda el plan."""
+    from fastapi.testclient import TestClient
+
+    from app.api import admin
+    from app.config import config
+    from app.db.repositorio import Repositorio
+    from app.db.repositorio_admin import RepositorioAdmin, YaConvertido
+    from app.main import crear_app
+    from app.rutas.criticidad import desde_respuestas
+    from app.seguridad.sesion_admin import SesionesAdmin
+
+    monkeypatch.setattr(config, "database_url", url)      # la consola usa la base de la prueba
+    repo = RepositorioAdmin(url)
+    diagnostico_id = _registrar_en(repo, "Educación", 70, ctx_dolores=["Pedidos y ventas", "Inventario y compras"])
+    app = crear_app(habilitar_consola=True)
+    sesiones = SesionesAdmin()
+    app.dependency_overrides[admin.obtener_repo] = lambda: repo
+    app.dependency_overrides[admin.obtener_sesiones] = lambda: sesiones
+    cliente = TestClient(app, base_url="https://testserver")
+    cliente.cookies.set("__Host-alix_admin", sesiones.abrir("jacob"))
+
+    r = cliente.post(f"/admin/diagnosticos/{diagnostico_id}/convertir")
+    assert r.status_code == 201, r.text
+    org = r.json()["organizacion_id"]
+
+    d = repo.diagnostico(diagnostico_id)
+    assert str(d["organizacion_id"]) == org and d["convertido_por"] == "jacob"
+    copia = Repositorio(org)
+    assert copia.organizacion()["plan"] is None and copia.organizacion()["sector"] == "Educación"
+    assert copia.organizacion()["nombre"] == REGISTRO["organizacion"]
+    respuestas = copia.respuestas()
+    assert respuestas["ctx_dolores"] == ["Pedidos y ventas", "Inventario y compras"]
+    assert copia.rutas() and copia.registros("encuesta_completa")[0]["fuente"] == f"diagnostico_publico:{diagnostico_id}"
+
+    rec = cliente.get(f"/organizaciones/{org}/recomendacion-plan")
+    assert rec.status_code == 200
+    esperado = desde_respuestas({**RESPUESTAS, "ctx_sector": "Educación",
+                                 "ctx_dolores": ["Pedidos y ventas", "Inventario y compras"]})["recomendacion_plan"]
+    assert rec.json() == esperado
+
+    assert cliente.post(f"/admin/diagnosticos/{diagnostico_id}/convertir").status_code == 409
+    with pytest.raises(YaConvertido):
+        repo.convertir(diagnostico_id, "otro")

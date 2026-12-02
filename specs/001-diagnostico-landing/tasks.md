@@ -76,8 +76,14 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   tipo/sesión/sección/fecha, sin IP). Lista blanca del navegador: visita, inicio, abandono, registro_completado, clic_agendar; campos extra ⇒ 422;
   `seccion` solo admite títulos de la encuesta vigente (sin texto libre). "Informe entregado" y "sesión agendada" salen del servidor
   (`diagnosticos.estado_informe`, `citas`), no del navegador.
-- [ ] **T13 · Administración** — REQ-7.3, 7.4, 10.1, 10.2 · `app/api/admin.py`, `app/seguridad/sesion_admin.py`, vista mínima server-side.
+- [x] **T13 · Administración** — REQ-7.3, 7.4, 10.1, 10.2 · `app/api/admin.py`, `app/seguridad/sesion_admin.py`, vista mínima server-side.
   Hecho cuando: sin sesión ⇒ 401 en todo `/admin`; filtros probados; convertir crea organización con respuestas copiadas y `GET /organizaciones/{id}/recomendacion-plan` funciona sin repetir encuesta.
+  Evidencia 2026-12-01: `pytest -q` → 252 passed, 20 skipped (50 nuevas en `test_admin.py`); `-m db` → 18 passed (2 nuevas: filtros SQL y conversión
+  de punta a punta con `recomendacion-plan` vía la consola); Docker → 254 passed. API real: sin sesión 401, clave mala 401, entrada 303, salir ⇒ el token deja de servir.
+  Sesión: token aleatorio en cookie `__Host-alix_admin` (HttpOnly, Secure, SameSite=Strict) y solo su sha256 en memoria (no se usa `SESION_SECRETO`:
+  cerrar sesión la invalida de verdad; un reinicio pide entrar de nuevo). `ADMIN_USUARIO` + `ADMIN_HASH` (argon2, `python -m app.seguridad.sesion_admin`),
+  5 intentos/15 min por IP, `/admin` con `no-store` y `DENY`. Vista: `/admin/` (filtros) y `/admin/panel/{id}` (detalle, PDF, convertir).
+  Arreglo: `respuestas_encuesta` guardaba las listas como `str(lista)`; ahora van en JSON y se leen como lista (preguntas `multiple`).
 - [ ] **T14 · Derechos del titular** — REQ-8.1, 8.2.
   Hecho cuando: supresión borra PII de `prospectos`/`autorizaciones`, deja `diagnosticos.prospecto_id = NULL` y conserva respuestas; prueba en verde.
 

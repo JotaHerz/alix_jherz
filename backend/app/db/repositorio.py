@@ -6,6 +6,7 @@ import psycopg
 from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
 
+from app import metodologia
 from app.config import config
 
 CONTEOS_POR_TABLA = {
@@ -86,28 +87,19 @@ class Repositorio:
     # --- Encuesta ---------------------------------------------------------------
     def guardar_respuestas(self, respuestas: dict, respondido_por: str | None):
         with conexion() as c:
-            for pid, valor in respuestas.items():
-                c.execute("INSERT INTO respuestas_encuesta (organizacion_id, pregunta_id, valor, respondido_por) "
-                          "VALUES (%s, %s, %s, %s) ON CONFLICT (organizacion_id, pregunta_id) "
-                          "DO UPDATE SET valor = EXCLUDED.valor, respondido_por = EXCLUDED.respondido_por",
-                          (self.org, pid, str(valor), respondido_por))
+            insertar_respuestas(c, self.org, respuestas, respondido_por)
 
-    def respuestas(self) -> dict[str, str]:
+    def respuestas(self) -> dict:
         with conexion() as c:
             filas = c.execute("SELECT pregunta_id, valor FROM respuestas_encuesta WHERE organizacion_id = %s",
                               (self.org,)).fetchall()
-            return {f["pregunta_id"]: f["valor"] for f in filas}
+            return {f["pregunta_id"]: texto_a_valor(f["pregunta_id"], f["valor"]) for f in filas}
 
     # --- Rutas de criticidad y plan documental ---------------------------------
     def guardar_rutas(self, rutas: list[dict], solicitudes: list[dict]):
         """Reemplaza rutas y solicitudes PENDIENTES (no toca las ya recibidas)."""
         with conexion() as c:
-            c.execute("DELETE FROM rutas_organizacion WHERE organizacion_id = %s", (self.org,))
-            for r in rutas:
-                c.execute("INSERT INTO rutas_organizacion (organizacion_id, ruta, nombre, puntaje, criticidad, nivel, "
-                          "relevante, orden, cupo_documentos) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
-                          (self.org, r["ruta"], r["nombre"], r["puntaje"], r["criticidad"], r["nivel"],
-                           r["relevante"], r["orden"], r["cupo_documentos"]))
+            insertar_rutas(c, self.org, rutas)
             c.execute("DELETE FROM solicitudes_documento WHERE organizacion_id = %s AND estado = 'pendiente' "
                       "AND origen = 'encuesta'", (self.org,))
             for s in solicitudes:
@@ -246,3 +238,44 @@ def crear_organizacion(nombre: str, sector: str | None) -> str:
     with conexion() as c:
         return str(c.execute("INSERT INTO organizaciones (nombre, sector) VALUES (%s, %s) RETURNING id",
                              (nombre, sector)).fetchone()["id"])
+
+
+# --- Escrituras compartidas con la conversión de diagnósticos (T13) -------------------------
+def _preguntas_multiples() -> set[str]:
+    return {p["id"] for s in metodologia.encuesta()["secciones"] for p in s["preguntas"] if p["tipo"] == "multiple"}
+
+
+def valor_a_texto(valor) -> str:
+    """`respuestas_encuesta.valor` es texto: las listas (preguntas `multiple`) van como JSON."""
+    return json.dumps(list(valor), ensure_ascii=False) if isinstance(valor, (list, tuple)) else str(valor)
+
+
+def texto_a_valor(pregunta_id: str, texto: str):
+    """Inverso de `valor_a_texto`: solo decodifica JSON en las preguntas `multiple` de la encuesta."""
+    if pregunta_id not in _preguntas_multiples():
+        return texto
+    try:
+        valor = json.loads(texto)
+    except ValueError:
+        valor = None
+    if isinstance(valor, list):
+        return [str(v) for v in valor]
+    return [texto] if texto else []
+
+
+def insertar_respuestas(c, organizacion_id: str, respuestas: dict, respondido_por: str | None) -> None:
+    for pid, valor in respuestas.items():
+        c.execute("INSERT INTO respuestas_encuesta (organizacion_id, pregunta_id, valor, respondido_por) "
+                  "VALUES (%s, %s, %s, %s) ON CONFLICT (organizacion_id, pregunta_id) "
+                  "DO UPDATE SET valor = EXCLUDED.valor, respondido_por = EXCLUDED.respondido_por",
+                  (organizacion_id, pid, valor_a_texto(valor), respondido_por))
+
+
+def insertar_rutas(c, organizacion_id: str, rutas: list[dict]) -> None:
+    """Reemplaza las rutas de criticidad de la organización."""
+    c.execute("DELETE FROM rutas_organizacion WHERE organizacion_id = %s", (organizacion_id,))
+    for r in rutas:
+        c.execute("INSERT INTO rutas_organizacion (organizacion_id, ruta, nombre, puntaje, criticidad, nivel, "
+                  "relevante, orden, cupo_documentos) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                  (organizacion_id, r["ruta"], r["nombre"], r["puntaje"], r["criticidad"], r["nivel"],
+                   r["relevante"], r["orden"], r["cupo_documentos"]))

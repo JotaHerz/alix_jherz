@@ -41,5 +41,12 @@ class Configuracion(BaseSettings):
     alix_dias_recordatorio: int = 3             # REQ-6.3
     alix_hora_recordatorio_utc: int = 14        # 9:00 en Bogotá
 
+    # Administración (T13, REQ-7.4). Hash: python -m app.seguridad.sesion_admin
+    admin_usuario: str = "jacob"
+    admin_hash: str = ""                        # argon2; vacío ⇒ nadie entra (falla cerrada)
+    admin_sesion_horas: int = 8
+    admin_intentos_login: int = 5               # intentos por IP…
+    admin_ventana_login_s: int = 900            # …en 15 minutos
+
 
 config = Configuracion()
