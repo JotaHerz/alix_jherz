@@ -18,6 +18,8 @@ class Configuracion(BaseSettings):
     alix_embeddings_modelo: str = "intfloat/multilingual-e5-base"
     alix_embeddings_dim: int = 768
     alix_dir_datos: Path = RAIZ / "datos"
+    # Consola sin autenticación: apagada por defecto (producción). En local: ALIX_HABILITAR_CONSOLA=true
+    alix_habilitar_consola: bool = False
 
 
 config = Configuracion()

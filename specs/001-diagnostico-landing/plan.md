@@ -134,6 +134,8 @@ Contrato (`/publico` sin autenticación, con límites; `/admin` con sesión):
 
 `ALIX_HABILITAR_CONSOLA=false` en producción: el router de consola no se monta (C8).
 
+**Hecho (2026-12-01, T06):** la variable vale `false` por defecto (falla cerrada: si se olvida en producción, la consola no se expone). `/salud` queda siempre; `GET /encuesta` y `/planes` son de la consola. El público tendrá su propia `GET /publico/encuesta` sin campos internos (T08).
+
 ## 7. Datos (migración `001_diagnostico_publico.sql`)
 
 ```sql

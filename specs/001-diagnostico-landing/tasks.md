@@ -44,8 +44,10 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
 
 ## Ola 2 — Backend público y administración
 
-- [ ] **T06 · Routers y consola apagada** — C8 · `app/main.py`, `app/api/{consola,publico,admin}.py`, `app/config.py`.
+- [x] **T06 · Routers y consola apagada** — C8 · `app/main.py`, `app/api/{consola,publico,admin}.py`, `app/config.py`.
   Hecho cuando: con `ALIX_HABILITAR_CONSOLA=false`, `POST /organizaciones` responde 404; todas las pruebas existentes siguen en verde.
+  Evidencia 2026-12-01: `python -m pytest -q` → 125 passed (14 nuevas en `test_routers.py`). `crear_app(habilitar_consola)`; consola movida tal cual a `app/api/consola.py`
+  (incluye `/encuesta` y `/planes`); `publico` y `admin` montados vacíos (T08/T13). `ALIX_HABILITAR_CONSOLA` es `false` por defecto: en local va en `.env` (ver `.env.example`).
 - [ ] **T07 · Migración y repositorio público** — REQ-3.4, 5.6 · `app/db/migraciones/001_diagnostico_publico.sql`, `migrar.py`, `repositorio_publico.py`.
   Hecho cuando: `python -m app.db.migrar` es idempotente (2 corridas); pruebas `-m db` en verde con `docker compose up -d db`.
 - [ ] **T08 · `GET /publico/encuesta` y `POST /publico/diagnosticos`** — REQ-2.8, 3.1-3.8, 4.1, 5.5 · `app/api/publico.py`, `app/seguridad/{turnstile,limite}.py`.

@@ -70,7 +70,7 @@ evalúa avances y ayuda en la implementación.
 ```bash
 docker compose up -d db                 # base de datos
 cd backend && pip install -e ".[dev,conversores,embeddings]"   # dependencias
-uvicorn app.main:app --reload           # API en http://localhost:8000
+uvicorn app.main:app --reload           # API en http://localhost:8000 (consola: ALIX_HABILITAR_CONSOLA=true)
 pytest                                  # pruebas
 python -m evals.correr                  # evaluaciones (cuando existan casos)
 python -m app.db.migrar                 # migraciones SQL (desde la tarea T07)
