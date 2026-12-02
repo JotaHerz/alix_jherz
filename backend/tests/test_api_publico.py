@@ -41,7 +41,10 @@ def _cuerpo(**cambios) -> dict:
 
 class RepoEnMemoria:
     def __init__(self):
-        self.diagnosticos, self.trabajos, self.llamadas = {}, [], []
+        self.diagnosticos, self.trabajos, self.llamadas, self.eventos = {}, [], [], []
+
+    def registrar_evento(self, tipo, sesion, seccion):
+        self.eventos.append((tipo, sesion, seccion))
 
     def por_clave(self, clave):
         return next((d for d in self.diagnosticos.values() if d["clave"] == clave), None)
@@ -241,3 +244,43 @@ def test_turnstile_lee_la_respuesta(monkeypatch, respuesta, esperado):
     monkeypatch.setattr(turnstile.urllib.request, "urlopen",
                         lambda *a, **k: Respuesta(json.dumps(respuesta).encode()))
     assert turnstile.VerificadorTurnstile(secreto="s")("token", "1.2.3.4") is esperado
+
+
+# --- POST /publico/eventos (T12) -------------------------------------------------------------
+SESION = str(uuid.uuid4())
+SECCION = metodologia.encuesta()["secciones"][1]["titulo"]
+
+
+@pytest.mark.parametrize("tipo", ["visita", "inicio", "abandono", "registro_completado", "clic_agendar"])
+def test_evento_valido_204(entorno, tipo):
+    r = entorno["cliente"].post("/publico/eventos", json={"tipo": tipo, "sesion": SESION})
+    assert r.status_code == 204 and r.content == b""
+    assert entorno["repo"].eventos == [(tipo, SESION, None)]
+
+
+def test_abandono_guarda_la_seccion(entorno):
+    entorno["cliente"].post("/publico/eventos", json={"tipo": "abandono", "sesion": SESION, "seccion": SECCION})
+    assert entorno["repo"].eventos == [("abandono", SESION, SECCION)]
+
+
+@pytest.mark.parametrize("cuerpo", [
+    {"tipo": "compra", "sesion": SESION},                                  # fuera de la lista blanca
+    {"tipo": "visita", "sesion": "abc"},                                   # sesión no aleatoria
+    {"tipo": "visita"},
+    {"tipo": "abandono", "sesion": SESION, "seccion": "ana@ejemplo.co"},   # texto libre en la sección
+    {"tipo": "visita", "sesion": SESION, "correo": "ana@ejemplo.co"},      # campos extra
+    {"tipo": "visita", "sesion": SESION, "nombre": "Ana Prueba"},
+])
+def test_evento_invalido_422_y_no_se_guarda(entorno, cuerpo):
+    r = entorno["cliente"].post("/publico/eventos", json=cuerpo)
+    assert r.status_code == 422
+    assert entorno["repo"].eventos == []
+
+
+def test_evento_no_guarda_ip_ni_cabeceras(entorno, caplog):
+    caplog.set_level("DEBUG")
+    entorno["cliente"].post("/publico/eventos", json={"tipo": "visita", "sesion": SESION},
+                            headers={"X-Forwarded-For": "203.0.113.7", "User-Agent": "Navegador/1.0"})
+    guardado = repr(entorno["repo"].eventos)
+    for dato in ("203.0.113.7", "testclient", "Navegador"):
+        assert dato not in guardado and dato not in caplog.text

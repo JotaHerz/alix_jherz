@@ -2,7 +2,7 @@
 
 Reglas (spec 001, CLAUDE.md 9 y 10): no llama a Claude, no registra datos personales en logs
 ni eventos y no guarda datos personales antes del registro con autorización (Ley 1581).
-Pendientes: eventos (T12) y derechos del titular (T14).
+Pendiente: derechos del titular (T14).
 
 Orden del registro: campo trampa → clave de idempotencia ya usada (409) → validación (422) →
 Turnstile (403) → límite por IP (429) → motor + lead score → una transacción en la BD (201).
@@ -17,7 +17,9 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict
 
 from app import metodologia
 from app.config import config
@@ -229,3 +231,31 @@ async def webhook_agenda(request: Request, repo: RepositorioPublico = Depends(ob
     log.info("Webhook de agenda %s para el diagnóstico %s: %s", evento.get("triggerEvent"), diagnostico_id,
              "asociada" if asociada else "diagnóstico inexistente")
     return {"asociada": asociada}
+
+
+# --- Embudo (T12, REQ-9.1, 9.2) ---------------------------------------------------------------
+# Lo que reporta el navegador. "Informe entregado" y "sesión agendada" no llegan por aquí: los
+# registra el servidor (`diagnosticos.estado_informe`, `citas`), que es quien los conoce.
+TiposEvento = Literal["visita", "inicio", "abandono", "registro_completado", "clic_agendar"]
+
+
+class Evento(BaseModel):
+    """Solo tipo, sesión aleatoria (sessionStorage) y sección: cualquier otro campo ⇒ 422 (sin PII)."""
+    model_config = ConfigDict(extra="forbid")
+    tipo: TiposEvento
+    sesion: uuid.UUID
+    seccion: str | None = None
+
+
+def secciones_encuesta() -> set[str]:
+    return {s["titulo"] for s in metodologia.encuesta()["secciones"]}
+
+
+@router.post("/eventos", status_code=204)
+def registrar_evento(evento: Evento, repo: RepositorioPublico = Depends(obtener_repo)):
+    """Sin IP, cabeceras ni cookies: solo los tres campos del modelo. La sección debe ser un título
+    de la encuesta vigente, así no cabe texto libre."""
+    if evento.seccion is not None and evento.seccion not in secciones_encuesta():
+        raise HTTPException(422, {"mensaje": "Sección desconocida.", "errores": {"seccion": "No existe en la encuesta."}})
+    repo.registrar_evento(evento.tipo, str(evento.sesion), evento.seccion)
+    return Response(status_code=204)

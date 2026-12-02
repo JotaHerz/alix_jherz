@@ -250,3 +250,26 @@ def test_agendado_o_suprimido_no_recibe_recordatorio(repo, url):
     for d in (agendado, suprimido):
         repo.encolar_recordatorios(_creado(repo, d) + timedelta(days=4), 3, "informe_y_contacto")
         assert _recordatorios(repo, d) == 0
+
+
+def test_eventos_del_embudo_sin_datos_personales(repo):
+    """POST /publico/eventos contra Postgres: la fila solo tiene tipo, sesión, sección y fecha."""
+    from fastapi.testclient import TestClient
+
+    from app import metodologia
+    from app.api import publico
+    from app.main import crear_app
+
+    app = crear_app(habilitar_consola=False)
+    app.dependency_overrides[publico.obtener_repo] = lambda: repo
+    cliente = TestClient(app)
+    sesion = str(uuid.uuid4())
+    seccion = metodologia.encuesta()["secciones"][2]["titulo"]
+    assert cliente.post("/publico/eventos", json={"tipo": "inicio", "sesion": sesion}).status_code == 204
+    r = cliente.post("/publico/eventos", json={"tipo": "abandono", "sesion": sesion, "seccion": seccion},
+                     headers={"X-Forwarded-For": "203.0.113.7"})
+    assert r.status_code == 204
+    filas = repo.eventos(sesion)
+    assert [(f["tipo"], f["seccion"]) for f in filas] == [("inicio", None), ("abandono", seccion)]
+    assert set(filas[0]) == {"id", "tipo", "sesion", "seccion", "creado"}
+    assert "203.0.113.7" not in repr(filas)

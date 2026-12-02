@@ -70,8 +70,12 @@ Leyenda de bloqueo: ⛔ requiere decisión de la spec (D#) antes de empezar.
   Hecho cuando: firma inválida ⇒ 401; cita asociada al diagnóstico; recordatorio único solo con autorización comercial (prueba con reloj inyectado).
   Evidencia 2026-12-01: `pytest -q` → 189 passed, 17 skipped (18 nuevas en `test_agenda.py`); `-m db` → 15 passed (4 nuevas: cita por `uid`, recordatorio a los 3 días con reloj
   inyectado, único por índice de `002_recordatorio_unico.sql`, sin autorización/agendado/suprimido ⇒ nada). `migrar` ×2 en la BD local. Encabezado `X-Cal-Signature-256` [VERIFICAR en T21].
-- [ ] **T12 · Eventos del embudo** — REQ-9.1, 9.2 · `POST /publico/eventos`.
+- [x] **T12 · Eventos del embudo** — REQ-9.1, 9.2 · `POST /publico/eventos`.
   Hecho cuando: tipos fuera de la lista ⇒ 422; prueba que verifica que no se guardan IP, correo ni nombre.
+  Evidencia 2026-12-01: `pytest -q` → 202 passed, 18 skipped (13 nuevas en `test_api_publico.py`); `-m db` → 16 passed (1 nueva: la fila solo tiene
+  tipo/sesión/sección/fecha, sin IP). Lista blanca del navegador: visita, inicio, abandono, registro_completado, clic_agendar; campos extra ⇒ 422;
+  `seccion` solo admite títulos de la encuesta vigente (sin texto libre). "Informe entregado" y "sesión agendada" salen del servidor
+  (`diagnosticos.estado_informe`, `citas`), no del navegador.
 - [ ] **T13 · Administración** — REQ-7.3, 7.4, 10.1, 10.2 · `app/api/admin.py`, `app/seguridad/sesion_admin.py`, vista mínima server-side.
   Hecho cuando: sin sesión ⇒ 401 en todo `/admin`; filtros probados; convertir crea organización con respuestas copiadas y `GET /organizaciones/{id}/recomendacion-plan` funciona sin repetir encuesta.
 - [ ] **T14 · Derechos del titular** — REQ-8.1, 8.2.

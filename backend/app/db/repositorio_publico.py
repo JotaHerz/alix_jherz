@@ -75,6 +75,16 @@ class RepositorioPublico:
         with self._con() as con:
             return con.execute("SELECT * FROM diagnosticos WHERE clave_idempotencia = %s", (clave,)).fetchone()
 
+    def registrar_evento(self, tipo: str, sesion: str, seccion: str | None) -> None:
+        """Embudo (REQ-9.1): solo tipo, sesión aleatoria y sección; nunca IP ni datos personales."""
+        with self._con() as con:
+            con.execute("INSERT INTO eventos_embudo (tipo, sesion, seccion) VALUES (%s, %s, %s)",
+                        (tipo, sesion, seccion))
+
+    def eventos(self, sesion: str) -> list[dict]:
+        with self._con() as con:
+            return con.execute("SELECT * FROM eventos_embudo WHERE sesion = %s ORDER BY id", (sesion,)).fetchall()
+
     def diagnostico(self, diagnostico_id: str) -> dict | None:
         with self._con() as con:
             return con.execute("SELECT * FROM diagnosticos WHERE id = %s", (diagnostico_id,)).fetchone()
